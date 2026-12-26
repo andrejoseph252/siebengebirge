@@ -1,0 +1,91 @@
+import * as ml from '../vendor/maplibre-gl.mjs';
+import { HILLS, SPOTS } from './content.js';
+ml.setWorkerUrl(new URL('../vendor/maplibre-gl-worker.mjs', import.meta.url).href);
+
+export const C = { ink: '#14201A', green: '#0F6B45', walked: '#E8431C', casing: '#2A6242', halo: '#F6FAEC', blue: '#1673E6' };
+const D = new URL('../data/', import.meta.url).href;
+const FONT = ['-apple-system', 'BlinkMacSystemFont', 'Inter', 'Helvetica Neue', 'sans-serif'], BOLD = ['semibold', ...['-apple-system', 'BlinkMacSystemFont', 'Inter', 'Helvetica Neue', 'sans-serif']] /* the first word sets the weight */;
+const EMPTY = { type: 'FeatureCollection', features: [] };
+export const line = (pts, properties = {}) => ({ type: 'Feature', properties, geometry: { type: 'LineString', coordinates: pts } });
+export const point = (p, properties = {}) => ({ type: 'Feature', properties, geometry: { type: 'Point', coordinates: p } });
+const fc = features => ({ type: 'FeatureCollection', features });
+
+function icon(size, draw) {
+  const r = 3, c = document.createElement('canvas'); c.width = c.height = size * r; const x = c.getContext('2d'); x.scale(r, r); draw(x, size / 2);
+  return [x.getImageData(0, 0, size * r, size * r), { pixelRatio: r }];
+}
+const pin = done => icon(24, (x, m) => {
+  const disc = (r, f) => { x.beginPath(); x.arc(m, m, r, 0, 7); x.fillStyle = f; x.fill(); };
+  disc(11, done ? '#fff' : C.green); disc(9.2, done ? C.green : '#fff');
+  const s = 9; x.beginPath(); [[-.56, .38], [-.08, -.44], [.16, -.06], [.3, -.22], [.6, .38]].forEach(([a, b], i) => x[i ? 'lineTo' : 'moveTo'](m + a * s, m + b * s)); x.closePath(); x.fillStyle = done ? '#fff' : C.green; x.fill();
+});
+const arrow = col => icon(18, (x, m) => { const s = 6; x.beginPath(); [[1, 0], [-.8, -1], [-.35, 0], [-.8, 1]].forEach(([a, b], i) => x[i ? 'lineTo' : 'moveTo'](m + a * s, m + b * s)); x.closePath(); x.lineJoin = 'round'; x.lineWidth = 3; x.strokeStyle = '#fff'; x.stroke(); x.fillStyle = col; x.fill(); });
+const cone = icon(96, (x, m) => { const g = x.createRadialGradient(m, m, 6, m, m, 46); g.addColorStop(0, 'rgba(22,115,230,.55)'); g.addColorStop(1, 'rgba(22,115,230,0)'); x.fillStyle = g; x.beginPath(); x.moveTo(m, m); x.arc(m, m, 46, -Math.PI / 2 - .42, -Math.PI / 2 + .42); x.fill(); });
+
+const W = (a, b, c) => ['interpolate', ['exponential', 1.5], ['zoom'], 11, a, 14, b, 17, c];
+const lyr = (id, source, paint, x = {}) => ({ id, source, type: 'line', layout: { 'line-cap': 'round', 'line-join': 'round', ...x.layout }, paint, ...(x.filter && { filter: x.filter }), ...(x.minzoom && { minzoom: x.minzoom }) });
+const label = (id, source, field, size, color, x = {}) => ({ id, source, type: 'symbol', layout: { 'text-field': field, 'text-font': x.bold ? BOLD : FONT, 'text-size': size, 'text-max-width': 9, ...x.layout }, paint: { 'text-color': color, 'text-halo-color': C.halo, 'text-halo-width': 1.6, 'text-halo-blur': .6, ...x.paint }, ...(x.filter && { filter: x.filter }), ...(x.minzoom && { minzoom: x.minzoom }) });
+
+const style = {
+  version: 8,
+  sources: {
+    relief: { type: 'image', url: D + 'relief.webp', coordinates: [[7.10, 50.77], [7.36, 50.77], [7.36, 50.60], [7.10, 50.60]] },
+    ...Object.fromEntries(['contours', 'water', 'roads', 'tracks', 'reserve', 'towns'].map(k => [k, { type: 'geojson', data: `${D}${k}.geojson` }])),
+    ...Object.fromEntries(['net', 'route', 'pick', 'hills', 'spots', 'me', 'notes', 'stops', 'cursor'].map(k => [k, { type: 'geojson', data: EMPTY }])),
+  },
+  layers: [
+    { id: 'bg', type: 'background', paint: { 'background-color': '#F4F7E8' } },
+    { id: 'relief', type: 'raster', source: 'relief', paint: { 'raster-fade-duration': 0 } },
+    lyr('contour-10', 'contours', { 'line-color': '#1F5A36', 'line-opacity': .16, 'line-width': .7 }, { filter: ['==', ['get', 'k'], 0], minzoom: 14.2 }),
+    lyr('contour-20', 'contours', { 'line-color': '#1F5A36', 'line-opacity': ['interpolate', ['linear'], ['zoom'], 11, .12, 13, .34], 'line-width': .7 }, { filter: ['==', ['get', 'k'], 1], minzoom: 11.6 }),
+    lyr('contour-100', 'contours', { 'line-color': '#1F5A36', 'line-opacity': .55, 'line-width': 1.1 }, { filter: ['==', ['get', 'k'], 2] }),
+    { id: 'water', type: 'fill', source: 'water', filter: ['==', ['get', 'k'], 'a'], paint: { 'fill-color': '#A5D6E8', 'fill-outline-color': '#6FB2CC' } },
+    lyr('stream', 'water', { 'line-color': '#4FA3C4', 'line-width': W(.6, 1.4, 3) }, { filter: ['==', ['get', 'k'], 's'], minzoom: 11.5 }),
+    lyr('reserve', 'reserve', { 'line-color': C.green, 'line-opacity': .5, 'line-width': 1.6, 'line-dasharray': [1, 2.2] }),
+    lyr('rail', 'roads', { 'line-color': '#8D978F', 'line-width': 1, 'line-dasharray': [4, 2] }, { filter: ['==', ['get', 'k'], 9], minzoom: 12 }),
+    lyr('road-minor', 'roads', { 'line-color': '#FFFFFF', 'line-opacity': .85, 'line-width': W(.3, 1.6, 7) }, { filter: ['==', ['get', 'k'], 4], minzoom: 13 }),
+    lyr('road-case', 'roads', { 'line-color': '#B9BFA9', 'line-width': W(1.6, 4.4, 13) }, { filter: ['<', ['get', 'k'], 4] }),
+    lyr('road', 'roads', { 'line-color': ['match', ['get', 'k'], 1, '#F7E3AE', 2, '#FBF3D6', '#FFFFFF'], 'line-width': W(.9, 3, 11) }, { filter: ['<', ['get', 'k'], 4] }),
+    lyr('tracks', 'tracks', { 'line-color': '#5F7A60', 'line-opacity': .55, 'line-width': 1, 'line-dasharray': [2.5, 2] }, { minzoom: 13 }),
+    lyr('net-case', 'net', { 'line-color': C.casing, 'line-opacity': .66, 'line-width': W(1.5, 3.3, 9) }, { filter: ['!=', ['get', 'w'], true] }),
+    lyr('net', 'net', { 'line-color': ['case', ['get', 'c'], '#C9CDC4', '#FFFFFF'], 'line-width': W(.8, 2, 6.4) }, { filter: ['!=', ['get', 'w'], true] }),
+    lyr('walked-case', 'net', { 'line-color': '#FFFFFF', 'line-width': W(3, 6, 13) }, { filter: ['==', ['get', 'w'], true] }),
+    lyr('walked', 'net', { 'line-color': C.walked, 'line-width': W(1.7, 3.2, 8) }, { filter: ['==', ['get', 'w'], true] }),
+    lyr('pick', 'pick', { 'line-color': C.blue, 'line-opacity': .5, 'line-width': W(7, 10, 18) }),
+    lyr('route-case', 'route', { 'line-color': '#FFFFFF', 'line-width': W(6, 9, 15) }),
+    lyr('route', 'route', { 'line-color': ['match', ['get', 'k'], 'old', C.walked, 'done', C.walked, C.green], 'line-width': W(3.6, 5.6, 10) }),
+    { id: 'arrows', type: 'symbol', source: 'route', layout: { 'symbol-placement': 'line', 'symbol-spacing': 90, 'icon-image': ['match', ['get', 'k'], 'new', 'arrow-new', 'arrow-old'], 'icon-rotation-alignment': 'map', 'icon-allow-overlap': true, 'icon-size': ['interpolate', ['linear'], ['zoom'], 11, .6, 14, 1] } },
+    label('contour-label', 'contours', ['to-string', ['get', 'e']], 10.5, '#184E2E', { filter: ['==', ['get', 'k'], 2], minzoom: 13, layout: { 'symbol-placement': 'line', 'symbol-spacing': 420, 'text-padding': 12 }, paint: { 'text-halo-color': '#DCEBC0' } }),
+    label('stream-label', 'water', ['get', 'n'], 11, '#2B7396', { filter: ['all', ['==', ['get', 'k'], 's'], ['!=', ['get', 'n'], '']], minzoom: 13.5, layout: { 'symbol-placement': 'line', 'symbol-spacing': 500, 'text-letter-spacing': .06 } }),
+    label('town', 'towns', ['get', 'n'], ['match', ['get', 'k'], 1, 13, 12], '#5A675F', { filter: ['step', ['zoom'], ['==', ['get', 'k'], 1], 12, ['<', ['get', 'k'], 3], 13.2, true], layout: { 'symbol-sort-key': ['+', 50, ['get', 'k']] } }),
+    { id: 'stops', type: 'circle', source: 'stops', paint: { 'circle-radius': 6, 'circle-color': C.ink, 'circle-stroke-color': '#fff', 'circle-stroke-width': 3 } },
+    { id: 'notes', type: 'circle', source: 'notes', minzoom: 12.5, paint: { 'circle-radius': 5, 'circle-color': '#8A6BD1', 'circle-stroke-color': '#fff', 'circle-stroke-width': 2 } },
+    { ...label('spots', 'spots', ['get', 'name'], 11.5, '#3F5146', { minzoom: 13.6, layout: { 'text-offset': [0, .7], 'text-anchor': 'top', 'icon-image': 'spot', 'text-optional': true, 'symbol-sort-key': 40 } }) },
+    ...[false, true].map(minor => label(minor ? 'hills-minor' : 'hills', 'hills', ['format', ['get', 'name'], {}, ' ', {}, ['get', 'h'], { 'text-color': '#3F5146', 'text-font': ['literal', FONT] }], ['interpolate', ['linear'], ['zoom'], 11, 11.5, 14, 14], C.ink, {
+      bold: true, filter: ['==', ['get', 'minor'], minor], minzoom: minor ? 12.7 : undefined,
+      layout: { 'icon-image': ['case', ['get', 'done'], 'hill-done', 'hill'], 'icon-size': ['case', ['get', 'sel'], 1.4, minor ? .8 : 1], 'icon-allow-overlap': !minor, 'icon-ignore-placement': false, 'text-optional': true, 'text-variable-anchor-offset': ['match', ['get', 'id'], 'wolkenburg', ['literal', ['left', [.95, 0], 'bottom', [0, -.95]]], 'nonnenstromberg', ['literal', ['left', [.95, 0], 'top', [0, .95]]], ['literal', ['top', [0, .95], 'bottom', [0, -.95], 'left', [.95, 0], 'right', [-.95, 0]]]], 'text-justify': 'auto', 'text-max-width': 20, 'symbol-sort-key': ['get', 'rank'] },
+    })),
+    { id: 'cursor', type: 'circle', source: 'cursor', paint: { 'circle-radius': 6, 'circle-color': C.ink, 'circle-stroke-color': '#fff', 'circle-stroke-width': 2.5 } },
+    { id: 'cone', type: 'symbol', source: 'me', filter: ['has', 'a'], layout: { 'icon-image': 'cone', 'icon-rotate': ['get', 'a'], 'icon-rotation-alignment': 'map', 'icon-allow-overlap': true, 'icon-ignore-placement': true } },
+    { id: 'me', type: 'circle', source: 'me', paint: { 'circle-radius': 9, 'circle-color': C.blue, 'circle-stroke-color': '#fff', 'circle-stroke-width': 3.5 } },
+  ],
+};
+style.layers.forEach(l => { if (l.minzoom === undefined) delete l.minzoom; });
+
+export async function createMap(el) {
+  const map = new ml.Map({ container: el, style, center: [7.235, 50.672], zoom: 12.4, minZoom: 10.6, maxZoom: 17.5, maxBounds: [[7.06, 50.57], [7.40, 50.80]], attributionControl: false, dragRotate: false, pitchWithRotate: false, touchPitch: false, fadeDuration: 120 });
+  map.touchZoomRotate.disableRotation(); map.keyboard.disableRotation();
+  const add = (n, i) => map.addImage(n, ...i);
+  await new Promise(ok => map.once('style.load', ok));
+  add('hill', pin(false)); add('hill-done', pin(true)); add('arrow-new', arrow(C.green)); add('arrow-old', arrow(C.walked)); add('cone', cone);
+  add('spot', icon(10, (x, m) => { x.beginPath(); x.arc(m, m, 4, 0, 7); x.fillStyle = '#3F5146'; x.fill(); x.lineWidth = 1.6; x.strokeStyle = '#fff'; x.stroke(); }));
+  const set = (id, f) => map.getSource(id).setData(fc(f));
+  return {
+    map, set,
+    fit(b, pad, opt = {}) { map.fitBounds(b, { padding: pad, maxZoom: 15, duration: 700, ...opt }); },
+    hills(done, sel) { set('hills', HILLS.map((h, i) => point(h.p, { id: h.id, name: h.name, h: String(h.h), minor: !h.seven, done: done.has(h.id), sel: h.id === sel, rank: i }))); },
+    spots() { set('spots', SPOTS.map(s => point(s.p, { id: s.id, name: s.name }))); },
+    show(id, on) { map.setLayoutProperty(id, 'visibility', on ? 'visible' : 'none'); },
+    hit(e, layers, r = 14) { const { x, y } = e.point; return map.queryRenderedFeatures([[x - r, y - r], [x + r, y + r]], { layers }); },
+  };
+}

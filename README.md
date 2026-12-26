@@ -1,0 +1,33 @@
+# Siebengebirge
+
+A personal field atlas and hiking companion for the Siebengebirge: one map of the whole area, what you have walked, where to go next, and why the landscape looks the way it does.
+
+It is a plain website with no build step, no accounts and no server. After the first visit it works offline.
+
+## Your data
+
+Walks, saved routes and notes stay in your browser and are never sent anywhere. `.gitignore` and a test keep GPX files and backups out of this repository.
+
+## Work on it
+
+    npm start        # serve on http://localhost:8080
+    npm test         # logic, data and offline list
+    npm run stamp    # after any change, so phones pick up the new version
+
+| Where | What |
+| --- | --- |
+| `js/net.js` | Path network: coverage, routing, loop suggestions |
+| `js/geo.js` | Distances, elevation, GPX |
+| `js/map.js` | Map style and layers |
+| `js/app.js` | Screens and actions |
+| `js/content.js` | Hills, rock, forest and rules |
+| `tools/build_basemap.py` | Draws the base map in `data/` from open data |
+
+A path segment counts as walked when a track stays within 40 m of it for at least 80% of its length.
+
+## Sources and licences
+
+- Permitted paths (`data/paths.json`): traced from the [official reserve trail map](https://naturpark-rheinland.de/wp-content/uploads/Faltblatt_Wanderwege.pdf), © mr-kartographie. Used here for a personal project; ask them before reusing it.
+- Base map vectors in `data/` are derived from [Overture Maps](https://docs.overturemaps.org/attribution/) and © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), under the [Open Database License](https://opendatacommons.org/licenses/odbl/1-0/).
+- Terrain: [Mapzen terrain tiles](https://github.com/tilezen/joerd/blob/master/docs/attribution.md).
+- Map display: [MapLibre GL JS](https://github.com/maplibre/maplibre-gl-js), BSD 3-Clause.
