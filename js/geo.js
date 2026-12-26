@@ -1,6 +1,8 @@
 // Geometry, elevation and GPX helpers. No DOM access except DOMParser in parseGpx.
 export const KX = 70550, KY = 111230; // metres per degree at 50.67° N
-export const AREA = [7.10, 50.565, 7.40, 50.77]; // west, south, east, north of the base map
+export const AREA = [7.10, 50.565, 7.40, 50.77]; // west, south, east, north of the detailed map
+export const WIDE = [6.95, 50.38, 7.51, 50.87]; // the plainer map around it
+export const RESERVE = [[7.1485, 50.6244], [7.3061, 50.7424]]; // corners of the nature reserve
 export const dist = (a, b) => Math.hypot((a[0] - b[0]) * KX, (a[1] - b[1]) * KY);
 
 export function cumulative(pts) {

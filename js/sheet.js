@@ -1,10 +1,11 @@
 /*
- * The drawer. One panel stays on screen for the whole app and only its content changes.
- * Gestures follow OnTrack and CFB Board: three heights (peek, half, full); below full height any
- * vertical drag moves the drawer; at full height the content scrolls, and pulling down from its top moves the drawer.
- * At its lowest the drawer is a floating card. As it rises it widens until it meets the edges of the screen.
+ * The drawer. One panel stays on screen for the whole app and only its content changes. It has three parts that never
+ * trade places: a head that stays in view, a body that scrolls, and the bar at the bottom of the screen (tabs or actions).
+ * Three heights: peek shows head and bar, half is the same height on every screen, full leaves a strip of map.
+ * Gestures follow OnTrack and CFB Board: below full height any vertical drag moves the drawer; at full height the body
+ * scrolls, and pulling down from its top moves the drawer. At peek it floats as a card; as it rises it joins the edges.
  */
-const GRAB = 26, OVER = 140, ORDER = ['peek', 'half', 'full'], RADIUS = 36;
+const GRAB = 20, OVER = 140, ORDER = ['peek', 'half', 'full'], RADIUS = 36, EDGE = 8;
 const still = matchMedia('(prefers-reduced-motion: reduce)');
 const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 
@@ -22,43 +23,45 @@ export function morph(from, to) {
   a.slice(b.length).forEach(n => n.remove());
 }
 
-export function createSheet(el, { onSnap, onBack, onDrop, onMove, canGoBack }) {
+export function createSheet(el, bar, { onSnap, onBack, onDrop, onMove, canGoBack }) {
   el.innerHTML = '<div class="surface"></div><div class="pages"></div><button class="grab" aria-label="Resize panel"></button>';
   const [surface, pages, grab] = el.children, probe = document.createElement('div');
   probe.style.cssText = 'position:fixed;visibility:hidden;pointer-events:none;width:0;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)'; document.body.append(probe);
-  let vh = 0, sb = 0, max = 0, H = { peek: 0, half: 0, full: 0 }, inset = 0, snap = 'peek', page = null, opt = {};
-  let h = 0, frame = 0, from = null, shown = { p: 0, inset: 0 };
+  let vh = 0, sb = 0, max = 0, H = { peek: 0, half: 0, full: 0 }, barTop = 0, snap = 'peek', page = null, body = null, opt = {};
+  let h = 0, frame = 0, from = null, shown = 0;
   const wide = () => innerWidth >= 760;
 
   function measure() {
-    const c = getComputedStyle(probe), st = parseFloat(c.paddingTop) || 0; sb = parseFloat(c.paddingBottom) || 0; vh = innerHeight; max = vh - st - 74;
-    el.style.top = wide() ? '' : `${st + 74}px`; el.style.height = wide() ? '' : `${max + OVER}px`; el.style.setProperty('--page', `${max - GRAB}px`);
+    const c = getComputedStyle(probe), st = parseFloat(c.paddingTop) || 0; sb = parseFloat(c.paddingBottom) || 0; vh = innerHeight; max = vh - st - 56;
+    el.style.top = wide() ? '' : `${st + 56}px`; el.style.height = wide() ? '' : `${max + OVER}px`;
   }
   function sizes() {
-    if (!page) return; const inner = page.firstElementChild, lead = inner.querySelector('.lead'), low = lead ? GRAB + lead.offsetTop + lead.offsetHeight + 16 : 0;
-    inset = opt.root ? Math.max(sb - 12, 12) + 74 : Math.max(sb - 12, 10);
-    if (opt.float) { const all = Math.min(max, GRAB + inner.offsetHeight + inset); H = { peek: opt.fold && lead ? low + inset : all, half: all, full: all }; return; }
-    const full = Math.min(max, GRAB + inner.offsetHeight), peek = Math.min(full, low + inset); let half = clamp(Math.round(vh * (opt.half || .54)), peek, full);
-    if (full - half < 70) half = full; H = { peek, half, full };
+    if (!page) return; const head = page.firstElementChild, inner = body.firstElementChild;
+    barTop = opt.bar ? bar.offsetHeight : Math.max(sb, 12);
+    const top = GRAB + head.offsetHeight, rest = inner.childElementCount ? inner.offsetHeight : 0;
+    if (wide()) { body.style.height = ''; return; }
+    const peek = Math.min(max, top + barTop), full = Math.min(max, peek + rest); let half = clamp(Math.max(Math.round(vh * .5), Math.min(400, vh * .62)), peek, full);
+    if (full - half < 60) half = full; H = { peek, half, full }; body.style.height = `${full - peek}px`;
   }
   /** 0 = floating card, 1 = joined to the edges of the screen. */
-  const joined = () => opt.float ? 0 : clamp((h - H.peek) / 100);
+  const joined = () => clamp((h - H.peek) / 90);
   function paint() {
-    if (wide()) { el.style.transform = pages.style.clipPath = surface.style.cssText = ''; document.body.classList.toggle('joined', !!opt.root); onMove(0); return; }
-    let p = joined(), i = inset; if (from) { p = from.p + (p - from.p) * from.k; i = from.inset + (i - from.inset) * from.k; } shown = { p, inset: i };
-    const m = 8 * (1 - p), tall = p === 1 ? max + OVER : h - i + (i + 60) * p;
+    if (wide()) { el.style.transform = pages.style.clipPath = surface.style.cssText = body.style.opacity = ''; bar.style.setProperty('--foot', 1); onMove(0); return; }
+    let p = joined(); if (from) p = from.p + (p - from.p) * from.k; shown = p;
+    const m = EDGE * (1 - p), tall = p === 1 ? max + OVER : h - EDGE + (EDGE + 30) * p;
     el.style.transform = `translate3d(0,${(max - h).toFixed(2)}px,0)`;
-    surface.style.cssText = `left:${m}px;right:${m}px;height:${tall}px;--a:${(.9 + .1 * p).toFixed(3)}`; surface.classList.toggle('solid', p === 1); document.body.classList.toggle('joined', p > .5 && !!opt.root);
+    surface.style.cssText = `left:${m}px;right:${m}px;height:${tall}px;--a:${(.92 + .08 * p).toFixed(3)}`; surface.classList.toggle('solid', p === 1);
     pages.style.clipPath = p === 1 ? '' : `inset(0 ${m}px ${Math.max(0, max + OVER - tall)}px ${m}px round ${RADIUS}px)`;
-    onMove(h, clamp((h - vh * .62) / (max - vh * .62 || 1)));
+    body.style.opacity = clamp(p * 1.6); bar.style.setProperty('--foot', p.toFixed(3));
+    onMove(h, clamp((h - vh * .6) / (max - vh * .6 || 1)));
   }
   function stop() { cancelAnimationFrame(frame); frame = 0; }
   /** A critically damped spring that starts at the speed of the finger and can be caught at any time. */
   function settle(speed = 0) {
     stop(); const to = H[snap]; pages.classList.toggle('locked', !wide() && snap !== 'full'); el.dataset.snap = snap;
-    if (snap !== 'full' && page?.scrollTop) page.scrollTo({ top: 0, behavior: still.matches || wide() ? 'auto' : 'smooth' });
+    if (snap !== 'full' && body?.scrollTop) body.scrollTo({ top: 0, behavior: still.matches || wide() ? 'auto' : 'smooth' });
     if (still.matches || wide()) { h = to; from = null; return paint(); }
-    const w = 15, x0 = h - to, c = speed * 1000 + w * x0, t0 = performance.now(); from = { ...shown, k: 0 };
+    const w = 15, x0 = h - to, c = speed * 1000 + w * x0, t0 = performance.now(); from = { p: shown, k: 0 };
     const step = now => {
       const t = Math.max(0, now - t0) / 1000, e = Math.exp(-w * t), x = (x0 + c * t) * e; h = to + x; from.k = 1 - (1 + w * t) * e;
       if (t > .3 && Math.abs(x) < .3 && from.k > .995) { h = to; from = null; frame = 0; return paint(); }
@@ -77,38 +80,40 @@ export function createSheet(el, { onSnap, onBack, onDrop, onMove, canGoBack }) {
   // ---------- touch
   let t = null, dragged = 0, edge = 0;
   const track = (e, at) => { const dt = Math.max(1, e.timeStamp - t.time); t.v = t.v * .4 + (at - t.last) / dt * .6; t.last = at; t.time = e.timeStamp; };
-  el.addEventListener('touchstart', e => {
+  const start = e => {
     if (wide() || e.touches.length !== 1 || e.target.closest('input, textarea, select')) { t = null; return; }
-    const p = e.touches[0], caught = !!frame; if (caught) stop(); cancelAnimationFrame(glide);
-    t = { x: p.clientX, y: p.clientY, h, caught, mode: p.clientX < 28 && canGoBack() ? 'edge' : null, last: p.clientX < 28 && canGoBack() ? p.clientX : p.clientY, time: e.timeStamp, v: 0, bar: !!e.target.closest('.grab') };
-  }, { passive: true });
-  el.addEventListener('touchmove', e => {
+    const p = e.touches[0], caught = !!frame && Math.abs(h - H[snap]) > 12; if (caught) stop(); // nearly at rest: a quick tap still counts cancelAnimationFrame(glide);
+    t = { x: p.clientX, y: p.clientY, h, caught, mode: p.clientX < 28 && canGoBack() ? 'edge' : null, last: p.clientX < 28 && canGoBack() ? p.clientX : p.clientY, time: e.timeStamp, v: 0, bar: !!e.target.closest('.grab, #bar') };
+  };
+  const move = e => {
     if (!t) return; const p = e.touches[0], dx = p.clientX - t.x, dy = p.clientY - t.y;
     if (t.mode === 'edge') { if (e.cancelable) e.preventDefault(); track(e, p.clientX); edge = Math.max(0, dx); page.style.transform = `translateX(${edge}px)`; page.style.opacity = clamp(1 - edge / 420, .4); return; }
     if (!t.mode) {
-      if (e.cancelable && dy > 0 && dy > Math.abs(dx) && page.scrollTop <= 0) e.preventDefault(); // keep iOS from starting its own scroll before we know
+      if (e.cancelable && dy > 0 && dy > Math.abs(dx) && body.scrollTop <= 0) e.preventDefault(); // keep iOS from starting its own scroll before we know
       if (Math.abs(dx) < 7 && Math.abs(dy) < 7) return;
-      t.mode = !t.bar && Math.abs(dx) > Math.abs(dy) ? 'content' : t.bar || snap !== 'full' || t.caught || (page.scrollTop <= 0 && dy > 0) ? 'sheet' : 'content';
+      t.mode = Math.abs(dx) > Math.abs(dy) ? 'content' : t.bar || snap !== 'full' || t.caught || (body.scrollTop <= 0 && dy > 0) ? 'sheet' : 'content';
       if (t.mode === 'content' && t.caught) settle(); t.y = p.clientY; t.last = p.clientY; t.time = e.timeStamp; el.classList.toggle('dragging', t.mode === 'sheet'); return;
     }
     if (t.mode !== 'sheet') return;
     if (e.cancelable) e.preventDefault(); track(e, p.clientY);
-    const raw = t.h - (p.clientY - t.y), more = page.scrollHeight - page.clientHeight;
-    if (!t.bar && raw > H.full && H.full === max && more > 0) { drag(H.full); page.scrollTop = Math.min(more, raw - H.full); } // the same finger goes on to scroll the list
-    else { if (page.scrollTop && !t.bar) page.scrollTop = 0; drag(raw); }
-  }, { passive: false });
+    const raw = t.h - (p.clientY - t.y), more = body.scrollHeight - body.clientHeight;
+    if (!t.bar && raw > H.full && H.full === max && more > 0) { drag(H.full); body.scrollTop = Math.min(more, raw - H.full); } // the same finger goes on to scroll the list
+    else { if (body.scrollTop && !t.bar) body.scrollTop = 0; drag(raw); }
+  };
   let glide = 0;
-  function coast(v) { let last = performance.now(); const pg = page, step = now => { const d = Math.min(40, now - last); last = now; pg.scrollTop += v * d; v *= Math.exp(-d / 325); if (Math.abs(v) > .02 && pg === page) glide = requestAnimationFrame(step); }; glide = requestAnimationFrame(step); }
+  function coast(v) { let last = performance.now(); const pg = body, step = now => { const d = Math.min(40, now - last); last = now; pg.scrollTop += v * d; v *= Math.exp(-d / 325); if (Math.abs(v) > .02 && pg === body) glide = requestAnimationFrame(step); }; glide = requestAnimationFrame(step); }
   function end(e) {
     if (!t) return; const g = t; t = null; el.classList.remove('dragging');
     if (e.timeStamp - g.time > 90) g.v = 0; // the finger rested before it let go
     if (g.mode === 'edge') {
       if (edge) dragged = performance.now(); if (e.type === 'touchend' && (edge > 90 || (edge > 30 && g.v > .4))) return onBack();
       if (edge) { page.animate([{ transform: `translateX(${edge}px)`, opacity: page.style.opacity }, { transform: 'none', opacity: 1 }], { duration: 220, easing: 'cubic-bezier(.2,.8,.2,1)' }); page.style.transform = page.style.opacity = ''; edge = 0; }
-    } else if (g.mode === 'sheet') { dragged = performance.now(); if (h >= H.full - .5 && page.scrollTop > 0) { set('full'); coast(-g.v); } else release(-g.v); } else if (g.caught && !g.mode) settle();
+    } else if (g.mode === 'sheet') { dragged = performance.now(); if (h >= H.full - .5 && body.scrollTop > 0) { set('full'); coast(-g.v); } else release(-g.v); } else if (g.caught && !g.mode) { dragged = performance.now(); settle(); }
   }
-  el.addEventListener('touchend', end); el.addEventListener('touchcancel', end);
-  el.addEventListener('click', e => { if (performance.now() - dragged < 60) { e.stopPropagation(); e.preventDefault(); } }, true);
+  for (const n of [el, bar]) {
+    n.addEventListener('touchstart', start, { passive: true }); n.addEventListener('touchmove', move, { passive: false }); n.addEventListener('touchend', end); n.addEventListener('touchcancel', end);
+    n.addEventListener('click', e => { if (performance.now() - dragged < 60) { e.stopPropagation(); e.preventDefault(); } }, true);
+  }
 
   // ---------- mouse and keyboard: drag the handle, or press it for the next height
   let mouse = null;
@@ -121,28 +126,32 @@ export function createSheet(el, { onSnap, onBack, onDrop, onMove, canGoBack }) {
   addEventListener('resize', () => { measure(); sizes(); stop(); h = H[snap]; from = null; paint(); });
   measure();
 
+  const fill = (n, { head, body: b }) => { n.firstElementChild.innerHTML = head; n.lastElementChild.firstElementChild.innerHTML = b; };
+  const blank = () => { const n = document.createElement('div'); n.className = 'page'; n.innerHTML = '<div class="head"></div><div class="body"><div class="inner"></div></div>'; return n; };
   return {
     set, step,
-    get snap() { return snap; }, get page() { return page; }, get wide() { return wide(); },
+    get snap() { return snap; }, get page() { return page; }, get body() { return body; }, get wide() { return wide(); },
     /** The height the drawer is moving to, so that the map can aim for the space that will be free. */
     get target() { return H[snap]; }, get half() { return H.half; },
-    /** Bring in new content. dir: 1 = deeper, -1 = back, 0 = the first screen. */
-    show(html, o, { dir = 0, near = false, to = 'half', scroll = 0 } = {}) {
-      const old = page; cancelAnimationFrame(glide); opt = o; page = document.createElement('div'); page.className = 'page' + (o.root ? ' root' : '') + (o.float ? ' float' : ''); page.innerHTML = `<div class="inner">${html}</div>`;
-      pages.append(page); el.dataset.root = !!o.root; sizes();
-      if (H[to] === H.full && to !== 'peek') to = 'full'; snap = to; if (snap === 'full') page.scrollTop = scroll;
-      const first = !old, d = near ? 18 : 44;
+    /** Bring in new content. dir: 1 = deeper, -1 = back, 0 = another tab. */
+    show(v, { dir = 0, to = 'half', scroll = 0 } = {}) {
+      const old = page; cancelAnimationFrame(glide); opt = v; page = blank(); fill(page, v); body = page.lastElementChild; pages.append(page);
+      body.addEventListener('scroll', e => e.target.parentNode.classList.toggle('scrolled', e.target.scrollTop > 4), { passive: true });
+      sizes(); if (H[to] === H.full && to !== 'peek') to = 'full'; snap = to; if (snap === 'full') body.scrollTop = scroll;
       if (old) {
         old.inert = true; old.style.pointerEvents = 'none'; const x = edge; edge = 0;
         if (still.matches) old.remove();
         else {
-          old.animate([{ opacity: old.style.opacity || 1, transform: `translateX(${x}px)` }, { opacity: 0, transform: `translateX(${x ? x + 90 : -d * dir}px)` }], { duration: 150, easing: 'ease-out', fill: 'forwards' }).finished.catch(() => {}).then(() => old.remove());
-          page.animate([{ opacity: 0, transform: `translateX(${x ? -24 : d * dir}px)` }, { opacity: 1, transform: 'none' }], { duration: 300, delay: 50, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'backwards' });
+          old.animate([{ opacity: old.style.opacity || 1, transform: `translateX(${x}px)` }, { opacity: 0, transform: `translateX(${x ? x + 90 : -36 * dir}px)` }], { duration: 130, easing: 'ease-out', fill: 'forwards' }).finished.catch(() => {}).then(() => old.remove());
+          page.animate([{ opacity: 0, transform: `translateX(${x ? -24 : 36 * dir}px)` }, { opacity: 1, transform: 'none' }], { duration: 280, delay: 40, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'backwards' });
         }
-      }
-      if (first) { h = 0; shown = { p: 0, inset }; } settle();
+      } else h = H[to] * .4;
+      settle();
     },
     /** New facts on the same screen: change only what differs. */
-    update(html, o) { opt = o; const next = document.createElement('div'); next.innerHTML = html; morph(page.firstElementChild, next); if (t?.mode === 'sheet') return; const was = H[snap]; sizes(); if (Math.abs(H[snap] - was) > .5) settle(); },
+    update(v) {
+      opt = v; const next = blank(); fill(next, v); morph(page.firstElementChild, next.firstElementChild); morph(body.firstElementChild, next.lastElementChild.firstElementChild);
+      if (t?.mode === 'sheet') return; const was = H[snap]; sizes(); if (Math.abs(H[snap] - was) > .5) settle(); else paint();
+    },
   };
 }

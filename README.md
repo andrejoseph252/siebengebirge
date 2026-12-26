@@ -20,9 +20,10 @@ Walks, saved routes and notes stay in your browser and are never sent anywhere. 
 | `js/geo.js` | Distances, elevation, GPX |
 | `js/map.js` | Map style and layers |
 | `js/app.js` | Screens and actions |
-| `js/sheet.js` | The drawer: gestures, heights, moving between screens |
+| `js/sheet.js` | The drawer: a head that stays, a body that scrolls, three heights, gestures |
 | `js/content.js` | Hills, rock, forest and rules |
 | `tools/build_basemap.py` | Draws the base map in `data/` from open data |
+| `tools/build_surroundings.py` | Draws the plainer map around the detailed one |
 
 A path segment counts as walked when a track stays within 40 m of it for at least 80% of its length.
 

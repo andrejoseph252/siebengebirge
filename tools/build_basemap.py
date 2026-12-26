@@ -6,16 +6,16 @@ Inputs (not committed):
 Usage: python3 tools/build_basemap.py DEM OV
 Needs: numpy scipy pillow contourpy shapely pyarrow
 """
-import json, math, os, sys
+import json, os, sys
 import numpy as np, shapely, contourpy, pyarrow.parquet as pq
 from scipy.ndimage import gaussian_filter, map_coordinates
-from PIL import Image, ImageDraw
+from PIL import Image
+from relief import paint
 
 DEM, OV = sys.argv[1:3]
 OUT = os.path.join(os.path.dirname(__file__), '..', 'data'); os.makedirs(OUT, exist_ok=True)
 W, S, E, N = 7.10, 50.565, 7.40, 50.77  # keep in step with AREA in js/geo.js
 BOX = shapely.box(W, S, E, N)
-merc = lambda la: math.log(math.tan(math.pi / 4 + math.radians(la) / 2))
 raw = np.fromfile(DEM, '>i2').reshape(3601, 3601).astype(float)
 rd = lambda t: pq.read_table(f'{OV}/{t}.parquet').to_pylist()
 
@@ -35,37 +35,10 @@ vine = polys(use, lambda x: x['class'] == 'vineyard')
 lakes = polys(water, lambda x: x['class'] in ('water', 'pond', 'lake', 'reservoir', 'river', 'basin'))
 reserve = shapely.union_all([geo(x) for x in use if x['class'] == 'species_management_area' and x['names'] and x['names']['primary'] == 'Siebengebirge'])
 
-# ---- relief image, Web Mercator so it lines up with the map
-PW = 3800; PH = round(PW * (merc(N) - merc(S)) / math.radians(E - W))
-ys = np.linspace(merc(N), merc(S), PH); lat = np.degrees(2 * np.arctan(np.exp(ys)) - math.pi / 2)
-lon = np.linspace(W, E, PW)
-yy, xx = np.meshgrid((51 - lat) * 3600, (lon - 7) * 3600, indexing='ij')
-z = map_coordinates(gaussian_filter(raw, .7), [yy, xx], order=3)
-z = gaussian_filter(z, 4)
-mpp = (E - W) * 70550 / PW
-def mask(gs, blur):
-    im = Image.new('L', (PW, PH)); d = ImageDraw.Draw(im)
-    f = lambda c: [((a - W) / (E - W) * PW, (merc(N) - merc(b)) / (merc(N) - merc(S)) * PH) for a, b in c]
-    for g in gs:
-        for p in shapely.get_parts(g):
-            if p.geom_type != 'Polygon': continue
-            d.polygon(f(p.exterior.coords), fill=255)
-            for h in p.interiors: d.polygon(f(h.coords), fill=0)
-    return gaussian_filter(np.asarray(im, np.float32) / 255, blur)
-hx = lambda h: np.array([int(h[i:i + 2], 16) for i in (1, 3, 5)], float)
-RA = [(48, '#FAFBF3'), (80, '#F2F7E2'), (130, '#E4F0C8'), (190, '#D3E7AE'), (260, '#BFDC95'), (330, '#A9CE80'), (400, '#94C06D'), (460, '#82B260')]
-b = np.dstack([np.interp(z, [q[0] for q in RA], [hx(q[1])[c] for q in RA]) for c in range(3)])
-mix = lambda b, c, t: b + (np.asarray(c) - b) * t[..., None]
-fo = mask(forest, 2.2)
-b = mix(b, hx('#FBFBF0'), (1 - fo) * .50)
-b = mix(b, hx('#A9D183'), fo * .22)
-b = mix(b, hx('#ECEDE6'), mask(built, 2) * .75)
-b = mix(b, hx('#E9E2A8'), mask(vine, 1.5) * .55)
-gy, gx = np.gradient(z, mpp); gx *= 1.35; gy *= 1.35
-sh = (math.sin(math.pi / 4) + gx * .5 + gy * .5) / np.sqrt(1 + gx ** 2 + gy ** 2)
-q = np.clip((sh - .707) / .45, -1, 1)
-b = mix(b, [24, 68, 62], .40 * np.clip(-q, 0, 1)); b = mix(b, [255, 255, 255], .36 * np.clip(q, 0, 1))
-Image.fromarray(np.clip(b, 0, 255).astype('uint8')).save(f'{OUT}/relief.webp', quality=82, method=4)
+# ---- relief image, and a small copy for the pictures in lists
+im = paint(raw, 7, (W, S, E, N), 3800, forest, built, vine)
+im.save(f'{OUT}/relief.webp', quality=82, method=4)
+im.resize((900, round(900 * im.height / im.width)), Image.LANCZOS).save(f'{OUT}/relief-small.webp', quality=80, method=6)
 
 # ---- vector layers
 def rnd(g, tol): return shapely.set_precision(shapely.simplify(g, tol), 1e-5)
@@ -102,7 +75,8 @@ for x in segs:
     elif c in ('path', 'track', 'footway', 'steps', 'bridleway') and g.intersects(near) and x['subclass'] not in ('sidewalk', 'crosswalk') and g.length > .0004:
         ps.append(F(rnd(g, 1.5e-5)))
 fc('roads', rs); fc('tracks', ps)
-fc('reserve', [F(rnd(reserve, 1e-5))])
+edge = rnd(reserve, 1e-5)
+fc('reserve', [F(edge, k='in'), F(shapely.box(6, 50, 8.5, 51.5).difference(edge), k='out')])  # 'out' is the soft veil over everything outside
 T = {'Königswinter': 1, 'Bad Honnef': 1, 'Bonn': 1, 'Rhöndorf': 2, 'Oberkassel': 2, 'Niederdollendorf': 2, 'Oberdollendorf': 2, 'Heisterbacherrott': 2, 'Thomasberg': 2, 'Ittenbach': 2,
      'Aegidienberg': 2, 'Margarethenhöhe': 3, 'Bad Godesberg': 1, 'Mehlem': 2, 'Rheinbreitbach': 2, 'Unkel': 2, 'Erpel': 2, 'Kasbach': 3, 'Eudenbach': 3, 'Bruchhausen': 3, 'Linz am Rhein': 2, 'Vinxel': 3, 'Oberpleis': 2, 'Selhof': 3, 'Küdinghoven': 3, 'Holzlar': 3, 'Stieldorf': 3, 'Rolandseck': 3, 'Oberholtorf': 3, 'Himberg': 3, 'Rottbitze': 3}
 seen = set(); ts = []
