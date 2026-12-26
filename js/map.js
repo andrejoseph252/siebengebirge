@@ -80,13 +80,20 @@ export async function createMap(el) {
   await new Promise(ok => map.once('style.load', ok));
   add('hill', pin(false)); add('hill-done', pin(true)); add('arrow-new', arrow(C.green)); add('arrow-old', arrow(C.walked)); add('cone', cone);
   add('spot', icon(10, (x, m) => { x.beginPath(); x.arc(m, m, 4, 0, 7); x.fillStyle = '#3F5146'; x.fill(); x.lineWidth = 1.6; x.strokeStyle = '#fff'; x.stroke(); }));
-  const set = (id, f) => map.getSource(id).setData(fc(f));
+  let gone; const set = (id, f) => map.getSource(id).setData(fc(f));
   return {
     map, set,
     fit(b, pad, opt = {}) { map.fitBounds(b, { padding: pad, maxZoom: 15, duration: 700, ...opt }); },
     hills(done, sel) { set('hills', HILLS.map((h, i) => point(h.p, { id: h.id, name: h.name, h: String(h.h), minor: !h.seven, done: done.has(h.id), sel: h.id === sel, rank: i }))); },
     spots() { set('spots', SPOTS.map(s => point(s.p, { id: s.id, name: s.name }))); },
     show(id, on) { map.setLayoutProperty(id, 'visibility', on ? 'visible' : 'none'); },
+    /** A route appears and disappears softly. Its line is only removed once it has faded. */
+    fade(on) {
+      const all = { 'route-case': 'line-opacity', route: 'line-opacity', arrows: 'icon-opacity', stops: 'circle-opacity' }; clearTimeout(gone);
+      for (const [id, k] of Object.entries(all)) { if (on) { map.setPaintProperty(id, k + '-transition', { duration: 0 }); map.setPaintProperty(id, k, 0); } }
+      requestAnimationFrame(() => { for (const [id, k] of Object.entries(all)) { map.setPaintProperty(id, k + '-transition', { duration: on ? 420 : 200 }); map.setPaintProperty(id, k, on ? 1 : 0); } });
+      if (!on) gone = setTimeout(() => { set('route', []); set('stops', []); }, 260);
+    },
     hit(e, layers, r = 14) { const { x, y } = e.point; return map.queryRenderedFeatures([[x - r, y - r], [x + r, y + r]], { layers }); },
   };
 }

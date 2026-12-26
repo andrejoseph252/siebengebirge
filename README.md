@@ -20,6 +20,7 @@ Walks, saved routes and notes stay in your browser and are never sent anywhere. 
 | `js/geo.js` | Distances, elevation, GPX |
 | `js/map.js` | Map style and layers |
 | `js/app.js` | Screens and actions |
+| `js/sheet.js` | The drawer: gestures, heights, moving between screens |
 | `js/content.js` | Hills, rock, forest and rules |
 | `tools/build_basemap.py` | Draws the base map in `data/` from open data |
 
