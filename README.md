@@ -28,6 +28,7 @@ A path segment counts as walked when a track stays within 40 m of it for at leas
 ## Sources and licences
 
 - Permitted paths (`data/paths.json`): traced from the [official reserve trail map](https://naturpark-rheinland.de/wp-content/uploads/Faltblatt_Wanderwege.pdf), © mr-kartographie. Used here for a personal project; ask them before reusing it.
+- Official route lines (`data/route-lines.json`): GPX files published by [Tourismus Siebengebirge](https://www.siebengebirge.com/index.php/wandern) and the [VVS](https://www.vv-siebengebirge.de/wege-zur-wildnis/). They state no licence, so ask before reusing them.
 - Base map vectors in `data/` are derived from [Overture Maps](https://docs.overturemaps.org/attribution/) and © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), under the [Open Database License](https://opendatacommons.org/licenses/odbl/1-0/).
 - Terrain: [Mapzen terrain tiles](https://github.com/tilezen/joerd/blob/master/docs/attribution.md).
 - Map display: [MapLibre GL JS](https://github.com/maplibre/maplibre-gl-js), BSD 3-Clause.

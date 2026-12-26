@@ -1,4 +1,5 @@
 import * as ml from '../vendor/maplibre-gl.mjs';
+import { AREA } from './geo.js';
 import { HILLS, SPOTS } from './content.js';
 ml.setWorkerUrl(new URL('../vendor/maplibre-gl-worker.mjs', import.meta.url).href);
 
@@ -29,7 +30,7 @@ const label = (id, source, field, size, color, x = {}) => ({ id, source, type: '
 const style = {
   version: 8,
   sources: {
-    relief: { type: 'image', url: D + 'relief.webp', coordinates: [[7.10, 50.77], [7.36, 50.77], [7.36, 50.60], [7.10, 50.60]] },
+    relief: { type: 'image', url: D + 'relief.webp', coordinates: [[AREA[0], AREA[3]], [AREA[2], AREA[3]], [AREA[2], AREA[1]], [AREA[0], AREA[1]]] },
     ...Object.fromEntries(['contours', 'water', 'roads', 'tracks', 'reserve', 'towns'].map(k => [k, { type: 'geojson', data: `${D}${k}.geojson` }])),
     ...Object.fromEntries(['net', 'route', 'pick', 'hills', 'spots', 'me', 'notes', 'stops', 'cursor'].map(k => [k, { type: 'geojson', data: EMPTY }])),
   },
@@ -73,7 +74,7 @@ const style = {
 style.layers.forEach(l => { if (l.minzoom === undefined) delete l.minzoom; });
 
 export async function createMap(el) {
-  const map = new ml.Map({ container: el, style, center: [7.235, 50.672], zoom: 12.4, minZoom: 10.6, maxZoom: 17.5, maxBounds: [[7.06, 50.57], [7.40, 50.80]], attributionControl: false, dragRotate: false, pitchWithRotate: false, touchPitch: false, fadeDuration: 120 });
+  const map = new ml.Map({ container: el, style, center: [7.235, 50.672], zoom: 12.4, minZoom: 10.6, maxZoom: 17.5, maxBounds: [[7.06, 50.535], [7.44, 50.80]], attributionControl: false, dragRotate: false, pitchWithRotate: false, touchPitch: false, fadeDuration: 120 });
   map.touchZoomRotate.disableRotation(); map.keyboard.disableRotation();
   const add = (n, i) => map.addImage(n, ...i);
   await new Promise(ok => map.once('style.load', ok));

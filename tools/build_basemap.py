@@ -13,7 +13,7 @@ from PIL import Image, ImageDraw
 
 DEM, OV = sys.argv[1:3]
 OUT = os.path.join(os.path.dirname(__file__), '..', 'data'); os.makedirs(OUT, exist_ok=True)
-W, S, E, N = 7.10, 50.60, 7.36, 50.77
+W, S, E, N = 7.10, 50.565, 7.40, 50.77  # keep in step with AREA in js/geo.js
 BOX = shapely.box(W, S, E, N)
 merc = lambda la: math.log(math.tan(math.pi / 4 + math.radians(la) / 2))
 raw = np.fromfile(DEM, '>i2').reshape(3601, 3601).astype(float)
@@ -36,7 +36,7 @@ lakes = polys(water, lambda x: x['class'] in ('water', 'pond', 'lake', 'reservoi
 reserve = shapely.union_all([geo(x) for x in use if x['class'] == 'species_management_area' and x['names'] and x['names']['primary'] == 'Siebengebirge'])
 
 # ---- relief image, Web Mercator so it lines up with the map
-PW = 3600; PH = round(PW * (merc(N) - merc(S)) / math.radians(E - W))
+PW = 3800; PH = round(PW * (merc(N) - merc(S)) / math.radians(E - W))
 ys = np.linspace(merc(N), merc(S), PH); lat = np.degrees(2 * np.arctan(np.exp(ys)) - math.pi / 2)
 lon = np.linspace(W, E, PW)
 yy, xx = np.meshgrid((51 - lat) * 3600, (lon - 7) * 3600, indexing='ij')
@@ -104,7 +104,7 @@ for x in segs:
 fc('roads', rs); fc('tracks', ps)
 fc('reserve', [F(rnd(reserve, 1e-5))])
 T = {'Königswinter': 1, 'Bad Honnef': 1, 'Bonn': 1, 'Rhöndorf': 2, 'Oberkassel': 2, 'Niederdollendorf': 2, 'Oberdollendorf': 2, 'Heisterbacherrott': 2, 'Thomasberg': 2, 'Ittenbach': 2,
-     'Aegidienberg': 2, 'Margarethenhöhe': 3, 'Bad Godesberg': 1, 'Mehlem': 2, 'Rheinbreitbach': 2, 'Unkel': 2, 'Vinxel': 3, 'Oberpleis': 2, 'Selhof': 3, 'Küdinghoven': 3, 'Holzlar': 3, 'Stieldorf': 3, 'Rolandseck': 3, 'Oberholtorf': 3, 'Himberg': 3, 'Rottbitze': 3}
+     'Aegidienberg': 2, 'Margarethenhöhe': 3, 'Bad Godesberg': 1, 'Mehlem': 2, 'Rheinbreitbach': 2, 'Unkel': 2, 'Erpel': 2, 'Kasbach': 3, 'Eudenbach': 3, 'Bruchhausen': 3, 'Linz am Rhein': 2, 'Vinxel': 3, 'Oberpleis': 2, 'Selhof': 3, 'Küdinghoven': 3, 'Holzlar': 3, 'Stieldorf': 3, 'Rolandseck': 3, 'Oberholtorf': 3, 'Himberg': 3, 'Rottbitze': 3}
 seen = set(); ts = []
 for x in sorted(divs, key=lambda x: x['subtype'] != 'locality'):
     n = (x['names'] or {}).get('primary'); p = shapely.from_wkb(x['geometry'])

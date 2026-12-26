@@ -1,5 +1,6 @@
 // Geometry, elevation and GPX helpers. No DOM access except DOMParser in parseGpx.
 export const KX = 70550, KY = 111230; // metres per degree at 50.67° N
+export const AREA = [7.10, 50.565, 7.40, 50.77]; // west, south, east, north of the base map
 export const dist = (a, b) => Math.hypot((a[0] - b[0]) * KX, (a[1] - b[1]) * KY);
 
 export function cumulative(pts) {
