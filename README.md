@@ -30,7 +30,10 @@ Walks, saved routes, notes and photos stay in your browser and are never sent an
 | `tools/sharpen_paths.py` | Moves the traced permitted paths (`tools/traced_paths.json`) onto the same paths in OpenStreetMap, and keeps their old names so saved marks stay valid |
 | `tools/build_details.py` | Buildings, wood edges, rock faces, viewpoints and benches for a close look |
 | `tools/measure_routes.js` | Measures the routes so lists and pages show the same figures |
-| `js/content.js` | Hills, rock, forest and rules |
+| `js/ways.js` | Directions: finds the turns on any line from the forks and crossings it passes |
+| `tools/build_junctions.py` | Collects those forks and crossings, with the names of the ways, into `data/junctions.json` |
+| `data/about.json` | A short description of each official route: `t` what it is like, `u` what is underfoot, `s` signs on the way. Written for this app from the facts on the official pages; their own texts and photos may not be copied |
+| `js/content.js` | Hills, places, rock, forest and rules |
 | `js/notebook.js` | The notebook: finds, the month ribbon, walks cut open, the field guide and questions |
 | `js/finds.js`, `js/guide.js` | Facts about finds, and the guide with its line drawings |
 | `js/pins.js` | Photos on the map, stacked when they are close |

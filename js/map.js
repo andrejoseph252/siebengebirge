@@ -135,7 +135,7 @@ const style = {
 };
 style.layers.forEach(l => { if (l.minzoom === undefined) delete l.minzoom; });
 
-const SPOT_SIGN = { Inn: 'inn', Viewpoint: 'view', Ruin: 'ruin', Building: 'ruin', Spring: 'water', Tree: 'tree', Rock: 'rock' };
+const SPOT_SIGN = { Inn: 'inn', Viewpoint: 'view', Ruin: 'ruin', Building: 'ruin', Spring: 'water', Tree: 'tree', Rock: 'rock', Valley: 'tree', Water: 'water', Chapel: 'ruin', Landmark: 'ruin' };
 export async function createMap(el) {
   const map = new ml.Map({ container: el, style, center: [7.235, 50.672], zoom: 12.4, minZoom: 9.6, maxZoom: 17.5, maxBounds: [[WIDE[0], WIDE[1]], [WIDE[2], WIDE[3]]], attributionControl: false, dragRotate: false, pitchWithRotate: false, touchPitch: false, fadeDuration: 120 });
   map.touchZoomRotate.disableRotation(); map.keyboard.disableRotation();
