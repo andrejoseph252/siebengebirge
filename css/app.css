@@ -42,9 +42,9 @@ h1, h2, h3, p { margin: 0; }
 #legend li.off { opacity: .38; } #legend li.on, #legend li.maybe { font-weight: 650; }
 #legend p { max-width: 240px; font-size: 13px; color: var(--soft); padding: 6px 10px 0 0; letter-spacing: 0; }
 /* The menu of the map: pictures of each look, and what else to show */
-.looks { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 9px; padding-top: 1px; }
+.looks { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; padding-top: 1px; }
 .looks button { display: flex; flex-direction: column; align-items: center; gap: 7px; font-size: 12px; font-weight: 550; letter-spacing: -.15px; color: var(--soft); white-space: nowrap; transition: color .2s; }
-.looks i { width: 100%; aspect-ratio: 5 / 6; border-radius: 16px; background: #DDEBC4 center/cover; box-shadow: 0 0 0 .5px rgba(20,40,28,.2); transition: box-shadow .2s, transform .25s var(--ease); }
+.looks i { width: 100%; aspect-ratio: 1; border-radius: 20px; background: #DDEBC4 center/cover; box-shadow: 0 0 0 .5px rgba(20,40,28,.2); transition: box-shadow .2s, transform .25s var(--ease); }
 .looks button:active i { transform: scale(.95); }
 .looks [aria-pressed=true] { color: var(--green); font-weight: 650; } .looks [aria-pressed=true] i { box-shadow: 0 0 0 2.5px var(--card), 0 0 0 5px var(--green); }
 .look { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 58px; margin-top: 14px; padding: 9px 14px 9px 16px; border-radius: 20px; background: #F2F5EE; transition: background .2s; }

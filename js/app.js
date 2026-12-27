@@ -9,8 +9,7 @@ import { watch as stayCurrent, bring, reload } from './update.js';
 import { BUILT } from './version.js';
 import { createMap, line, point, C } from './map.js';
 import { PALETTE, ROCK_COLOR } from './colors.js';
-import { GROUND, LIMITS } from './ground.js';
-import { stretches, unpack } from './steep.js';
+import { GROUND } from './ground.js';
 import { readRock } from './near.js';
 import { about as bareInfo, kept as keptBare, keepAll } from './bare.js';
 import { readJunctions, directions, sayTurn, towards, stages } from './ways.js';
@@ -445,8 +444,8 @@ const views = {
     ${T ? `<p class="note">The timetable is in the app and works without a signal. It covers ${day(T.from)} to ${day(T.to)}. Late changes and delays are only in the live times.</p>` : ''}
     <h2>Backup</h2><p class="sub">${items ? `Your walks, routes, notes${shots ? ` and ${shots} photo${shots > 1 ? 's' : ''}` : ''} exist only on this device, and the phone can clear them when space runs low. ${st.saved ? `Last saved on ${day(st.saved)}.` : 'You have not saved a backup yet.'}` : 'Your walks, routes, notes and photos will exist only on this device. Once there are some, save a copy now and then.'}</p>
     <div class="btns"><button class="btn${items ? ' main' : ''}" data-act="backup" ${ui.busy ? 'disabled' : ''}>${ui.busy === 'Getting ready' ? ui.busy : 'Save backup'}</button><button class="btn" data-act="import">Restore</button></div>
-    <h2>On the map</h2><div class="group">${row('layers', '', dot('layers'), 'Map layers', 'Forest, rock, steepness, bare ground and more')}</div>
-    <h2>Sources</h2><p class="fine first">Permitted paths: ${link('https://naturpark-rheinland.de/wp-content/uploads/Faltblatt_Wanderwege.pdf', 'official reserve trail map')}, © mr-kartographie, drawn along the same paths in OpenStreetMap. Where OpenStreetMap has none, lines can be 20 m off. The signs on the ground always win.<br><br>Base map and places © ${link('https://www.openstreetmap.org/copyright', 'OpenStreetMap contributors')} and ${link('https://docs.overturemaps.org/attribution/', 'Overture Maps')}.<br><br>Terrain: ${link('https://github.com/tilezen/joerd/blob/master/docs/attribution.md', 'Mapzen terrain tiles')}, heights within about 20 m. The steepness layer uses a finer survey.<br><br>Forest, rock, steepness and bare ground: tap the i beside the name of the layer on the map.<br><br>Rock of the hills: ${link('https://www.wald-und-holz.nrw.de/fileadmin/Naturschutz/Dokumente/Naturwaldzellen/Exkursionsfuehrer_Siebengebirge_50_Jahre_NWZ_in_NRW_red.pdf', 'Wald und Holz NRW')} and the ${link('https://www.gd.nrw.de/wms_html/geotope/GK-5209-005.pdf', 'Geological Survey of NRW')}.<br><br>Route descriptions: written for this app from the facts on the official pages, which each route links to.${PICS.length ? '<br><br>Photos: Wikimedia Commons. Tap a photo for its photographer and licence.' : ''}<br><br>Timetable: ${link('https://www.vrs.de/fahren/fahrplanauskunft/opendata-/-openservice', 'Verkehrsverbund Rhein-Sieg')}${T ? `, as of ${day(T.made)}` : ''}.</p>` };
+    <h2>On the map</h2><div class="group">${row('layers', '', dot('layers'), 'Map layers', 'Forest, rock, bare ground and more')}</div>
+    <h2>Sources</h2><p class="fine first">Permitted paths: ${link('https://naturpark-rheinland.de/wp-content/uploads/Faltblatt_Wanderwege.pdf', 'official reserve trail map')}, © mr-kartographie, drawn along the same paths in OpenStreetMap. Where OpenStreetMap has none, lines can be 20 m off. The signs on the ground always win.<br><br>Base map and places © ${link('https://www.openstreetmap.org/copyright', 'OpenStreetMap contributors')} and ${link('https://docs.overturemaps.org/attribution/', 'Overture Maps')}.<br><br>Terrain: ${link('https://github.com/tilezen/joerd/blob/master/docs/attribution.md', 'Mapzen terrain tiles')}, heights within about 20 m. The forest, rock and bare ground maps are shaded from a finer survey: 1 m terrain models of ${link('https://www.opengeodata.nrw.de/produkte/geobasis/hm/dgm1_tiff/dgm1_tiff/', 'Geobasis NRW')} and © GeoBasis-DE / LVermGeoRP 2025 (dl-de/by-2-0), by way of ${link('https://mapterhorn.com/attribution', 'Mapterhorn')}.<br><br>Forest, rock and bare ground: tap the i beside the name of the layer on the map.<br><br>Rock of the hills: ${link('https://www.wald-und-holz.nrw.de/fileadmin/Naturschutz/Dokumente/Naturwaldzellen/Exkursionsfuehrer_Siebengebirge_50_Jahre_NWZ_in_NRW_red.pdf', 'Wald und Holz NRW')} and the ${link('https://www.gd.nrw.de/wms_html/geotope/GK-5209-005.pdf', 'Geological Survey of NRW')}.<br><br>Route descriptions: written for this app from the facts on the official pages, which each route links to.${PICS.length ? '<br><br>Photos: Wikimedia Commons. Tap a photo for its photographer and licence.' : ''}<br><br>Timetable: ${link('https://www.vrs.de/fahren/fahrplanauskunft/opendata-/-openservice', 'Verkehrsverbund Rhein-Sieg')}${T ? `, as of ${day(T.made)}` : ''}.</p>` };
   },
   /** Where rides begin and end. */
   home() {
@@ -686,7 +685,7 @@ function enter(e, dir) {
 /** Refresh in place. Only what changed is touched, so nothing jumps. */
 function render(reframe) { const v = now(); bars(v); drawer.update(v); overlay(); if (reframe) { ui.free = false; frame(); } }
 function overlay() {
-  const r = routeOf(), all = ui.view === 'routes' || ui.view === 'group', only = group(); drawRoute(r, ui.view === 'walk' ? ui.walk?.at : null); { const k = wanted(), t = ui.view === 'trace' ? ui.arg : null; if (k !== overlay.ground) applyGround(); else if (k === 'bare') legend(); if (t !== overlay.trace) { overlay.trace = t; M.traces(TRACES, t); } } drawSteep(r); steepMode(r); drawHills(); const sel = ui.view === 'stop' ? ui.arg : null; if (sel !== overlay.stop) { overlay.stop = sel; M.halts(STOPS.stops, sel); }
+  const r = routeOf(), all = ui.view === 'routes' || ui.view === 'group', only = group(); drawRoute(r, ui.view === 'walk' ? ui.walk?.at : null); { const k = wanted(), t = ui.view === 'trace' ? ui.arg : null; if (k !== overlay.ground) applyGround(); else if (k === 'bare') legend(); if (t !== overlay.trace) { overlay.trace = t; M.traces(TRACES, t); } } drawHills(); const sel = ui.view === 'stop' ? ui.arg : null; if (sel !== overlay.stop) { overlay.stop = sel; M.halts(STOPS.stops, sel); }
   if (r || ui.view === 'draw') M.set('stops', ui.view === 'draw' ? ui.draw?.stops.map(s => point(s.p)) || [] : ui.view === 'track' || ui.view === 'notebook' || r.stop || picked(r).a ? [] : [point(r.pts[0])]); drawWay(ui.view === 'walk' || ui.view === 'draw' || ui.view === 'track' || ui.view === 'notebook' ? null : r);
   M.set('pick', ui.view === 'path' && net?.edges[ui.arg] ? [line(net.edges[ui.arg].pts)] : []); { const x = ui.view === 'step' && stepAt(ui.arg); M.set('cursor', x ? [point(x.p)] : []); }
   for (const l of ['walked', 'walked-case']) M.map.setPaintProperty(l, 'line-opacity', r && ui.view !== 'notebook' ? .4 : 1);
@@ -861,33 +860,17 @@ function redraw() { const d = ui.draw; d.r = null; if (d.stops.length > 1) { con
 // Key, name, icon, map layers, and the zoom from which they show. First places, then lines.
 const LAYERS = [['halts', 'Stops', 'train', ['halts', 'stations', 'stations-minor', 'rail-case', 'rail-train', 'rail-tram']], ['spots', 'Inns, views', 'cup', ['spots', 'places', 'bench'], 12.9], ['pics', 'Photos', 'pic', [], PICS_FROM], ['finds', 'My finds', 'note', []],
   ['contours', 'Contours', 'lines', ['contour-10', 'contour-20', 'contour-100', 'contour-label']], ['reserve', 'Reserve edge', 'edge', ['reserve']], ['tracks', 'Other tracks', 'trail', ['tracks'], 13]];
-// ---------- forest, rock and steepness
-let ground = '', here = null, HEIGHTS = null, ROCK_MAP = null;
-/** Heights along the paths and the official routes, measured on the 1 m terrain model. */
-const heights = async () => HEIGHTS ||= await fetch('data/heights.json').then(r => { if (!r.ok) throw 0; return r.json(); });
-const steepLines = (pts, d) => { const cum = cumulative(pts), z = unpack(d), k = cum.at(-1) / ((z.length - 1) * 10); return stretches(z, LIMITS).filter(s => s.k > 0).map(s => line(slice(pts, cum, s.a * k, s.b * k), { k: s.k })); };
-/** Heights along any route: measured ones for official routes, those of the paths it follows for all others. */
-function heightsOf(r) {
-  if (HEIGHTS.routes[r.id] && r.pts === lines[r.id]) return HEIGHTS.routes[r.id];
-  const own = new Map();
-  return resample(r.pts, 10).map(p => { const s = snap(net, p, 12), e = s && net.edges[s.e]; if (!e || !HEIGHTS.paths[e.id]) return NaN; if (!own.has(e.i)) own.set(e.i, unpack(HEIGHTS.paths[e.id])); const z = own.get(e.i), x = s.at / e.len * (z.length - 1), i = Math.min(z.length - 2, x | 0); return z[i] + (z[i + 1] - z[i]) * (x - i); });
-}
-let steepOf = null, modeNow = '';
-function steepMode(r) { const on = ground === 'steep', mode = !on ? '' : r && ui.view !== 'walk' ? 'route' : ui.view === 'routes' || ui.view === 'group' ? 'list' : 'all'; if (mode !== modeNow) { modeNow = mode; M.steepness(on, mode); } }
-function drawSteep(r) {
-  const id = ground === 'steep' && HEIGHTS && r ? r.id : null; if (id === (steepOf?.id ?? null)) return;
-  if (!id) steepOf = null; else { const z = heightsOf(r), h = z === HEIGHTS.routes[r.id] ? unpack(z) : z, f = facts(r), k = f.len / ((h.length - 1) * 10), s = stretches(h, LIMITS); steepOf = { id, steep: s.filter(x => x.k > 1).reduce((n, x) => n + (x.b - x.a) * k, 0), lines: s.filter(x => x.k > 0).map(x => line(slice(r.pts, f.cum, x.a * k, x.b * k), { k: x.k })) }; }
-  M.set('steeproute', steepOf?.lines || []); if (ground) legend();
-}
+// ---------- forest, rock and bare ground
+let ground = '', here = null, ROCK_MAP = null;
 async function applyGround() {
   const k = overlay.ground = ground = wanted(); here = null; applyLayers(); M.set('here', []);
-  try { if (k === 'steep' && !applyGround.steep) { const h = await heights(); M.set('steep', net.edges.flatMap(e => h.paths[e.id] ? steepLines(e.pts, h.paths[e.id]) : [])); applyGround.steep = true; } if (k === 'rock') ROCK_MAP ||= await fetch('data/rock.geojson').then(r => { if (!r.ok) throw 0; return r.json(); }); if (await M.ground(k) === false) throw 0; }
+  try { if (k === 'rock') ROCK_MAP ||= await fetch('data/rock.geojson').then(r => { if (!r.ok) throw 0; return r.json(); }); if (await M.ground(k) === false) throw 0; }
   catch { if (ground !== k) return; ground = ''; if (data.settings.paint === k) data.settings.paint = ''; M.ground(''); applyLayers(); toast('This layer could not be loaded. Check your connection and try again.'); if (stack.at(-1)?.menu) render(); }
-  legend(); drawSteep(routeOf()); steepMode(routeOf());
+  legend();
 }
 function legend() {
   const k = ground, g = GROUND[k], el = $('#legend'); if (!g) { el.classList.add('away'); return; }
-  el.innerHTML = `<div class="lg"><button data-act="go" data-arg="ground/${k}" aria-label="About this layer"><b>${g.name}</b>${ico('info', 17, 2)}</button>${tracing() ? '' : `<button class="lx" data-act="paint" data-arg="${k}" aria-label="Turn off">${ico('x', 15, 2.6)}</button>`}</div><ul>${Object.entries(g.classes).map(([c, [col, name]]) => `<li${here ? ` class="${here === c ? 'on' : readGround.near.includes(c) ? 'maybe' : 'off'}"` : ''}><i style="background:${col}"></i>${name}</li>`).join('')}</ul>${here === '-' ? `<p>${g.none}</p>` : here && readGround.more ? `<p>${readGround.more}</p>` : k === 'steep' && steepOf ? `<p>${steepOf.steep > 50 ? `This route: ${km(steepOf.steep)} over 15%` : 'This route: nothing over 15%'}</p>` : ''}`;
+  el.innerHTML = `<div class="lg"><button data-act="go" data-arg="ground/${k}" aria-label="About this layer"><b>${g.name}</b>${ico('info', 17, 2)}</button>${tracing() ? '' : `<button class="lx" data-act="paint" data-arg="${k}" aria-label="Turn off">${ico('x', 15, 2.6)}</button>`}</div><ul>${Object.entries(g.classes).map(([c, [col, name]]) => `<li${here ? ` class="${here === c ? 'on' : readGround.near.includes(c) ? 'maybe' : 'off'}"` : ''}><i style="background:${col}"></i>${name}</li>`).join('')}</ul>${here === '-' ? `<p>${g.none}</p>` : here && readGround.more ? `<p>${readGround.more}</p>` : ''}`;
   el.classList.remove('away');
 }
 /** Say what is under a tap. */
@@ -1010,8 +993,8 @@ function tap(e) {
   if (ui.view === 'plan' || ui.view === 'stops') return;
   if (ui.view === 'routes' || ui.view === 'group') { const a = (M.hit(e, ['badges', 'badge-name'], 10)[0] || M.hit(e, ['all'], 10)[0]); if (a) return go('route/' + a.properties.id, false, true); }
   const root = listing(ui.view) || again, s = net && root && snap(net, e.lngLat.toArray(), 18 * 78271 * Math.cos(50.67 * Math.PI / 180) / 2 ** M.map.getZoom());
-  if (s && M.map.getZoom() > (ground && ground !== 'steep' ? 13.5 : 11.8)) return go('path/' + s.e, again, true);
-  if (s && !again && !['forest', 'rock', 'bare'].includes(ground)) { ui.free = true; wholeBtn(); return look(e.lngLat.toArray(), 13); } // too small to pick a path here, so go closer first
+  if (s && M.map.getZoom() > (ground ? 13.5 : 11.8)) return go('path/' + s.e, again, true);
+  if (s && !again && !ground) { ui.free = true; wholeBtn(); return look(e.lngLat.toArray(), 13); } // too small to pick a path here, so go closer first
   if (again) back(); else if (!drawer.wide && drawer.snap !== 'peek') drawer.set('peek'); else readGround(e);
 }
 

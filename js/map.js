@@ -77,8 +77,8 @@ const label = (id, source, field, size, color, x = {}) => ({ id, source, type: '
 const MAIN = { 68811: 'Oberkassel', 56511: 'Oberdollendorf', 56401: 'Königswinter', 56201: 'Rhöndorf', 56111: 'Bad Honnef' };
 const townFilter = stations => ['all', ['step', ['zoom'], ['==', ['get', 'k'], 1], 12, ['<', ['get', 'k'], 3], 13.2, true], !stations || ['!', ['in', ['get', 'n'], ['literal', Object.values(MAIN)]]]];
 const image = (name, [w, s, e, n]) => ({ type: 'image', url: `${D}${name}.webp`, coordinates: [[w, n], [e, n], [e, s], [w, s]] });
-/** Colors the ground by a class, or a path by how steep it is. Hidden until someone switches it on. */
-const tones = k => ['match', ['get', 'k'], ...Object.entries(GROUND[k].classes).flatMap(([c, [col]]) => [k === 'steep' ? +c : c, col]), 'rgba(0,0,0,0)'];
+/** Colors the ground by a class. Hidden until someone switches it on. */
+const tones = k => ['match', ['get', 'k'], ...Object.entries(GROUND[k].classes).flatMap(([c, [col]]) => [c, col]), 'rgba(0,0,0,0)'];
 const ground = k => ({ id: k, type: 'fill', source: k, layout: { visibility: 'none' }, paint: { 'fill-color': tones(k), 'fill-opacity': ['interpolate', ['linear'], ['zoom'], 13.5, .8, 16, .6], 'fill-antialias': false } });
 const ROUTE_COLOR = ['match', ['get', 'k'], 'old', C.walked, 'done', C.walked, ['get', 'c']];
 const style = {
@@ -86,7 +86,7 @@ const style = {
   sources: {
     'relief-wide': image('relief-wide', WIDE), relief: image('relief', AREA), shade: image('shade', AREA), rock: image('rock', AREA),
     ...Object.fromEntries(['around', 'contours', 'water', 'roads', 'tracks', 'reserve', 'towns', 'rail'].map(k => [k, { type: 'geojson', data: `${D}${k}.geojson` }])),
-    ...Object.fromEntries(['net', 'all', 'badges', 'route', 'pick', 'detail', 'places', 'hills', 'spots', 'me', 'stops', 'halts', 'stations', 'access', 'from', 'cursor', 'forest', 'steep', 'steeproute', 'here', 'traces', 'trace'].map(k => [k, { type: 'geojson', data: EMPTY, ...(k === 'detail' && { tolerance: .2 }) }])),
+    ...Object.fromEntries(['net', 'all', 'badges', 'route', 'pick', 'detail', 'places', 'hills', 'spots', 'me', 'stops', 'halts', 'stations', 'access', 'from', 'cursor', 'forest', 'here', 'traces', 'trace'].map(k => [k, { type: 'geojson', data: EMPTY, ...(k === 'detail' && { tolerance: .2 }) }])),
   },
   layers: [
     { id: 'bg', type: 'background', paint: { 'background-color': '#F4F7E8' } },
@@ -121,7 +121,6 @@ const style = {
     lyr('net', 'net', { 'line-color': ['case', ['get', 'c'], '#C9CDC4', '#FFFFFF'], 'line-width': NET[1] }, { filter: ['!=', ['get', 'w'], true] }),
     lyr('walked-case', 'net', { 'line-color': '#FFFFFF', 'line-width': W(4.4, 6.4, 13) }, { filter: ['==', ['get', 'w'], true] }),
     lyr('walked', 'net', { 'line-color': C.walked, 'line-width': W(2.6, 3.6, 8) }, { filter: ['==', ['get', 'w'], true] }),
-    lyr('steep', 'steep', { 'line-color': tones('steep'), 'line-width': ['interpolate', ['exponential', 1.5], ['zoom'], 11, ['match', ['get', 'k'], 1, 1.6, 2.6], 14, 4, 17, 8] }, { layout: { visibility: 'none' } }),
     lyr('all-case', 'all', { 'line-color': '#FFFFFF', 'line-opacity': .9, 'line-width': W(2.6, 4.6, 9), 'line-offset': SIDE(2.6, 4, 6) }),
     lyr('all', 'all', { 'line-color': ['get', 'c'], 'line-width': W(1.4, 2.6, 5), 'line-offset': SIDE(2.6, 4, 6) }),
     lyr('pick', 'pick', { 'line-color': C.blue, 'line-opacity': .5, 'line-width': W(7, 10, 18) }),
@@ -129,7 +128,6 @@ const style = {
     lyr('access', 'access', { 'line-color': C.ink, 'line-width': W(2.2, 3.2, 5.5), 'line-dasharray': [.1, 1.9] }),
     lyr('route-case', 'route', { 'line-color': '#FFFFFF', 'line-width': W(6, 9, 15) }),
     lyr('route', 'route', { 'line-color': ROUTE_COLOR, 'line-width': W(3.6, 5.6, 10) }),
-    lyr('steeproute', 'steeproute', { 'line-color': tones('steep'), 'line-width': W(3.6, 5.6, 10) }, { layout: { visibility: 'none' } }),
     { id: 'arrows', type: 'symbol', source: 'route', layout: { 'symbol-placement': 'line', 'symbol-spacing': 90, 'icon-image': ['match', ['get', 'k'], 'new', ['concat', 'arrow-', ['get', 'c']], 'arrow-old'], 'icon-rotation-alignment': 'map', 'icon-allow-overlap': true, 'icon-size': ['interpolate', ['linear'], ['zoom'], 11, .6, 14, 1] } },
     lyr('trace-case', 'trace', { 'line-color': '#FFFFFF', 'line-opacity': .85, 'line-width': 5 }),
     ...[true, false].map(spot => lyr(spot ? 'trace-spot' : 'trace-match', 'trace', { 'line-color': ['get', 'c'], 'line-width': 2.4, ...(!spot && { 'line-dasharray': [2.4, 2] }) }, { filter: ['==', ['get', 'spot'], spot], layout: { 'line-cap': spot ? 'round' : 'butt' } })),
@@ -194,16 +192,14 @@ export async function createMap(el) {
     /** Bring out what the open list is about, also from far away. */
     focus(k, kinds) { if (k === this.kind) return; this.kind = k; map.setLayerZoomRange('spots', kinds ? 0 : 12.9, 24); map.setLayoutProperty('spots', 'icon-size', kinds ? 1.15 : SPOT_SIZE); map.setLayoutProperty('spots', 'icon-allow-overlap', !!kinds); map.setFilter('spots', kinds ? ['in', ['get', 'kind'], ['literal', kinds]] : null); map.setLayerZoomRange('halts', k === 'stops' ? 0 : 11.9, 24); },
     show(id, on) { map.setLayoutProperty(id, 'visibility', on ? 'visible' : 'none'); if (id === 'stations') map.setFilter('town', townFilter(on)); },
-    /** With steepness on, an open route turns gray so that its steep parts stand out, and the other paths step back. */
-    steepness(on, mode) { map.setPaintProperty('steep', 'line-opacity', { route: .3, list: 0 }[mode] ?? 1); map.setPaintProperty('route', 'line-color', on && mode === 'route' ? '#8A968F' : ROUTE_COLOR); map.setLayoutProperty('arrows', 'visibility', on && mode === 'route' ? 'none' : 'visible'); },
-    /** Color the ground by forest or rock, or the paths by steepness. The data is only fetched when it is first asked for. */
+    /** Color the ground by forest or rock, or show it bare. The data is only fetched when it is first asked for. */
     async ground(on) {
       const see = (id, v) => map.setLayoutProperty(id, 'visibility', v ? 'visible' : 'none'), bare = on === 'bare', land = on === 'forest' || on === 'rock'; this.on = on;
       if (bare && !map.getLayer('bare')) {
         try { const b = await about(); if (!map.getLayer('bare')) { map.addSource('bare', { type: 'raster', tiles: ['bare://{z}/{x}/{y}'], tileSize: 512, minzoom: b.min, maxzoom: b.max, bounds: b.bounds }); map.addLayer({ id: 'bare', type: 'raster', source: 'bare', paint: { 'raster-fade-duration': 160 } }, 'vine'); } } catch { return false; }
         if (this.on !== on) return true; // something else was chosen in the meantime
       }
-      for (const k of Object.keys(GROUND)) if (map.getLayer(k)) see(k, k === on); see('steeproute', on === 'steep'); see('shade', land); for (const k of ['wood', 'vine']) see(k, !land && !bare); for (const k of ['cliff', 'cliff-teeth', 'veil']) see(k, !bare); see('traces', bare); for (const k of ['hills', 'hills-minor']) map.setPaintProperty(k, 'icon-opacity', bare ? 0 : 1); // only their names
+      for (const k of Object.keys(GROUND)) if (map.getLayer(k)) see(k, k === on); see('shade', land); for (const k of ['wood', 'vine']) see(k, !land && !bare); for (const k of ['cliff', 'cliff-teeth', 'veil']) see(k, !bare); see('traces', bare); for (const k of ['hills', 'hills-minor']) map.setPaintProperty(k, 'icon-opacity', bare ? 0 : 1); // only their names
       // Thin paths, so that they do not cover the ground they run on.
       map.setPaintProperty('net-case', 'line-width', bare ? W(1.3, 2.4, 4.4) : NET[0]); map.setPaintProperty('net', 'line-width', bare ? W(.7, 1.4, 2.8) : NET[1]);
       if (on === 'forest' && !loaded.has(on)) { loaded.add(on); try { const r = await fetch(`${D}${on}.geojson`); if (!r.ok) throw 0; map.getSource(on).setData(await r.json()); } catch { loaded.delete(on); return false; } }

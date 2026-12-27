@@ -1,11 +1,10 @@
-"""Makes the forest, rock and steepness layers: data/forest.geojson, rock.webp, rock.geojson, heights.json and shade.webp.
+"""Makes the forest and rock layers: data/forest.geojson, rock.webp, rock.geojson, and the hill shading under them, shade.webp.
 
 Everything is fetched from its open source, only for the area of the map:
   forest  Tree Species Germany 2022, DLR, CC BY 4.0 (10 m)
   rock    GUEK200, BGR (1:200,000)
-  heights 1 m terrain models of NRW and Rheinland-Pfalz, by way of Mapterhorn
-Usage: python3 tools/build_ground.py [forest] [rock] [heights]
-Run `heights` again after data/paths.json or data/route-lines.json change.
+  shade   1 m terrain models of NRW and Rheinland-Pfalz, by way of Mapterhorn
+Usage: python3 tools/build_ground.py [forest] [rock] [shade]
 Needs: numpy scipy pillow rasterio shapely pmtiles
 """
 import io, json, math, os, sys, urllib.parse, urllib.request
@@ -112,7 +111,7 @@ def rock():
     Image.fromarray(np.dstack([rgb, np.clip(sum_, 0, 1) * 255]).clip(0, 255).round().astype('uint8')).save(OUT + 'rock.webp', quality=88, alpha_quality=80, method=6)
 
 
-# ---------- heights along the paths, and the hill shading
+# ---------- hill shading
 TILES = 'https://s3.us-west-2.amazonaws.com/us-west-2.opendata.source.coop/mapterhorn/mapterhorn/6-33-21.pmtiles'
 
 
@@ -134,14 +133,8 @@ def terrain():
     return A, x0 * 512, y0 * 512
 
 
-def heights():
-    A, x0, y0 = terrain(); G = gaussian_filter(A, 1)
-
-    def pack(pts):  # every 10 m, in decimetres, each as the difference from the one before
-        p = np.array(pts, float)[:, :2]; c = np.r_[0, np.cumsum(np.hypot(np.diff(p[:, 0]) * KX, np.diff(p[:, 1]) * KY))]; s = np.linspace(0, c[-1], max(1, round(c[-1] / 10)) + 1)
-        h = np.round(map_coordinates(G, [row(np.interp(s, c, p[:, 1])) - y0 - .5, col(np.interp(s, c, p[:, 0])) - x0 - .5], order=1) * 10).astype(int); return [int(h[0]), *map(int, np.diff(h))]
-    P = load('paths.json'); o = {'paths': {i: pack(l) for i, l in zip(P['ids'], P['lines'])}, 'routes': {i: pack(l) for i, l in load('route-lines.json').items()}}
-    open(OUT + 'heights.json', 'w').write(json.dumps(o, separators=(',', ':'))); print('heights.json', len(o['paths']), 'paths,', len(o['routes']), 'routes')
+def shade():
+    A, x0, y0 = terrain()
     z = gaussian_filter(A[round(row(N)) - y0:round(row(S)) - y0, round(col(W)) - x0:round(col(E)) - x0], 5); PW = 1700; z = zoom(z, PW / z.shape[1], order=1)
     gy, gx = np.gradient(z, (E - W) * KX / PW); gx *= 1.5; gy *= 1.5; q = ((math.sin(math.pi / 4) + gx * .5 + gy * .5) / np.sqrt(1 + gx ** 2 + gy ** 2) - .707) / .5
     rgb = np.where((q < 0)[..., None], [20, 44, 40], [255, 255, 250]).astype('uint8'); a = np.where(q < 0, np.clip(-q, 0, 1) * .62, np.clip(q, 0, 1) * .5)
@@ -149,4 +142,4 @@ def heights():
 
 
 if __name__ == '__main__':
-    for k in sys.argv[1:] or ['forest', 'rock', 'heights']: {'forest': forest, 'rock': rock, 'heights': heights}[k]()
+    for k in sys.argv[1:] or ['forest', 'rock', 'shade']: {'forest': forest, 'rock': rock, 'shade': shade}[k]()

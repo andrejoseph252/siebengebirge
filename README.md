@@ -39,11 +39,10 @@ Walks, saved routes, notes and photos stay in your browser and are never sent an
 | `js/finds.js`, `js/guide.js` | Facts about finds, and the guide with its line drawings |
 | `js/pins.js` | Photos on the map, stacked when they are close |
 | `js/photos.js`, `js/zip.js`, `js/camera.js` | Storing photos and reading when and where they were taken, backups with photos, and taking a photo again over the old one |
-| `js/ground.js` | The colorings of the map (forest, rock, steepness, bare ground): what each color means, its source, and how far to trust it |
+| `js/ground.js` | The colorings of the map (forest, rock, bare ground): what each color means, its source, and how far to trust it |
 | `icons/look-*.webp`, `tools/build_looks.cjs` | The pictures in the layers menu, taken from the app itself. Run it again when the map style changes |
 | `js/near.js` | What the rock map says at a spot, and which rocks a close border leaves open |
-| `js/steep.js` | Steepness of a path from the heights along it |
-| `tools/build_ground.py` | Makes the data for those three. Run it with `heights` after changing `paths.json` or `route-lines.json` |
+| `tools/build_ground.py` | Makes the forest and rock maps and the hill shading under them |
 | `data/traces.json` | Quarries, sunken lanes, castles and lost buildings that show in the bare ground: `k` kind, `when`, `p` spot, `r` rough size in meters, `s` `spot` when the record gives the spot and `match` when it was matched from the record's description, `t` what it is, `look` what to look for, `a` access, `x` set when closed, `u` the records. Only places with a record belong here |
 | `js/bare.js`, `bare/` | The tiles of the bare ground (10 MB). They are not in the offline list; a tile stays on the phone once seen, and the page of the layer can fetch all |
 | `tools/build_bare.py` | Draws those tiles from the 1 m terrain models. Run it again when a place in `traces.json` lies outside the drawn area |
@@ -63,5 +62,5 @@ A path segment counts as walked when a track stays within 40 m of it for at leas
 - Forest (`data/forest.geojson`): [Tree Species Germany 2022](https://doi.org/10.15489/smh8w3j8i962), DLR, CC BY 4.0. Species were grouped and edges smoothed.
 - Rock (`data/rock.webp`, `data/rock.geojson`): GÜK200, © BGR, Hannover, 2015. Units were grouped and borders blended.
 - Places in the bare ground (`data/traces.json`): facts from [KuLaDig](https://www.kuladig.de), Landschaftsverband Rheinland, and the Heisterbach report of 2002 by its archaeologists, in our own words. Each entry names its record.
-- Steepness, hill shading and bare ground (`data/heights.json`, `data/shade.webp`, `bare/`): 1 m terrain models of Geobasis NRW (Datenlizenz Deutschland Zero 2.0) and © GeoBasis-DE / LVermGeoRP 2025 (dl-de/by-2-0), by way of [Mapterhorn](https://mapterhorn.com/attribution).
+- Hill shading and bare ground (`data/shade.webp`, `bare/`): 1 m terrain models of Geobasis NRW (Datenlizenz Deutschland Zero 2.0) and © GeoBasis-DE / LVermGeoRP 2025 (dl-de/by-2-0), by way of [Mapterhorn](https://mapterhorn.com/attribution).
 - Map display: [MapLibre GL JS](https://github.com/maplibre/maplibre-gl-js), BSD 3-Clause.

@@ -1,7 +1,6 @@
 import { ROCK_COLOR } from './colors.js';
 // The ways to color the map: what each color means, where it comes from and how far to trust it.
 // The classes are [color, name, text]. tools/build_ground.py makes the data, and tools/build_bare.py the bare ground.
-export const LIMITS = [10, 15, 25]; // percent, the lower ends of the steepness classes
 const link = (url, t) => `<a href="${url}" target="_blank" rel="noopener">${t}</a>`;
 export const GROUND = {
   forest: {
@@ -35,19 +34,6 @@ export const GROUND = {
       ['Two special hills', 'The Löwenburg is drawn as latite. Newer lab work puts its rock between latite and basalt. The Großer Ölberg really is both: a basalt top with trachyte beside it.'],
     ],
     source: `Source: ${link('https://www.bgr.bund.de/EN/Themen/Sammlungen-Grundlagen/GG_geol_Info/Karten/Deutschland/GUEK200/guek200_node_en.html', 'GÜK200')}, © BGR, Hannover, 2015, sheet CC 5502 Köln. Units were grouped for this map.`,
-  },
-  steep: {
-    name: 'Steepness', icon: 'hill', sub: 'How steep the permitted paths are', more: 'Colors, source and how exact it is',
-    classes: {
-      1: ['#E5A3D3', '10 to 15%', 'A climb you notice.'],
-      2: ['#B0489F', '15 to 25%', 'Steep. You slow down, and wet leaves get slippery.'],
-      3: ['#4F0F5C', 'Over 25%', 'Very steep. Take it slowly, above all downhill.'],
-    },
-    trust: [
-      ['How sure is it?', 'Good. The heights come from a laser survey with a point every meter. On the 23 hills in this app it is within 4 m of the listed height, and mostly within 1 m.'],
-      ['What it leaves out', 'Steepness is measured over 40 m of path, so a short flight of steps can be missed. Where the path on the map runs a few meters beside the real one, a stretch can land one color too high or too low. That is about one stretch in eight.'],
-    ],
-    source: `Source: 1 m terrain models of ${link('https://www.opengeodata.nrw.de/produkte/geobasis/hm/dgm1_tiff/dgm1_tiff/', 'Geobasis NRW')} (Datenlizenz Deutschland Zero 2.0) and © GeoBasis-DE / LVermGeoRP 2025 (dl-de/by-2-0), by way of ${link('https://mapterhorn.com/attribution', 'Mapterhorn')}.`,
   },
   bare: {
     name: 'Bare ground', icon: 'traces', sub: 'The land without trees, seen by laser', more: 'How to read it, sources, offline use',
