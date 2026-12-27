@@ -3,6 +3,7 @@ import { AREA, WIDE } from './geo.js';
 import { PALETTE, ROCK_COLOR } from './colors.js';
 import { HILLS, SPOTS, STARTS } from './content.js';
 import { GROUND } from './ground.js';
+import { about, tile } from './bare.js';
 const SPOT_SIZE = ['interpolate', ['linear'], ['zoom'], 12.9, .75, 15.5, 1];
 ml.setWorkerUrl(new URL('../vendor/maplibre-gl-worker.mjs', import.meta.url).href);
 
@@ -10,6 +11,7 @@ export const H = { green: '#00713A', yellow: '#FFD93B' };
 export const C = { ink: '#14201A', green: '#0F6B45', walked: '#E8431C', casing: '#2A6242', halo: '#F6FAEC', blue: '#1673E6' };
 const D = new URL('../data/', import.meta.url).href;
 const FONT = ['-apple-system', 'BlinkMacSystemFont', 'Inter', 'Helvetica Neue', 'sans-serif'], BOLD = ['semibold', ...['-apple-system', 'BlinkMacSystemFont', 'Inter', 'Helvetica Neue', 'sans-serif']] /* the first word sets the weight */;
+const SEEN = ['interpolate', ['linear'], ['zoom'], 13.2, 1, 13.8, ['case', ['get', 'sel'], 0, 1]]; // close up, the open place is not covered by its own marker
 const EMPTY = { type: 'FeatureCollection', features: [] };
 export const line = (pts, properties = {}) => ({ type: 'Feature', properties, geometry: { type: 'LineString', coordinates: pts } });
 export const point = (p, properties = {}) => ({ type: 'Feature', properties, geometry: { type: 'Point', coordinates: p } });
@@ -41,6 +43,17 @@ const SIGN = {
   rock: ['#6E5C46', (l, x, m, u) => { x.beginPath(); [[-4.8, 3.6], [-3, -1.6], [.4, -4], [3.6, -1.2], [4.8, 3.6]].forEach(([a, b], i) => x[i ? 'lineTo' : 'moveTo'](m + a * u, m + b * u)); x.fill(); }],
 };
 const signIcon = ([col, draw]) => icon(18, (x, m) => { const u = m / 10; x.beginPath(); x.arc(m, m, 9.6 * u, 0, 7); x.fillStyle = '#fff'; x.fill(); x.lineWidth = u; x.strokeStyle = col; x.globalAlpha = .45; x.stroke(); x.globalAlpha = 1; x.fillStyle = col; x.lineWidth = 1.5 * u; draw((...p) => { x.beginPath(); p.forEach(([a, b], i) => x[i ? 'lineTo' : 'moveTo'](m + a * u, m + b * u)); x.stroke(); }, x, m, u); });
+// Places in the bare ground: a filled disc where the record gives the spot, a dashed ring where we matched it.
+const TRACE = {
+  quarry: SIGN.rock[1], castle: SIGN.ruin[1],
+  way: (l, x, m, u) => { for (const a of [-2.1, 2.1]) { x.beginPath(); x.moveTo(m + (a - 1.4) * u, m + 4.6 * u); x.bezierCurveTo(m + (a - 1.4) * u, m + .6 * u, m + (a + 1.4) * u, m - .6 * u, m + (a + 1.4) * u, m - 4.6 * u); x.stroke(); } },
+  lost: (l, x, m, u) => { x.beginPath(); [[-4.6, -.4], [0, -4.4], [4.6, -.4], [3.3, -.4], [3.3, 4], [-3.3, 4], [-3.3, -.4]].forEach(([a, b], i) => x[i ? 'lineTo' : 'moveTo'](m + a * u, m + b * u)); x.fill(); },
+};
+const traceIcon = (k, spot) => icon(26, (x, m) => {
+  const u = m / 11.5, col = GROUND.bare.classes[k][0], disc = (r, f) => { x.beginPath(); x.arc(m, m, r * u, 0, 7); x.fillStyle = f; x.fill(); };
+  disc(11, '#fff'); if (spot) disc(9.6, col); else { x.beginPath(); x.arc(m, m, 9 * u, 0, 7); x.strokeStyle = col; x.lineWidth = 1.7 * u; x.setLineDash([3.2 * u, 1.51 * u]); x.stroke(); x.setLineDash([]); }
+  x.fillStyle = x.strokeStyle = spot ? '#fff' : col; x.lineWidth = 1.6 * u; x.lineCap = 'round'; TRACE[k]((...p) => { x.beginPath(); p.forEach(([a, b], i) => x[i ? 'lineTo' : 'moveTo'](m + a * u, m + b * u)); x.stroke(); }, x, m, u);
+});
 const vine = icon(10, (x) => { x.strokeStyle = 'rgba(122,75,158,.38)'; x.lineWidth = 1; for (const a of [2.5, 7.5]) { x.beginPath(); x.moveTo(a, 0); x.lineTo(a, 10); x.stroke(); } });
 // Stations are where walks begin, so they get a sign of their own: a dark square with a tram or a train.
 const station = (big, train) => icon(big ? 34 : 26, (x, m) => {
@@ -54,6 +67,7 @@ const arrow = col => icon(18, (x, m) => { const s = 6; x.beginPath(); [[1, 0], [
 const cone = icon(96, (x, m) => { const g = x.createRadialGradient(m, m, 6, m, m, 46); g.addColorStop(0, 'rgba(22,115,230,.55)'); g.addColorStop(1, 'rgba(22,115,230,0)'); x.fillStyle = g; x.beginPath(); x.moveTo(m, m); x.arc(m, m, 46, -Math.PI / 2 - .42, -Math.PI / 2 + .42); x.fill(); });
 
 const W = (a, b, c) => ['interpolate', ['exponential', 1.5], ['zoom'], 11, a, 14, b, 17, c];
+const NET = [W(1.5, 3.3, 9), W(.8, 2, 6.4)]; // the permitted paths and their edge
 const SIDE = (a, b, c) => ['interpolate', ['exponential', 1.5], ['zoom'], 11, ['*', ['get', 'o'], a], 14, ['*', ['get', 'o'], b], 17, ['*', ['get', 'o'], c]]; // routes on the same path run side by side
 const THIN = (a, b) => W(...a.map((v, i) => ['case', ['get', 'thin'], v, b[i]]));
 const lyr = (id, source, paint, x = {}) => ({ id, source, type: 'line', layout: { 'line-cap': 'round', 'line-join': 'round', ...x.layout }, paint, ...(x.filter && { filter: x.filter }), ...(x.minzoom && { minzoom: x.minzoom }) });
@@ -72,7 +86,7 @@ const style = {
   sources: {
     'relief-wide': image('relief-wide', WIDE), relief: image('relief', AREA), shade: image('shade', AREA), rock: image('rock', AREA),
     ...Object.fromEntries(['around', 'contours', 'water', 'roads', 'tracks', 'reserve', 'towns', 'rail'].map(k => [k, { type: 'geojson', data: `${D}${k}.geojson` }])),
-    ...Object.fromEntries(['net', 'all', 'badges', 'route', 'pick', 'detail', 'places', 'hills', 'spots', 'me', 'stops', 'halts', 'stations', 'access', 'from', 'cursor', 'forest', 'steep', 'steeproute', 'here'].map(k => [k, { type: 'geojson', data: EMPTY, ...(k === 'detail' && { tolerance: .2 }) }])),
+    ...Object.fromEntries(['net', 'all', 'badges', 'route', 'pick', 'detail', 'places', 'hills', 'spots', 'me', 'stops', 'halts', 'stations', 'access', 'from', 'cursor', 'forest', 'steep', 'steeproute', 'here', 'traces', 'trace'].map(k => [k, { type: 'geojson', data: EMPTY, ...(k === 'detail' && { tolerance: .2 }) }])),
   },
   layers: [
     { id: 'bg', type: 'background', paint: { 'background-color': '#F4F7E8' } },
@@ -103,8 +117,8 @@ const style = {
     lyr('rail-case', 'rail', { 'line-color': '#FFFFFF', 'line-opacity': .9, 'line-width': W(4.2, 5.6, 8.4) }),
     lyr('rail-train', 'rail', { 'line-color': '#7C877F', 'line-width': W(1.4, 2.2, 4), 'line-dasharray': [3, 1.6] }, { filter: ['==', ['get', 'k'], 'train'], layout: { 'line-cap': 'butt' } }),
     lyr('rail-tram', 'rail', { 'line-color': C.ink, 'line-width': W(2.2, 3, 5) }, { filter: ['==', ['get', 'k'], 'tram'] }),
-    lyr('net-case', 'net', { 'line-color': C.casing, 'line-opacity': .66, 'line-width': W(1.5, 3.3, 9) }, { filter: ['!=', ['get', 'w'], true] }),
-    lyr('net', 'net', { 'line-color': ['case', ['get', 'c'], '#C9CDC4', '#FFFFFF'], 'line-width': W(.8, 2, 6.4) }, { filter: ['!=', ['get', 'w'], true] }),
+    lyr('net-case', 'net', { 'line-color': C.casing, 'line-opacity': .66, 'line-width': NET[0] }, { filter: ['!=', ['get', 'w'], true] }),
+    lyr('net', 'net', { 'line-color': ['case', ['get', 'c'], '#C9CDC4', '#FFFFFF'], 'line-width': NET[1] }, { filter: ['!=', ['get', 'w'], true] }),
     lyr('walked-case', 'net', { 'line-color': '#FFFFFF', 'line-width': W(4.4, 6.4, 13) }, { filter: ['==', ['get', 'w'], true] }),
     lyr('walked', 'net', { 'line-color': C.walked, 'line-width': W(2.6, 3.6, 8) }, { filter: ['==', ['get', 'w'], true] }),
     lyr('steep', 'steep', { 'line-color': tones('steep'), 'line-width': ['interpolate', ['exponential', 1.5], ['zoom'], 11, ['match', ['get', 'k'], 1, 1.6, 2.6], 14, 4, 17, 8] }, { layout: { visibility: 'none' } }),
@@ -117,6 +131,8 @@ const style = {
     lyr('route', 'route', { 'line-color': ROUTE_COLOR, 'line-width': W(3.6, 5.6, 10) }),
     lyr('steeproute', 'steeproute', { 'line-color': tones('steep'), 'line-width': W(3.6, 5.6, 10) }, { layout: { visibility: 'none' } }),
     { id: 'arrows', type: 'symbol', source: 'route', layout: { 'symbol-placement': 'line', 'symbol-spacing': 90, 'icon-image': ['match', ['get', 'k'], 'new', ['concat', 'arrow-', ['get', 'c']], 'arrow-old'], 'icon-rotation-alignment': 'map', 'icon-allow-overlap': true, 'icon-size': ['interpolate', ['linear'], ['zoom'], 11, .6, 14, 1] } },
+    lyr('trace-case', 'trace', { 'line-color': '#FFFFFF', 'line-opacity': .85, 'line-width': 5 }),
+    ...[true, false].map(spot => lyr(spot ? 'trace-spot' : 'trace-match', 'trace', { 'line-color': ['get', 'c'], 'line-width': 2.4, ...(!spot && { 'line-dasharray': [2.4, 2] }) }, { filter: ['==', ['get', 'spot'], spot], layout: { 'line-cap': spot ? 'round' : 'butt' } })),
     label('contour-label', 'contours', ['to-string', ['get', 'e']], 10.5, '#184E2E', { filter: ['==', ['get', 'k'], 2], minzoom: 13, layout: { 'symbol-placement': 'line', 'symbol-spacing': 420, 'text-padding': 12 }, paint: { 'text-halo-color': '#DCEBC0' } }),
     label('stream-label', 'water', ['get', 'n'], 11, '#2B7396', { filter: ['all', ['==', ['get', 'k'], 's'], ['!=', ['get', 'n'], '']], minzoom: 13.5, layout: { 'symbol-placement': 'line', 'symbol-spacing': 500, 'text-letter-spacing': .06 } }),
     label('town-around', 'around', ['get', 'n'], 12, '#7A857D', { filter: ['has', 'n'], layout: { 'symbol-sort-key': 60 } }),
@@ -130,6 +146,7 @@ const style = {
       bold: true, filter: ['==', ['get', 'minor'], minor], minzoom: minor ? 12.7 : undefined,
       layout: { 'icon-image': ['get', 'icon'], 'icon-size': ['interpolate', ['linear'], ['zoom'], 10.8, ['case', ['get', 'sel'], 1.2, .74], 12.6, ['case', ['get', 'sel'], 1.4, minor ? .8 : 1]], 'icon-allow-overlap': !minor, 'icon-ignore-placement': false, 'text-optional': true, 'text-variable-anchor-offset': ['match', ['get', 'id'], 'wolkenburg', ['literal', ['left', [.95, 0], 'bottom', [0, -.95]]], 'nonnenstromberg', ['literal', ['left', [.95, 0], 'top', [0, .95]]], ['literal', ['top', [0, .95], 'bottom', [0, -.95], 'left', [.95, 0], 'right', [-.95, 0]]]], 'text-justify': 'auto', 'text-max-width': 20, 'symbol-sort-key': ['get', 'rank'] },
     })),
+    label('traces', 'traces', ['step', ['zoom'], ['case', ['get', 'sel'], ['get', 'name'], ''], 13.6, ['get', 'name']], 12, C.ink, { layout: { visibility: 'none', 'icon-image': ['get', 'icon'], 'icon-size': ['interpolate', ['linear'], ['zoom'], 11, ['case', ['get', 'sel'], .9, .56], 13, ['case', ['get', 'sel'], 1.1, .8], 15, ['case', ['get', 'sel'], 1.2, 1]], 'icon-allow-overlap': true, 'icon-padding': 0, 'text-optional': true, 'text-variable-anchor-offset': ['literal', ['top', [0, 1.15], 'bottom', [0, -1.15], 'left', [1.15, 0], 'right', [-1.15, 0]]], 'text-justify': 'auto', 'text-max-width': 10, 'symbol-sort-key': ['case', ['get', 'sel'], -2, -1] }, paint: { 'icon-opacity': SEEN, 'text-opacity': SEEN } }),
     // The big stations always show. The other tram stops join in once there is room.
     ...[true, false].map(main => label(main ? 'stations' : 'stations-minor', 'stations', ['step', ['zoom'], ['case', ['any', ['get', 'main'], ['get', 'sel']], ['get', 's'], ''], 13, ['get', 'n']], ['interpolate', ['linear'], ['zoom'], 11, 12, 14, 13.5], C.ink, {
       bold: true, filter: ['==', ['get', 'main'], main], minzoom: main ? undefined : 12.1,
@@ -154,7 +171,8 @@ export async function createMap(el) {
   const add = (n, i) => map.addImage(n, ...i);
   await new Promise(ok => map.once('style.load', ok));
   add('hill', pin(false)); add('hill-done', pin(true)); for (const c of [C.green, ...PALETTE]) add('arrow-' + c, arrow(c)); for (const [k, c] of Object.entries(ROCK_COLOR)) add('hill-' + k, pin(true, c)); for (const n of ['old', C.walked]) add('arrow-' + n, arrow(C.walked)); add('cone', cone); for (const big of [false, true]) { const k = big ? '-big' : ''; add('halt' + k, halt(big)); add('train' + k, station(big, true)); add('tram' + k, station(big, false)); }
-  for (const [k, v] of Object.entries(SIGN)) add('p-' + k, signIcon(v)); add('vine', vine);
+  for (const [k, v] of Object.entries(SIGN)) add('p-' + k, signIcon(v)); add('vine', vine); for (const k of Object.keys(TRACE)) for (const s of ['spot', 'match']) add(`t-${k}-${s}`, traceIcon(k, s === 'spot'));
+  ml.addProtocol('bare', async ({ url }) => ({ data: await tile(url.slice(7)) }));
   // Close-up detail is only fetched once someone looks closely.
   const closer = async () => { if (map.getZoom() < 13.2) return; map.off('zoom', closer); for (const k of ['detail', 'places']) fetch(`${D}${k}.geojson`).then(r => r.json()).then(j => { if (k === 'places') { const own = SPOTS.map(s => s.p); j.features = j.features.filter(f => f.properties.k === 'bench' || !own.some(p => Math.hypot((p[0] - f.geometry.coordinates[0]) * 70550, (p[1] - f.geometry.coordinates[1]) * 111230) < 60)); } map.getSource(k).setData(j); }).catch(() => map.on('zoom', closer)); };
   map.on('zoom', closer);
@@ -164,6 +182,11 @@ export async function createMap(el) {
     fit(b, pad, opt = {}) { map.fitBounds(b, { padding: pad, maxZoom: 15, duration: 700, ...opt }); },
     hills(done, sel, rocks) { set('hills', HILLS.map((h, i) => point(h.p, { id: h.id, name: h.name, h: String(h.h), minor: !h.seven, icon: rocks ? (h.rock ? 'hill-' + h.rock : 'hill') : done.has(h.id) ? 'hill-done' : 'hill', sel: h.id === sel || !!sel?.includes?.(h.id) && Array.isArray(sel), rank: i }))); },
     spots() { set('spots', SPOTS.map(s => point(s.p, { id: s.id, name: s.name, k: SPOT_SIGN[s.kind], kind: s.kind }))); },
+    /** The places in the bare ground, and a circle around the one that is open. */
+    traces(all, sel) {
+      set('traces', all.map(t => point(t.p, { id: t.id, name: t.name, icon: `t-${t.k}-${t.s}`, sel: t.id === sel }))); const t = all.find(t => t.id === sel), n = 72;
+      set('trace', t ? [line(Array.from({ length: n + 1 }, (_, i) => [t.p[0] + t.r / 70550 * Math.cos(i / n * 2 * Math.PI), t.p[1] + t.r / 111230 * Math.sin(i / n * 2 * Math.PI)]), { c: GROUND.bare.classes[t.k][0], spot: t.s === 'spot' })] : []);
+    },
     halts(all, sel) {
       set('stations', all.filter(s => s.m !== 'bus').map(s => point(s.p, { id: s.id, n: s.n, s: MAIN[s.id] || s.n, main: s.id in MAIN, sel: s.id === sel, icon: s.m, rank: s.id === sel ? -1 : s.id in MAIN ? 0 : 1 })));
       set('halts', all.filter(s => s.m === 'bus').map(s => point(s.p, { id: s.id, n: s.n, icon: 'halt' + (s.id === sel ? '-big' : ''), rank: s.id === sel ? -1 : STARTS.includes(s.id) ? 0 : 2 })));
@@ -175,8 +198,14 @@ export async function createMap(el) {
     steepness(on, mode) { map.setPaintProperty('steep', 'line-opacity', { route: .3, list: 0 }[mode] ?? 1); map.setPaintProperty('route', 'line-color', on && mode === 'route' ? '#8A968F' : ROUTE_COLOR); map.setLayoutProperty('arrows', 'visibility', on && mode === 'route' ? 'none' : 'visible'); },
     /** Color the ground by forest or rock, or the paths by steepness. The data is only fetched when it is first asked for. */
     async ground(on) {
-      const see = (id, v) => map.setLayoutProperty(id, 'visibility', v ? 'visible' : 'none'), land = on === 'forest' || on === 'rock';
-      for (const k of Object.keys(GROUND)) see(k, k === on); see('steeproute', on === 'steep'); see('shade', land); see('wood', !land); see('vine', !land);
+      const see = (id, v) => map.setLayoutProperty(id, 'visibility', v ? 'visible' : 'none'), bare = on === 'bare', land = on === 'forest' || on === 'rock'; this.on = on;
+      if (bare && !map.getLayer('bare')) {
+        try { const b = await about(); if (!map.getLayer('bare')) { map.addSource('bare', { type: 'raster', tiles: ['bare://{z}/{x}/{y}'], tileSize: 512, minzoom: b.min, maxzoom: b.max, bounds: b.bounds }); map.addLayer({ id: 'bare', type: 'raster', source: 'bare', paint: { 'raster-fade-duration': 160 } }, 'vine'); } } catch { return false; }
+        if (this.on !== on) return true; // something else was chosen in the meantime
+      }
+      for (const k of Object.keys(GROUND)) if (map.getLayer(k)) see(k, k === on); see('steeproute', on === 'steep'); see('shade', land); for (const k of ['wood', 'vine']) see(k, !land && !bare); for (const k of ['cliff', 'cliff-teeth', 'veil']) see(k, !bare); see('traces', bare); for (const k of ['hills', 'hills-minor']) map.setPaintProperty(k, 'icon-opacity', bare ? 0 : 1); // only their names
+      // Thin paths, so that they do not cover the ground they run on.
+      map.setPaintProperty('net-case', 'line-width', bare ? W(1.3, 2.4, 4.4) : NET[0]); map.setPaintProperty('net', 'line-width', bare ? W(.7, 1.4, 2.8) : NET[1]);
       if (on === 'forest' && !loaded.has(on)) { loaded.add(on); try { const r = await fetch(`${D}${on}.geojson`); if (!r.ok) throw 0; map.getSource(on).setData(await r.json()); } catch { loaded.delete(on); return false; } }
       return true;
     },

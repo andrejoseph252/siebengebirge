@@ -12,6 +12,7 @@ import { PALETTE, ROCK_COLOR } from './colors.js';
 import { GROUND, LIMITS } from './ground.js';
 import { stretches, unpack } from './steep.js';
 import { readRock } from './near.js';
+import { about as bareInfo, kept as keptBare, keepAll } from './bare.js';
 import { readJunctions, directions, sayTurn, towards, stages } from './ways.js';
 import { createSheet, morph } from './sheet.js';
 import { createNotebook } from './notebook.js';
@@ -52,6 +53,7 @@ const I = {
   rock: '<path d="M3.500 18.500 7 9.500l5-4 5.500 3 3 6.500-2 3.500z M7 9.500l4.500 3.500 6-4.500 M11.500 13l-1 5.500"/>',
   tree: '<path d="M12 21v-9 M12 16l3.200-2.800 M12 14l-2.600-2.200 M12 3a5 5 0 0 1 4.700 3.400A4.700 4.700 0 0 1 16 15.500H8a4.700 4.700 0 0 1-.7-9.100A5 5 0 0 1 12 3z"/>',
   book: '<path d="M6.5 3.800h10a1.700 1.700 0 0 1 1.700 1.700v13a1.700 1.700 0 0 1-1.700 1.700h-10a1.700 1.700 0 0 1-1.700-1.700v-13a1.700 1.700 0 0 1 1.700-1.700z M8.800 3.800v16.400 M12 8.200h3.200"/>', cam: '<path d="M4 8.500a1.800 1.800 0 0 1 1.800-1.800h2.100l1.400-2.200h5.400l1.400 2.200h2.100A1.800 1.800 0 0 1 20 8.500v9a1.800 1.800 0 0 1-1.800 1.800H5.800A1.800 1.800 0 0 1 4 17.500z"/><circle cx="12" cy="12.800" r="3.400"/>', pen: '<path d="M4 20l1-4.500L16.500 4a2 2 0 0 1 2.900 0l.6.600a2 2 0 0 1 0 2.900L8.500 19z"/>', ask: '<path d="M8.600 9a3.400 3.400 0 1 1 5 3c-1.100.600-1.600 1.300-1.600 2.500 M12 18.200v.010"/>', link: '<path d="M10 14a4 4 0 0 0 5.700 0l3-3A4 4 0 0 0 13 5.300l-1 1 M14 10a4 4 0 0 0-5.700 0l-3 3A4 4 0 0 0 11 18.700l1-1"/>', doc: '<path d="M7 3.800h6.500L18 8.300v10.200a1.700 1.700 0 0 1-1.700 1.700H7a1.700 1.700 0 0 1-1.700-1.700v-13A1.700 1.700 0 0 1 7 3.800z M13.200 3.800v4.800H18 M8.700 12.800h6 M8.700 16h4"/>', search: '<circle cx="10.800" cy="10.800" r="6.300"/><path d="M15.500 15.500 20.500 20.500"/>', pinned: '<path d="M12 21c4.500-4.800 6.800-8.300 6.800-11.200a6.800 6.800 0 0 0-13.600 0C5.200 12.700 7.500 16.200 12 21z"/><circle cx="12" cy="9.800" r="2.400"/>', nopin: '<path d="M12 21c4.500-4.800 6.800-8.300 6.800-11.200a6.800 6.800 0 0 0-10.800-5.500 M5.500 8.200C4.600 12 7.200 15.900 12 21 M4 4l16 16"/>',
+  traces: '<path d="M2.500 7h3.500c3 0 2.500 9.500 6 9.500S15 7 18 7h3.500 M7.500 20.500h9"/>', way: '<path d="M5 20.500C5 14 9 10 9 3.500 M15 20.500c0-6.500 4-10.500 4-17"/>', house: '<path d="M3.500 11.500 12 4.500l8.500 7 M6 10v9.500h12V10"/>',
   chapel: '<path d="M12 2.800v5 M10 4.600h4 M6 20v-7.500l6-4.700 6 4.700V20z M10.300 20v-3.600a1.700 1.700 0 0 1 3.400 0V20"/>', flag: '<path d="M6 21V4 M6 4.800c4-2 8 2 12.500 0v8.400c-4.500 2-8.500-2-12.500 0"/>',
   left: '<path d="M18.500 20v-6.500a4.500 4.500 0 0 0-4.500-4.500H5 M10 4 5 9l5 5"/>', right: '<path d="M5.500 20v-6.500A4.500 4.500 0 0 1 10 9h9 M14 4l5 5-5 5"/>', 'keep-left': '<path d="M14.500 20.500v-4.500c0-4-5.500-5-7-10.500 M4 9.500l3-5 5 3"/>', 'keep-right': '<path d="M9.500 20.500v-4.500c0-4 5.500-5 7-10.500 M20 9.500l-3-5-5 3"/>', turn: '<path d="M6.500 20V9.500a5 5 0 0 1 10 0V16 M12 12l4.500 4.500L21 12"/>',
   grass: '<path d="M12 21C12 14 12.500 9 15 4 M12 21c-.5-5-2-9-5.500-12 M12 21c.8-4 3-7 7.500-8.500 M12 21c-1.500-3-4-4.500-7.500-5"/>', info: '<circle cx="12" cy="12" r="8.500"/><path d="M12 11v5 M12 8v.01"/>',
@@ -224,7 +226,7 @@ const picPins = list => list.map(p => ({ id: p.id, p: p.p, name: p.t, about: !p.
 const PICS_FROM = 13; // on the plain map they wait until someone looks closer, so that the overview stays calm
 function picsNow() {
   const v = ui.view, root = stack[0]?.path;
-  if (v === 'map') return data.settings.layers.pics !== false && M.map.getZoom() >= PICS_FROM ? PICS : [];
+  if (v === 'map') return data.settings.layers.pics !== false && ground !== 'bare' && M.map.getZoom() >= PICS_FROM ? PICS : [];
   if (v === 'topic') return topic() === 'photos' ? PICS : [];
   if (v === 'route') return picsOn(door(findRoute(ui.arg)));
   if (v === 'place') return PICS.filter(p => p.at === ui.arg);
@@ -368,6 +370,14 @@ const pinIcon = rock => `<svg class="pin ${rock ? 'on' : ''}" style="--c:${ROCK_
 
 const KIND_ICON = { Inn: ['cup', '#A8571A'], Viewpoint: ['view', '#7A4B9E'], Ruin: ['castle', '#5B6470'], Building: ['castle', '#5B6470'], Tree: ['tree', '#2E7D3A'], Rock: ['rock', '#6E5C46'], Spring: ['drop', '#2178A8'], Valley: ['leaf', '#0F6B45'], Water: ['drop', '#2178A8'], Chapel: ['chapel', '#5B6470'], Landmark: ['flag', '#5B6470'] };
 const look1 = kind => { const [i, c] = KIND_ICON[kind], [bg, fg] = tint(c); return `<span class="tile" style="background:${bg};color:${fg};align-self:center">${ico(i, 22, 1.9)}</span>`; };
+/** Places that show in the bare ground, each from a heritage record. A dashed tile, like the marker on the map, means we matched the spot. */
+let TRACES = [];
+const TRACE_ICON = { quarry: 'rock', way: 'way', castle: 'castle', lost: 'house' }, TRACE_SETS = { quarry: 'Quarries and mines', way: 'Old roads and railways', castle: 'Castles and ramparts', lost: 'Lost buildings' };
+const traceTile = t => { const c = GROUND.bare.classes[t.k][0], [bg, fg] = tint(c); return `<span class="tile${t.s === 'match' ? ' match' : ''}" style="background:${bg};color:${fg};align-self:center">${ico(TRACE_ICON[t.k], 22, 1.9)}</span>`; };
+const traceRow = t => row('go', 'trace/' + t.id, traceTile(t), t.name, t.x ? `${t.when}, closed` : t.when);
+const tracesNear = (p, reach) => TRACES.map(t => ({ t, d: dist(t.p, p) - t.r })).filter(x => x.d < reach).sort((a, b) => a.d - b.d).map(x => x.t);
+/** The bare ground shows while its places are open, and otherwise when it was chosen. */
+const tracing = () => ui.view === 'trace' || topic() === 'traces', wanted = () => tracing() ? 'bare' : GROUND[data.settings.paint] ? data.settings.paint : '';
 /** What the ground is colored by. One at a time, because two would hide each other. */
 const paints = () => `<div class="paints" role="group" aria-label="Color the map by">${Object.entries(GROUND).map(([k, g]) => `<button data-act="paint" data-arg="${k}" aria-pressed="${data.settings.paint === k}">${ico(g.icon, 22, 1.9)}${g.name}</button>`).join('')}</div>`;
 const layerRows = () => LAYERS.map(([k, t]) => `<label>${t}<input type="checkbox" data-layer="${k}" ${data.settings.layers[k] !== false ? 'checked' : ''}></label>`).join('');
@@ -428,7 +438,7 @@ const views = {
     <h2>Backup</h2><p class="sub">${items ? `Your walks, routes, notes${shots ? ` and ${shots} photo${shots > 1 ? 's' : ''}` : ''} exist only on this device, and the phone can clear them when space runs low. ${st.saved ? `Last saved on ${day(st.saved)}.` : 'You have not saved a backup yet.'}` : 'Your walks, routes, notes and photos will exist only on this device. Once there are some, save a copy now and then.'}</p>
     <div class="btns"><button class="btn${items ? ' main' : ''}" data-act="backup" ${ui.busy ? 'disabled' : ''}>${ui.busy === 'Getting ready' ? ui.busy : 'Save backup'}</button><button class="btn" data-act="import">Restore</button></div>
     <h2>On the map</h2><p class="sub" style="margin-bottom:10px">Color the map by</p>${paints()}<div class="group checks" style="margin-top:14px">${layerRows()}</div><p class="note">Other tracks may not be permitted. Only walk where you see a red triangle.</p>
-    <h2>Sources</h2><p class="fine first">Permitted paths: ${link('https://naturpark-rheinland.de/wp-content/uploads/Faltblatt_Wanderwege.pdf', 'official reserve trail map')}, © mr-kartographie, drawn along the same paths in OpenStreetMap. Where OpenStreetMap has none, lines can be 20 m off. The signs on the ground always win.<br><br>Base map and places © ${link('https://www.openstreetmap.org/copyright', 'OpenStreetMap contributors')} and ${link('https://docs.overturemaps.org/attribution/', 'Overture Maps')}.<br><br>Terrain: ${link('https://github.com/tilezen/joerd/blob/master/docs/attribution.md', 'Mapzen terrain tiles')}, heights within about 20 m. The steepness layer uses a finer survey.<br><br>Forest, rock and steepness: tap the i beside the name of the layer on the map.<br><br>Rock of the hills: ${link('https://www.wald-und-holz.nrw.de/fileadmin/Naturschutz/Dokumente/Naturwaldzellen/Exkursionsfuehrer_Siebengebirge_50_Jahre_NWZ_in_NRW_red.pdf', 'Wald und Holz NRW')} and the ${link('https://www.gd.nrw.de/wms_html/geotope/GK-5209-005.pdf', 'Geological Survey of NRW')}.<br><br>Route descriptions: written for this app from the facts on the official pages, which each route links to.${PICS.length ? '<br><br>Photos: Wikimedia Commons. Tap a photo for its photographer and licence.' : ''}<br><br>Timetable: ${link('https://www.vrs.de/fahren/fahrplanauskunft/opendata-/-openservice', 'Verkehrsverbund Rhein-Sieg')}${T ? `, as of ${day(T.made)}` : ''}.</p>` };
+    <h2>Sources</h2><p class="fine first">Permitted paths: ${link('https://naturpark-rheinland.de/wp-content/uploads/Faltblatt_Wanderwege.pdf', 'official reserve trail map')}, © mr-kartographie, drawn along the same paths in OpenStreetMap. Where OpenStreetMap has none, lines can be 20 m off. The signs on the ground always win.<br><br>Base map and places © ${link('https://www.openstreetmap.org/copyright', 'OpenStreetMap contributors')} and ${link('https://docs.overturemaps.org/attribution/', 'Overture Maps')}.<br><br>Terrain: ${link('https://github.com/tilezen/joerd/blob/master/docs/attribution.md', 'Mapzen terrain tiles')}, heights within about 20 m. The steepness layer uses a finer survey.<br><br>Forest, rock, steepness and bare ground: tap the i beside the name of the layer on the map.<br><br>Rock of the hills: ${link('https://www.wald-und-holz.nrw.de/fileadmin/Naturschutz/Dokumente/Naturwaldzellen/Exkursionsfuehrer_Siebengebirge_50_Jahre_NWZ_in_NRW_red.pdf', 'Wald und Holz NRW')} and the ${link('https://www.gd.nrw.de/wms_html/geotope/GK-5209-005.pdf', 'Geological Survey of NRW')}.<br><br>Route descriptions: written for this app from the facts on the official pages, which each route links to.${PICS.length ? '<br><br>Photos: Wikimedia Commons. Tap a photo for its photographer and licence.' : ''}<br><br>Timetable: ${link('https://www.vrs.de/fahren/fahrplanauskunft/opendata-/-openservice', 'Verkehrsverbund Rhein-Sieg')}${T ? `, as of ${day(T.made)}` : ''}.</p>` };
   },
   /** Where rides begin and end. */
   home() {
@@ -530,7 +540,7 @@ const views = {
     const st = stats(), n = k => spotsOf(...TOPIC_SPOTS[k]).length, look = k => badge(...KIND_ICON[k]);
     return { bar: 'tabs', head: title('Explore', '', ''),
       body: `<div class="cards">${card('topic/hills', badge('hill'), 'Hills', `${st.hills} of ${st.of} climbed`)}${card('topic/photos', PICS[0] ? `<img class="face" src="pics/${PICS[0].f}-s.webp" alt="">` : badge('cam'), 'Photos', PICS.length ? `${PICS.length} on the map` : 'On the map')}${card('topic/views', look('Viewpoint'), 'Viewpoints', `${n('views')} places`)}${card('topic/inns', look('Inn'), 'Inns', `${n('inns')} places`)}${card('topic/sights', look('Ruin'), 'Sights', `${n('sights')} places`)}${card('topic/stops', badge('tram', C.ink), 'Stops', 'Tram, train, bus')}</div>
-    <h2>Understand the area</h2><div class="group">${row('go', 'topic/rock', badge('rock', '#8A5A2B'), 'Rock and forest', 'How the rock shapes the woods')}${row('go', 'topic/life', badge('bird', '#B5124F'), 'Wildlife', 'Woodpeckers, bats, new forest')}${row('go', 'topic/rules', badge('tri', '#D0271D'), 'Rules and signs', 'Where you may walk')}</div>` };
+    <h2>Understand the area</h2><div class="group">${row('go', 'topic/rock', badge('rock', '#8A5A2B'), 'Rock and forest', 'How the rock shapes the woods')}${TRACES.length ? row('go', 'topic/traces', badge('traces', '#1F6F8B'), 'Traces in the ground', `${TRACES.length} old quarries, roads and castles`) : ''}${row('go', 'topic/life', badge('bird', '#B5124F'), 'Wildlife', 'Woodpeckers, bats, new forest')}${row('go', 'topic/rules', badge('tri', '#D0271D'), 'Rules and signs', 'Where you may walk')}</div>` };
   },
   /** One topic of Explore. The map brings out the same things as the list. */
   topic(k) {
@@ -546,6 +556,7 @@ const views = {
       photos: () => ['Photos', '', `<p class="sub" style="margin-bottom:14px">On the map, a pin with a point marks where the photographer stood. A round one marks the place in the photo, because the exact spot is not recorded.</p><div class="wall">${PICS.map(picCard).join('')}</div>`],
       rock: () => ['Rock and forest', '', `<p class="sub" style="margin-bottom:14px">Rock shapes soil, soil shapes forest, and forest shapes what lives there. Here that chain changes from hill to hill.</p><div class="group">${Object.entries(ROCKS).map(([k, r]) => nat('Note', r.name, `${r.text} See it at: ${r.at}.`, ['rock', ROCK_COLOR[k]])).join('')}</div>` + SOURCES],
       life: () => ['Wildlife', '', `<div class="group">${THEMES.map(([t, x], i) => nat('Note', t, x, [['bird', '#B5124F'], ['bat', '#5B4BA8'], ['tree', '#B0671A'], ['leaf', '#0F6B45']][i])).join('')}</div>` + SOURCES],
+      traces: () => ['Traces in the ground', 'What the forest hides', `<p class="sub" style="margin-bottom:14px">Take the trees away, and the ground still shows where people dug, traveled and built. Every place here has an entry in a heritage record.</p><div class="group">${row('go', 'ground/bare', badge('info', '#1F6F8B'), 'How to read this map', 'Sources, limits and use without a signal')}</div>${Object.entries(TRACE_SETS).map(([k, name]) => `<h2>${name}</h2><div class="group">${TRACES.filter(t => t.k === k).map(traceRow).join('')}</div>`).join('')}<p class="note">A dashed outline means the record describes the place only in words, and we matched it to the ground.</p>`],
       rules: () => ['Rules and signs', '', `<div class="group">${RULES.map(([t, x], i) => nat('Note', t, x, [['tri', '#D0271D'], ['tri', '#C08600'], ['dog', '#6B3A1F'], ['leaf', '#0F6B45'], ['moon', '#1F3C88'], ['ban', '#B5124F']][i])).join('')}</div>`],
     };
     if (!part[k]) return views.explore(); const [name, sub, body] = part[k](); return { bar: 'tabs', head: title(name, sub), body };
@@ -558,9 +569,20 @@ const views = {
     ${r || h?.extra ? `<div class="group">${r ? nat('Rock', r.name, r.text, ['rock', ROCK_COLOR[h.rock]]) + (r.forest ? nat('Forest', r.forest, r.forestText + (h.forestNote ? ' ' + h.forestNote : '')) + nat('Look for', r.look.split(',')[0], r.look.includes(',') ? 'Also ' + r.look.split(', ').slice(1).join(' and ') + '.' : '') : '') : ''}${h?.extra ? nat('Note', ...h.extra) : ''}</div>` : ''}
     ${h?.mine ? '<p class="note">The rock is what you settled on in your notebook.</p>' : ''}${h && !r && !h.extra ? '<p class="note">No rock or forest notes for this hill yet.</p>' : ''}
     ${(l => l.length ? `<h2>Your finds here</h2>${nb.grid(l)}` : '')(nb.near(p.p, h?.reach || 300))}
+    ${(l => l.length ? `<h2>Traces in the ground</h2><div class="group">${l.map(traceRow).join('')}</div>` : '')(tracesNear(p.p, h ? h.reach || 150 : 60))}
     ${near ? `<h2>Closest stop</h2><div class="group">${row('go', 'stop/' + near.t.id, sign(near.t), near.t.n, `${serves(near.t)}, ${km(near.d)} in a straight line`)}</div>` : ''}
     ${by.length ? `<h2>Routes that pass here</h2><div class="group">${by.map(o => row('go', 'route/' + o.id, shape(findRoute(o.id), o.no), o.name, officialLine(o), chev, stopLine(findRoute(o.id)))).join('')}</div>` : ''}`,
       bar: `${near && net ? `<button class="btn${h && !on ? '' : ' main'}" data-act="walkTo" data-arg="${id}">${ico('shoe', 19)}Walk here</button>` : ''}` + (h ? `<button class="btn ${on ? '' : 'main'}" data-act="climbed" data-arg="${id}" aria-pressed="${on}">${on ? 'Not climbed' : ico('check', 20, 2.6) + 'Climbed it'}</button>` : '') };
+  },
+  /** One place in the bare ground. */
+  trace(id) {
+    const t = TRACES.find(t => t.id === id); if (!t) return views.explore(); const c = GROUND.bare.classes[t.k][0], s = net && snap(net, t.p, 400), by = passing(t.p, t.r + 30), open = s && !t.x && s.d <= t.r + 30;
+    const path = !net ? '' : !s ? 'It lies outside the area of the path map in this app, so check the signs there.' : s.d < 15 ? 'A permitted path runs right by the marked spot.' : `The closest permitted path is about ${Math.round(s.d / 10) * 10} m from the marked spot.`;
+    return { head: title(esc(t.name), esc(t.when)),
+      body: `<p style="margin-bottom:16px;font-size:17px">${esc(t.t)}</p><div class="group">${nat('Note', 'What to look for', t.look, ['view', c])}${nat('Note', t.x ? 'Closed, look from outside' : 'Getting there', `${t.a} ${path}`.trim(), t.x ? ['ban', '#B5124F'] : ['shoe', '#0F6B45'])}${nat('Note', t.s === 'spot' ? 'The record gives this spot' : 'Likely, not proven', t.s === 'spot' ? 'The marker sits where the heritage record puts the place.' : 'The record describes the place in words. We matched it to the ground, so the marker can be off.', [t.s === 'spot' ? 'check' : 'info', '#1F6F8B'])}</div>
+    <h2>Read the record</h2><div class="group">${t.u.map((u, i) => `<a class="row" href="${esc(u)}" target="_blank" rel="noopener">${badge('book', '#5B6470')}<span class="grow"><strong>${u.includes('kuladig') ? 'KuLaDig' : 'Heisterbach report, 2002'}${t.u.length > 1 ? `, entry ${i + 1}` : ''}</strong><span class="s">${u.includes('kuladig') ? 'Heritage database of the Rhineland, in German' : 'Archaeologists of the Rhineland, PDF in German'}</span></span>${ico('out', 18)}</a>`).join('')}</div>
+    ${by.length ? `<h2>Routes that pass here</h2><div class="group">${by.map(o => row('go', 'route/' + o.id, shape(findRoute(o.id), o.no), o.name, officialLine(o), chev, stopLine(findRoute(o.id)))).join('')}</div>` : ''}`,
+      bar: open ? `<button class="btn main" data-act="walkTo" data-arg="${id}">${ico('shoe', 19)}Walk here</button>` : '' };
   },
   /** One turn or place of a walk, seen up close, with the ones before and after it. */
   step(arg) {
@@ -577,15 +599,15 @@ const views = {
   },
   walk() {
     const w = ui.walk, r = w?.r; if (!r) return views.map(); const f = facts(r), at = w.at, left = f.len - at, i = f.d.findIndex(d => d >= at), rest = climb(f.z.slice(Math.max(0, i))), min = walkingMinutes(left, rest.up, rest.down);
-    const near = ui.me && [...HILLS, ...SPOTS].map(p => ({ p, d: dist(p.p, ui.me) })).filter(x => x.d < 600).sort((a, b) => a.d - b.d)[0];
+    const near = ui.me && [...[...HILLS, ...SPOTS].map(p => ({ p, d: dist(p.p, ui.me), to: 'place/' })), ...TRACES.map(p => ({ p, d: dist(p.p, ui.me), to: 'trace/' })).filter(x => x.d < x.p.r + 40)].filter(x => x.d < 600).sort((a, b) => a.d - b.d)[0];
     return { head: `<div class="title"><div class="togo"><div><b>${km(left)}</b><span>to go</span></div><div><b>${Math.round(rest.up / 10) * 10} m</b><span>climb left</span></div><div><b>${clock(new Date(Date.now() + min * 6e4))}</b><span>at the finish</span></div></div>${close('Look around, the walk goes on', 'fold')}</div>`,
-      body: `${comingUp(w)}${chart(r, at, true)}${nb.lookOut(w)}${rideHome(w, min)}${near ? `<button class="row" data-act="go" data-arg="place/${near.p.id}" style="min-height:52px;gap:12px;margin-top:8px"><span style="color:${C.green}">${ico('compass')}</span><span class="grow"><b style="font-weight:600">Nearby</b> <span class="sub">${esc(near.p.name)}, ${km(near.d)}</span></span>${chev}</button>` : ''}`,
+      body: `${comingUp(w)}${chart(r, at, true)}${nb.lookOut(w)}${rideHome(w, min)}${near ? `<button class="row" data-act="go" data-arg="${near.to}${near.p.id}" style="min-height:52px;gap:12px;margin-top:8px"><span style="color:${C.green}">${ico('compass')}</span><span class="grow"><b style="font-weight:600">Nearby</b> <span class="sub">${esc(near.p.name)}, ${km(near.d)}</span></span>${chev}</button>` : ''}`,
       bar: `<button class="btn" data-act="endWalk">${ico('stop', 20, 2.4)}Finish</button><button class="btn main" data-act="add">${ico('plus', 21, 2.4)}Add a find</button>` };
   },
   /** What one of the map's colorings shows, where it comes from and how far to trust it. */
   ground(k) {
     const g = GROUND[k]; if (!g) return views.map();
-    return { head: title(g.name, g.sub), body: `<div class="group">${Object.values(g.classes).map(([c, name, text]) => `<div class="gr"><i style="background:${c}"></i><span><b>${name}</b>${text ? `<p>${text}</p>` : ''}</span></div>`).join('')}</div>${g.trust.map(([h, t]) => `<h2>${h}</h2><p class="about">${t}</p>`).join('')}<p class="fine">${g.source}</p>` };
+    return { head: title(g.name, g.sub), body: `<div class="group">${Object.values(g.classes).map(([c, name, text]) => `<div class="gr"><i style="background:${c}"></i><span><b>${name}</b>${text ? `<p>${text}</p>` : ''}</span></div>`).join('')}</div>${g.trust.map(([h, t]) => `<h2>${h}</h2><p class="about">${t}</p>`).join('')}${k === 'bare' ? keepPart() : ''}<p class="fine">${g.source}</p>` };
   },
   path(i) {
     const e = net?.edges[i]; if (!e) return views.map(); const w = walked.has(e.id), c = data.closed[e.id], pr = profile(e.pts, dem);
@@ -651,7 +673,7 @@ function enter(e, dir) {
 /** Refresh in place. Only what changed is touched, so nothing jumps. */
 function render(reframe) { const v = now(); bars(v); drawer.update(v); overlay(); if (reframe) { ui.free = false; frame(); } }
 function overlay() {
-  const r = routeOf(), all = ui.view === 'routes' || ui.view === 'group', only = group(); drawRoute(r, ui.view === 'walk' ? ui.walk?.at : null); drawSteep(r); steepMode(r); drawHills(); const sel = ui.view === 'stop' ? ui.arg : null; if (sel !== overlay.stop) { overlay.stop = sel; M.halts(STOPS.stops, sel); }
+  const r = routeOf(), all = ui.view === 'routes' || ui.view === 'group', only = group(); drawRoute(r, ui.view === 'walk' ? ui.walk?.at : null); { const k = wanted(), t = ui.view === 'trace' ? ui.arg : null; if (k !== overlay.ground) applyGround(); else if (k === 'bare') legend(); if (t !== overlay.trace) { overlay.trace = t; M.traces(TRACES, t); } } drawSteep(r); steepMode(r); drawHills(); const sel = ui.view === 'stop' ? ui.arg : null; if (sel !== overlay.stop) { overlay.stop = sel; M.halts(STOPS.stops, sel); }
   if (r || ui.view === 'draw') M.set('stops', ui.view === 'draw' ? ui.draw?.stops.map(s => point(s.p)) || [] : ui.view === 'track' || ui.view === 'notebook' || r.stop || picked(r).a ? [] : [point(r.pts[0])]); drawWay(ui.view === 'walk' || ui.view === 'draw' || ui.view === 'track' || ui.view === 'notebook' ? null : r);
   M.set('pick', ui.view === 'path' && net?.edges[ui.arg] ? [line(net.edges[ui.arg].pts)] : []); { const x = ui.view === 'step' && stepAt(ui.arg); M.set('cursor', x ? [point(x.p)] : []); }
   for (const l of ['walked', 'walked-case']) M.map.setPaintProperty(l, 'line-opacity', r && ui.view !== 'notebook' ? .4 : 1);
@@ -662,7 +684,7 @@ function overlay() {
     M.set('all', [...shown.map(o => line(lines[o.id], { id: o.id, c: PALETTE[o.c], o: o.o, thin: !lead(o) })), ...(all && (every || only === 'saved') ? data.routes.map(r => line(r.pts, { id: r.id, c: colorOf(r), o: 0, thin: false })) : [])]);
     M.set('badges', shown.filter(lead).map(o => point(o.b, { id: o.id, c: PALETTE[o.c], no: o.no || '', n: o.no ? '' : o.name })));
   }
-  if (ui.view === 'route' && r) scrub(begun(r)); if (ui.view === 'track' && r) scrub(r); M.focus(ui.view === 'begin' ? 'stops' : topic(), TOPIC_SPOTS[topic()]);
+  if (ui.view === 'route' && r) scrub(begun(r)); if (ui.view === 'track' && r) scrub(r); M.focus(ui.view === 'begin' ? 'stops' : topic(), TOPIC_SPOTS[topic()]); if (!!TOPIC_SPOTS[topic()] !== overlay.spots) { overlay.spots = !overlay.spots; applyLayers(); }
   if (all) fillFresh(); drawPins(); nb.bind(drawer.body);
   wholeBtn();
 }
@@ -692,6 +714,7 @@ function frame() {
   const r = routeOf(), e = stack.at(-1); if (ui.view === 'step') { const x = stepAt(ui.arg); return x && look(x.p, x.go ? 16.6 : 15.4); }
   if (r && ui.view !== 'walk') M.fit(bounds(ui.view === 'draw' || ui.view === 'track' || ui.view === 'notebook' ? r.pts : ui.view === 'stops' ? [...r.pts, ...Object.values(stopsOf(r)).flat().flatMap(w => w.w)] : door(r).pts), room(), { duration: 650 });
   else if (ui.view === 'place' || ui.view === 'stop') { const p = placeAt(ui.view, ui.arg); if (p) e.tapped ? reach([p]) : look(p, 14); }
+  else if (ui.view === 'trace') { const t = TRACES.find(t => t.id === ui.arg), r = t && Math.max(t.r, 70) * 1.25; if (t) e.tapped ? reach([t.p]) : M.fit([[t.p[0] - r / 70550, t.p[1] - r / 111230], [t.p[0] + r / 70550, t.p[1] + r / 111230]], (q => ({ ...q, top: q.top + (drawer.wide ? 0 : 76) }))(room()), { maxZoom: 16.2, duration: 650 }); }
   else if (ui.view === 'pic') { const p = PICS.find(p => p.id === ui.arg)?.p; if (p) e.tapped ? reach([p]) : look(p, 14.5); }
   else if (ui.view === 'find' || ui.view === 'put') { const p = nb.place(ui.arg); if (p) M.map.getZoom() < 12.6 ? look(p, 13.6) : reach([p]); else home(650); }
   else if (ui.view === 'look' || (ui.view === 'notebook' && ui.nb === 'ask' && nb.lit().length)) { const ps = HILLS.filter(h => nb.lit().includes(h.id)).map(h => h.p); if (ps.length) M.fit(bounds(ps), room(), { maxZoom: 13.4, duration: 650 }); else home(650); }
@@ -699,11 +722,12 @@ function frame() {
   else if (ui.view === 'draw') { if (!ui.draw.r && M.map.getZoom() < 12) M.fit([[7.196, 50.6545], [7.272, 50.6955]], room()); } // close enough to pick paths
   else if (ui.view === 'group' && mapped().length) M.fit(bounds(mapped().flat()), room(), { duration: 650 });
   else if (ui.view === 'topic' && ui.arg === 'photos' && PICS.length) M.fit(bounds(PICS.map(p => p.p)), pinRoom(), { duration: 650 });
+  else if (ui.view === 'topic' && ui.arg === 'traces' && TRACES.length) M.fit(bounds(TRACES.map(t => t.p)), room(), { duration: 650 });
   else if (ui.view === 'topic' && TOPIC_SPOTS[ui.arg]) M.fit(bounds(spotsOf(...TOPIC_SPOTS[ui.arg]).map(s => s.p)), room(), { maxZoom: 13.4, duration: 650 });
   else if (listing(ui.view) || ui.view === 'begin') home(650);
 }
 const stepAt = arg => { const r = findRoute(arg.slice(0, arg.lastIndexOf('/'))); return r && tour(door(r))[+arg.split('/').pop()]; };
-const placeAt = (view, id) => view === 'stop' ? stopById.get(id)?.p : [...HILLS, ...SPOTS].find(p => p.id === id)?.p;
+const placeAt = (view, id) => view === 'stop' ? stopById.get(id)?.p : [...HILLS, ...SPOTS, ...TRACES].find(p => p.id === id)?.p;
 // The whole reserve, with room on the left for the names of the stations.
 function home(d) { const q = room(), low = !drawer.wide && drawer.snap === 'peek'; M.fit(RESERVE, drawer.wide ? q : { left: data.settings.layers.halts !== false ? 46 : 16, right: low ? 16 : 62, top: q.top - 24, bottom: q.bottom - 14 }, { duration: d }); }
 
@@ -823,7 +847,7 @@ document.addEventListener('visibilitychange', awake);
 function redraw() { const d = ui.draw; d.r = null; if (d.stops.length > 1) { const l = routeThrough(net, d.stops, { blocked }); if (l?.length) { const pts = legsToLine(net, l); d.r = { id: 'draw-' + uid(), pts, name: nameFor(pts) }; } else { d.stops.pop(); toast('No permitted path leads there.'); return redraw(); } } render(); }
 const LAYERS = [['contours', 'Contour lines', ['contour-10', 'contour-20', 'contour-100', 'contour-label']], ['reserve', 'Reserve boundary', ['reserve']], ['tracks', 'Other tracks', ['tracks']], ['spots', 'Inns, views and benches', ['spots', 'places', 'bench']], ['pics', 'Photos of places', []], ['finds', 'My photos and notes', []], ['halts', 'Stations and bus stops', ['halts', 'stations', 'stations-minor', 'rail-case', 'rail-train', 'rail-tram']]];
 // ---------- forest, rock and steepness
-let here = null, HEIGHTS = null, ROCK_MAP = null;
+let ground = '', here = null, HEIGHTS = null, ROCK_MAP = null;
 /** Heights along the paths and the official routes, measured on the 1 m terrain model. */
 const heights = async () => HEIGHTS ||= await fetch('data/heights.json').then(r => { if (!r.ok) throw 0; return r.json(); });
 const steepLines = (pts, d) => { const cum = cumulative(pts), z = unpack(d), k = cum.at(-1) / ((z.length - 1) * 10); return stretches(z, LIMITS).filter(s => s.k > 0).map(s => line(slice(pts, cum, s.a * k, s.b * k), { k: s.k })); };
@@ -834,27 +858,27 @@ function heightsOf(r) {
   return resample(r.pts, 10).map(p => { const s = snap(net, p, 12), e = s && net.edges[s.e]; if (!e || !HEIGHTS.paths[e.id]) return NaN; if (!own.has(e.i)) own.set(e.i, unpack(HEIGHTS.paths[e.id])); const z = own.get(e.i), x = s.at / e.len * (z.length - 1), i = Math.min(z.length - 2, x | 0); return z[i] + (z[i + 1] - z[i]) * (x - i); });
 }
 let steepOf = null, modeNow = '';
-function steepMode(r) { const on = data.settings.paint === 'steep', mode = !on ? '' : r && ui.view !== 'walk' ? 'route' : ui.view === 'routes' || ui.view === 'group' ? 'list' : 'all'; if (mode !== modeNow) { modeNow = mode; M.steepness(on, mode); } }
+function steepMode(r) { const on = ground === 'steep', mode = !on ? '' : r && ui.view !== 'walk' ? 'route' : ui.view === 'routes' || ui.view === 'group' ? 'list' : 'all'; if (mode !== modeNow) { modeNow = mode; M.steepness(on, mode); } }
 function drawSteep(r) {
-  const id = data.settings.paint === 'steep' && HEIGHTS && r ? r.id : null; if (id === (steepOf?.id ?? null)) return;
+  const id = ground === 'steep' && HEIGHTS && r ? r.id : null; if (id === (steepOf?.id ?? null)) return;
   if (!id) steepOf = null; else { const z = heightsOf(r), h = z === HEIGHTS.routes[r.id] ? unpack(z) : z, f = facts(r), k = f.len / ((h.length - 1) * 10), s = stretches(h, LIMITS); steepOf = { id, steep: s.filter(x => x.k > 1).reduce((n, x) => n + (x.b - x.a) * k, 0), lines: s.filter(x => x.k > 0).map(x => line(slice(r.pts, f.cum, x.a * k, x.b * k), { k: x.k })) }; }
-  M.set('steeproute', steepOf?.lines || []); if (GROUND[data.settings.paint]) legend();
+  M.set('steeproute', steepOf?.lines || []); if (ground) legend();
 }
 async function applyGround() {
-  const k = GROUND[data.settings.paint] ? data.settings.paint : ''; here = null; M.set('here', []);
+  const k = overlay.ground = ground = wanted(); here = null; applyLayers(); M.set('here', []);
   try { if (k === 'steep' && !applyGround.steep) { const h = await heights(); M.set('steep', net.edges.flatMap(e => h.paths[e.id] ? steepLines(e.pts, h.paths[e.id]) : [])); applyGround.steep = true; } if (k === 'rock') ROCK_MAP ||= await fetch('data/rock.geojson').then(r => { if (!r.ok) throw 0; return r.json(); }); if (await M.ground(k) === false) throw 0; }
-  catch { data.settings.paint = ''; M.ground(''); toast('This layer could not be loaded. Check your connection and try again.'); }
+  catch { if (ground !== k) return; ground = ''; if (data.settings.paint === k) data.settings.paint = ''; M.ground(''); applyLayers(); toast('This layer could not be loaded. Check your connection and try again.'); }
   legend(); drawSteep(routeOf()); steepMode(routeOf());
 }
 function legend() {
-  const k = data.settings.paint, g = GROUND[k], el = $('#legend'); if (!g) { el.classList.add('away'); return; }
-  el.innerHTML = `<div class="lg"><button data-act="go" data-arg="ground/${k}" aria-label="About this layer"><b>${g.name}</b>${ico('info', 17, 2)}</button><button class="lx" data-act="paint" data-arg="${k}" aria-label="Turn off">${ico('x', 15, 2.6)}</button></div><ul>${Object.entries(g.classes).map(([c, [col, name]]) => `<li${here ? ` class="${here === c ? 'on' : readGround.near.includes(c) ? 'maybe' : 'off'}"` : ''}><i style="background:${col}"></i>${name}</li>`).join('')}</ul>${here === '-' ? `<p>${g.none}</p>` : here && readGround.more ? `<p>${readGround.more}</p>` : k === 'steep' && steepOf ? `<p>${steepOf.steep > 50 ? `This route: ${km(steepOf.steep)} over 15%` : 'This route: nothing over 15%'}</p>` : ''}`;
+  const k = ground, g = GROUND[k], el = $('#legend'); if (!g) { el.classList.add('away'); return; }
+  el.innerHTML = `<div class="lg"><button data-act="go" data-arg="ground/${k}" aria-label="About this layer"><b>${g.name}</b>${ico('info', 17, 2)}</button>${tracing() ? '' : `<button class="lx" data-act="paint" data-arg="${k}" aria-label="Turn off">${ico('x', 15, 2.6)}</button>`}</div><ul>${Object.entries(g.classes).map(([c, [col, name]]) => `<li${here ? ` class="${here === c ? 'on' : readGround.near.includes(c) ? 'maybe' : 'off'}"` : ''}><i style="background:${col}"></i>${name}</li>`).join('')}</ul>${here === '-' ? `<p>${g.none}</p>` : here && readGround.more ? `<p>${readGround.more}</p>` : k === 'steep' && steepOf ? `<p>${steepOf.steep > 50 ? `This route: ${km(steepOf.steep)} over 15%` : 'This route: nothing over 15%'}</p>` : ''}`;
   el.classList.remove('away');
 }
 /** Say what is under a tap. */
 readGround.near = []; readGround.more = '';
 function readGround(e) {
-  const k = data.settings.paint; if (k !== 'forest' && k !== 'rock') return false;
+  const k = ground; if (k !== 'forest' && k !== 'rock') return false;
   const p = e.lngLat.toArray(), rock = k === 'rock' && readRock(ROCK_MAP.features, p), f = rock ? rock.at : M.map.queryRenderedFeatures(e.point, { layers: [k] })[0], c = f?.properties.k, near = rock ? rock.near.filter(x => x !== c) : [];
   const name = x => GROUND[k].classes[x][1], low = x => name(x).toLowerCase(), list = a => a.length > 1 ? `${a.slice(0, -1).join(', ')} or ${a.at(-1)}` : a[0];
   // Close to a border the map cannot tell, so it names every rock that could be there.
@@ -862,7 +886,16 @@ function readGround(e) {
   readGround.more = near.length ? `Close to a border, so it could be ${list([...(c ? [c] : []), ...near].map(low))}.` : f?.properties.n && f.properties.n !== name(c) ? f.properties.n : '';
   M.set('here', [point(p, { c: GROUND[k].classes[c]?.[0] || '#9AA59C' })]); legend(); return true;
 }
-function applyLayers() { for (const [k, , ids] of LAYERS) for (const id of ids) M.show(id, data.settings.layers[k] !== false); drawPins(); }
+/** Contour lines, other tracks and small signs step aside for the bare ground, unless an open list is about them. */
+const aside = k => ground === 'bare' && (k === 'contours' || k === 'tracks' || k === 'spots' && !TOPIC_SPOTS[topic()]);
+function applyLayers() { for (const [k, , ids] of LAYERS) for (const id of ids) M.show(id, data.settings.layers[k] !== false && !aside(k)); drawPins(); }
+/** Keeping the bare ground on the phone. */
+let stored = null;
+function keepPart() {
+  if (!stored) { stored = { on: '' }; Promise.all([keptBare(), bareInfo()]).then(([on, b]) => { stored = { on: on || 'no', mb: Math.max(1, Math.round(b.kb / 1000)) }; if (ui.view === 'ground') render(); }).catch(() => { stored = null; }); }
+  if (!stored.on || stored.on === 'no') return '';
+  return `<h2>Without a signal</h2><p class="about">${stored.on === 'all' ? `All of it is on this phone (${stored.mb} MB).` : 'Every part you have looked at stays on this phone. Fetch the rest before a walk, and it works everywhere.'}</p>${stored.on === 'all' ? '' : `<div class="btns" style="margin-top:12px"><button class="btn main" data-act="keepBare" ${stored.busy ? 'disabled' : ''}>${ico('down', 20)}${stored.busy || `Keep it on this phone (${stored.mb} MB)`}</button></div>`}`;
+}
 
 const act = {
   go: a => go(a), back: () => back(),
@@ -880,6 +913,11 @@ const act = {
   },
   layers: () => { const l = $('#layers'); if (!l.hidden) return hide(l); show(l); l.innerHTML = '<b class="over">Color the map by</b>' + paints() + layerRows() + '<small>Other tracks may not be permitted. Only walk where you see a red triangle.</small>'; },
   paint: async k => { data.settings.paint = data.settings.paint === k ? '' : k; hide($('#layers')); await applyGround(); await save('settings'); render(); },
+  keepBare: async () => {
+    if (stored.busy) return; const show = () => { if (ui.view === 'ground') drawer.update(now()); }; stored.busy = 'Fetching 0%'; show();
+    try { await keepAll(x => { const s = `Fetching ${Math.round(x * 100)}%`; if (s !== stored.busy) { stored.busy = s; show(); } }); stored = { ...stored, on: 'all', busy: null }; toast('The bare ground is on this phone'); }
+    catch { stored.busy = null; toast('Not everything could be fetched. Check your connection and try again.'); } show();
+  },
   locate: () => locate(watch == null || !ui.follow),
   mark: async () => { const e = net.edges[ui.arg], was = data.marks[e.id], on = !walked.has(e.id); data.marks[e.id] = on; await save('marks'); recompute(); back(); toast(on ? `${km(e.len)} marked as walked` : 'Marked as not walked', async () => { if (was === undefined) delete data.marks[e.id]; else data.marks[e.id] = was; await save('marks'); recompute(); render(); }); },
   close: async () => { const e = net.edges[ui.arg]; if (data.closed[e.id]) delete data.closed[e.id]; else data.closed[e.id] = new Date().toISOString(); await save('closed'); recompute(); render(); },
@@ -929,7 +967,7 @@ const act = {
   shift: a => { const p = ui.plan, s = picked(findRoute(p.route)).a.s, home = data.settings.home, now = T.ride(home, s, p.date, { by: toMin(p.time) }); if (!now) return; let q = +a < 0 ? T.ride(home, s, p.date, { by: now.end - 10 }) : T.ride(home, s, p.date, { after: now.at + 1 }); while (+a > 0 && q && q.end < now.end + 10) q = T.ride(home, s, p.date, { after: q.at + 1 }); if (!q || q.end > 1380) return toast(+a < 0 ? 'That is the first ride of the day.' : 'That is the last ride of the day.'); p.time = toTime(Math.ceil(q.end / 5) * 5); render(); },
   /** A loop from the closest stop that comes by a place. */
   walkTo: id => {
-    const p = placeAt('place', id), { t } = stopNear(p), reach = HILLS.find(h => h.id === id)?.reach || 90; let best = null;
+    const p = placeAt('place', id), { t } = stopNear(p), reach = HILLS.find(h => h.id === id)?.reach || TRACES.find(t => t.id === id)?.r + 30 || 90; let best = null;
     for (const km of [data.settings.km, 8, 12, 16]) { for (let seed = 1; seed < 5; seed++) { const l = makeLoop(t.id, km, seed, p); if (!l) continue; const d = nearestOnLine(l.pts, cumulative(l.pts), p).d; if (!best || d < best.d - 20) best = { l, d }; if (d < reach) break; } if (best?.d < reach) break; }
     if (!best || best.d > 400) return toast('No permitted loop comes by here from the closest stop.'); ui.loop = best.l; go('route/' + best.l.id); if (best.d > reach) toast(`The closest permitted path is ${km(best.d)} away.`);
   },
@@ -947,14 +985,15 @@ function tap(e) {
   if (ui.view === 'draw') { if (!net) return; const s = snap(net, e.lngLat.toArray(), 250); if (!s) return toast('No permitted path near there.'); ui.draw.stops.push(s); return redraw(); }
   if (ui.view === 'walk') return;
   if (ui.view === 'begin') { const id = M.hit(e, ['stations', 'stations-minor', 'halts'], 12)[0]?.properties.id; if (id) STOPS.net[id] ? act.start(id) : toast('No permitted paths start close to this stop.'); return; }
-  const h = M.hit(e, ['hills', 'hills-minor', 'spots'], 10)[0], again = !!stack.at(-1).tapped; // a second tap replaces the first card
+  const again = !!stack.at(-1).tapped, t0 = ground === 'bare' && M.hit(e, ['traces'], 12)[0]; if (t0) return go('trace/' + t0.properties.id, again || ui.view === 'trace', true);
+  const h = M.hit(e, ['hills', 'hills-minor', 'spots'], 10)[0]; // a second tap replaces the first card
   if (h) return go('place/' + h.properties.id, again, true);
   const t = M.hit(e, ['from', 'stations', 'stations-minor', 'halts'], 10)[0]; if (t && !(stack.at(-1).path === 'stop/' + t.properties.id)) { if (ui.view === 'stops') { const id = t.properties.id, o = stopsOf(findRoute(ui.arg)), k = ['a', 'b'].find(k => o[k]?.some(w => w.s === id)); if (k) return act.from(`${ui.arg}|${k}|${id}`); } return go('stop/' + t.properties.id, again, true); }
   if (ui.view === 'plan' || ui.view === 'stops') return;
   if (ui.view === 'routes' || ui.view === 'group') { const a = (M.hit(e, ['badges', 'badge-name'], 10)[0] || M.hit(e, ['all'], 10)[0]); if (a) return go('route/' + a.properties.id, false, true); }
   const root = listing(ui.view) || again, s = net && root && snap(net, e.lngLat.toArray(), 18 * 78271 * Math.cos(50.67 * Math.PI / 180) / 2 ** M.map.getZoom());
-  if (s && M.map.getZoom() > (GROUND[data.settings.paint] && data.settings.paint !== 'steep' ? 13.5 : 11.8)) return go('path/' + s.e, again, true);
-  if (s && !again && !['forest', 'rock'].includes(data.settings.paint)) { ui.free = true; wholeBtn(); return look(e.lngLat.toArray(), 13); } // too small to pick a path here, so go closer first
+  if (s && M.map.getZoom() > (ground && ground !== 'steep' ? 13.5 : 11.8)) return go('path/' + s.e, again, true);
+  if (s && !again && !['forest', 'rock', 'bare'].includes(ground)) { ui.free = true; wholeBtn(); return look(e.lngLat.toArray(), 13); } // too small to pick a path here, so go closer first
   if (again) back(); else if (!drawer.wide && drawer.snap !== 'peek') drawer.set('peek'); else readGround(e);
 }
 
@@ -970,6 +1009,7 @@ async function start() {
   M = await createMap($('#map')); const [m, b, o, paths, l, halts] = await Promise.all(wait); STOPS = halts; stopById = new Map(halts.stops.map(s => [s.id, s])); dem = makeDem(m, b); official = o; lines = l;
   fetch('data/times.json').then(r => r.json()).then(j => { T = makeTimes(j, new Map([...STOPS.stops, ...j.hubs].map(s => [s.id, s.p]))); if (!T.has(data.settings.home)) data.settings.home = '61101'; if (stack.length) render(); }).catch(() => {}); // the app works without it
   Promise.all(['junctions', 'about', 'pics'].map(f => fetch(`data/${f}.json`).then(r => r.json()))).then(([j, a, p]) => { J = readJunctions(j); ABOUT = a; PICS = p; if (stack.length) render(); }).catch(() => {}); // routes can be walked without them
+  fetch('data/traces.json').then(r => r.json()).then(j => { TRACES = j; M.traces(j, null); if (stack.length) render(); }).catch(() => {});
   net = buildNetwork(paths.lines, paths.ids); recompute(); M.spots(); M.halts(STOPS.stops); pictured = createPins(M.map, openPics, 40); pinned = createPins(M.map, nb.openStack); let close = false; M.map.on('zoom', () => { const c = M.map.getZoom() >= PICS_FROM; if (c !== close) { close = c; if (ui.view === 'map') drawPins(); } }); applyLayers(); applyGround();
   try { const w = JSON.parse(localStorage.walk || 'null'); if (w && Date.now() - w.t < 432e5) { ui.walk = w; locate(true); awake(); } } catch { /* nothing to resume */ }
   open('map', 'root'); home(0); if (ui.walk) go('walk'); document.body.classList.add('ready');

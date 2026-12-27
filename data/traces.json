@@ -1,0 +1,792 @@
+[
+{
+"id": "t-stenzelberg",
+"k": "quarry",
+"name": "Stenzelberg quarry",
+"when": "11th century to 1931",
+"p": [
+7.22665,
+50.69101
+],
+"r": 170,
+"s": "spot",
+"t": "Latite from here went into the abbey church of Heisterbach and the Bonn Minster. By the time work ended in 1931, much of the hill had been taken away.",
+"look": "A bowl of steep walls with rock towers left standing inside it.",
+"a": "The permitted loop leads through the quarry. The side path to the rock towers is closed, and climbing has been banned since 2005.",
+"u": [
+"https://www.kuladig.de/Objektansicht/O-FJK-20100630-0032"
+]
+},
+{
+"id": "t-rosenau-pits",
+"k": "quarry",
+"name": "Rosenau quarries",
+"when": "Planned in 1822",
+"p": [
+7.22707,
+50.68653
+],
+"r": 40,
+"s": "spot",
+"t": "The first pit is about 20 by 30 m, with a face up to 10 m high. A second one like it is 5 to 6 m deep. A third was filled between 1953 and 1956 with the rubble of the Rosenau hotel.",
+"look": "Small round bites in the slope, close together.",
+"a": "The first pit can be seen from the path, about 80 m past the Einkehrhaus.",
+"u": [
+"https://www.kuladig.de/Objektansicht/KLD-356800",
+"https://www.kuladig.de/Objektansicht/KLD-356814"
+]
+},
+{
+"id": "t-petersberg-ne",
+"k": "quarry",
+"name": "Petersberg north and east quarries",
+"when": "Abbey times to the late 19th century",
+"p": [
+7.20925,
+50.68744
+],
+"r": 150,
+"s": "match",
+"t": "The abbey of Heisterbach already quarried close to the summit. Work grew from 1870 on, and from 1879 a cableway nicknamed the Luftbahn carried the stone down to the valley.",
+"look": "Stepped hollows and heaps below the edge of the summit.",
+"a": "Stay on the marked paths around the summit.",
+"u": [
+"https://www.kuladig.de/Objektansicht/O-FJK-20100630-0031"
+]
+},
+{
+"id": "t-petersberg-w",
+"k": "quarry",
+"name": "Petersberg west quarry",
+"when": "1872 to 1889",
+"p": [
+7.20491,
+50.68684
+],
+"r": 90,
+"s": "spot",
+"t": "The company Spindler & Wagner opened this quarry in 1872 and gave it up in 1889. Today it is overgrown.",
+"look": "A wide notch cut into the west side of the hill.",
+"a": "It lies in the nature reserve, off the paths.",
+"u": [
+"https://www.kuladig.de/Objektansicht/KLD-356200"
+],
+"x": 1
+},
+{
+"id": "t-wolkenburg",
+"k": "quarry",
+"name": "Wolkenburg quarries",
+"when": "1648 to 1912",
+"p": [
+7.21659,
+50.66767
+],
+"r": 220,
+"s": "spot",
+"t": "Quarrying took up to 17 m off the top of this hill. The castle that stood there, first named around 1120, disappeared with the rock. The southern front is 170 m wide.",
+"look": "A flat, eaten-out summit with huge fans of waste rock running down its sides.",
+"a": "The summit is closed. You can look across to it from the Drachenfels and the Breiberg.",
+"u": [
+"https://www.kuladig.de/Objektansicht/KLD-356802",
+"https://www.kuladig.de/Objektansicht/O-73699-20130911-2"
+],
+"x": 1
+},
+{
+"id": "t-oelberg",
+"k": "quarry",
+"name": "Ölberg quarries",
+"when": "1872 to 1900",
+"p": [
+7.2499,
+50.68252
+],
+"r": 130,
+"s": "spot",
+"t": "Between 60 and 100 people worked here. In 1899 the hill conservation society VVS bought 199 hectares for 610,000 marks to stop the quarrying.",
+"look": "Two pits. The eastern one is about 100 by 100 m with a pond and a heap 25 m high, the western one about 40 by 40 m with walls of 15 m.",
+"a": "The quarries can be seen from the path. Do not go in.",
+"u": [
+"https://www.kuladig.de/Objektansicht/KLD-356807"
+]
+},
+{
+"id": "t-himmerich",
+"k": "quarry",
+"name": "Himmerich quarry",
+"when": "1886 to 1909",
+"p": [
+7.2729,
+50.64329
+],
+"r": 90,
+"s": "spot",
+"t": "The digging stopped only meters before the summit. From 1921 a hostel of the Naturfreunde stood on the quarry floor. It counted 6,623 overnight stays in 1927 and was seized in 1933.",
+"look": "A level shelf 130 by 35 m under a rock face 35 m high, and the straight line of a brake railway from about 1890.",
+"a": "A permitted path reaches the shelf, where there is an information board.",
+"u": [
+"https://www.kuladig.de/Objektansicht/KLD-356772"
+]
+},
+{
+"id": "t-kuehlsbrunnen",
+"k": "quarry",
+"name": "Kühlsbrunnen quarries",
+"when": "From 1817 or earlier to 1900",
+"p": [
+7.24145,
+50.66769
+],
+"r": 90,
+"s": "spot",
+"t": "The quarries were first mentioned in 1817. The conservation society VVS bought them in 1900.",
+"look": "The lower pit is 65 by 50 m and 15 m deep, with a spine of rock left in it. The upper one is a trench of 15 by 40 m.",
+"a": "There is no permitted way in.",
+"u": [
+"https://www.kuladig.de/Objektansicht/KLD-356179"
+],
+"x": 1
+},
+{
+"id": "t-ofenkaulen",
+"k": "quarry",
+"name": "Ofenkaulen",
+"when": "From the 17th century to about 1950",
+"p": [
+7.22021,
+50.67806
+],
+"r": 200,
+"s": "spot",
+"t": "Under this slope lies a maze of tunnels. Tuff was cut here for baking ovens, because it withstands heat.",
+"look": "A pockmarked slope: pits, old entrances, and hollows where the tunnels below have fallen in.",
+"a": "The tunnels are sealed and must not be entered. The ground above them can give way, so stay on the path. This is a protected monument. Do not dig or take anything.",
+"u": [
+"https://www.kuladig.de/Objektansicht/O-78590-20131104-3"
+],
+"x": 1
+},
+{
+"id": "t-nasseplatz",
+"k": "quarry",
+"name": "Nasseplatz quarry",
+"when": "Mid-19th century to 1900",
+"p": [
+7.24516,
+50.67393
+],
+"r": 50,
+"s": "spot",
+"t": "This quarry on the Lohrberg was bought for 195,500 marks in 1900 to end the work. A year later it became a small park in honor of Berthold von Nasse.",
+"look": "A clean half circle cut into the hillside.",
+"a": "The barbecue place in it was closed in 2014 because of falling rock.",
+"u": [
+"https://www.kuladig.de/Objektansicht/KLD-356809"
+]
+},
+{
+"id": "t-weilberg",
+"k": "quarry",
+"name": "Weilberg quarry",
+"when": "Basalt and tuff",
+"p": [
+7.21927,
+50.69804
+],
+"r": 150,
+"s": "spot",
+"t": "The quarry opened a cut through a volcano. Basalt columns stand beside tuff that the hot lava baked red.",
+"look": "A deep oval hollow with stepped walls.",
+"a": "A permitted path leads to the viewpoint at the edge. Do not go down into the quarry.",
+"u": [
+"https://www.kuladig.de/Objektansicht/O-FJK-20100630-0033"
+]
+},
+{
+"id": "t-rahmbusch",
+"k": "quarry",
+"name": "Rahmbusch tuff pit",
+"when": "Date not recorded",
+"p": [
+7.21535,
+50.70172
+],
+"r": 60,
+"s": "match",
+"t": "Tuff was dug here. Beside the pit stands an old beech coppice of 1.2 hectares, once cut again and again for vineyard stakes.",
+"look": "A long wooded hollow, about 100 by 15 m.",
+"a": "A public path passes it.",
+"u": [
+"https://www.kuladig.de/Objektansicht/KLD-356790"
+]
+},
+{
+"id": "t-stuess",
+"k": "quarry",
+"name": "Stüss quarry",
+"when": "1860s to 1925",
+"p": [
+7.24657,
+50.69143
+],
+"r": 80,
+"s": "spot",
+"t": "A basalt quarry where 40 people worked in 1904. It has since filled with water.",
+"look": "A water-filled pit of 115 by 60 m with walls 20 m high, and a waste heap 130 m long above it.",
+"a": "",
+"u": [
+"https://www.kuladig.de/Objektansicht/KLD-356815"
+],
+"x": 1
+},
+{
+"id": "t-scharfenberg",
+"k": "quarry",
+"name": "Großer Scharfenberg quarry",
+"when": "Early 19th century to 1932",
+"p": [
+7.2405,
+50.70857
+],
+"r": 90,
+"s": "spot",
+"t": "In March 1945 people from the villages took shelter in its 70 m long tunnel.",
+"look": "A pit of 140 by 65 m, 20 m deep.",
+"a": "The quarry belongs to a waterworks.",
+"u": [
+"https://www.kuladig.de/Objektansicht/KLD-356203"
+],
+"x": 1
+},
+{
+"id": "t-limperichsberg",
+"k": "quarry",
+"name": "Limperichsberg quarry",
+"when": "1784 to 1943",
+"p": [
+7.23857,
+50.70039
+],
+"r": 150,
+"s": "spot",
+"t": "One of the largest quarries of the area. In March 1945 about 2,000 people sheltered in its tunnels.",
+"look": "A huge hollow, 460 by 150 m and up to 35 m deep.",
+"a": "A path leads around it. The inside is closed.",
+"u": [
+"https://www.kuladig.de/Objektansicht/KLD-356822"
+],
+"x": 1
+},
+{
+"id": "t-steinringer",
+"k": "quarry",
+"name": "Steinringer Berg quarry",
+"when": "1894 to 1930",
+"p": [
+7.25542,
+50.69931
+],
+"r": 80,
+"s": "spot",
+"t": "The pit itself has been filled in again. Its waste heap is still there.",
+"look": "A heap 12 m high and 60 by 80 m wide on the north side.",
+"a": "The center is closed.",
+"u": [
+"https://www.kuladig.de/Objektansicht/KLD-356806"
+],
+"x": 1
+},
+{
+"id": "t-grauwacke-w",
+"k": "quarry",
+"name": "Greywacke quarry above Rhöndorf",
+"when": "About 16th to 19th century",
+"p": [
+7.22203,
+50.65912
+],
+"r": 40,
+"s": "spot",
+"t": "Greywacke is the old sandstone underneath the volcanoes. It was broken here long before the big quarry companies came.",
+"look": "A scoop in the slope 70 m wide, with a face up to 7 m high.",
+"a": "A public footpath crosses it.",
+"u": [
+"https://www.kuladig.de/Objektansicht/KLD-356174"
+]
+},
+{
+"id": "t-grauwacke-e",
+"k": "quarry",
+"name": "Greywacke quarry near Rommersdorf",
+"when": "About 16th to 19th century",
+"p": [
+7.22631,
+50.65785
+],
+"r": 50,
+"s": "match",
+"t": "This quarry was driven 70 m into the slope. Its haul road ran out on an embankment.",
+"look": "A narrow slot 40 m wide that ends in a face 20 m high.",
+"a": "",
+"u": [
+"https://www.kuladig.de/Objektansicht/KLD-356174"
+],
+"x": 1
+},
+{
+"id": "t-leyberg",
+"k": "quarry",
+"name": "Leyberg quarry",
+"when": "1880 to 1890, and 1910",
+"p": [
+7.26561,
+50.63254
+],
+"r": 30,
+"s": "spot",
+"t": "A small quarry, worked for about ten years and once more in 1910. It had its own little railway.",
+"look": "A notch 25 m wide and 16 m deep, with a railway cutting and the line of a brake railway beside it.",
+"a": "The quarry is closed. The footpath up the hill is open.",
+"u": [
+"https://www.kuladig.de/Objektansicht/KLD-356773"
+],
+"x": 1
+},
+{
+"id": "t-schellkopf",
+"k": "quarry",
+"name": "Schellkopf quarry",
+"when": "Early 20th century to 1925",
+"p": [
+7.26538,
+50.65824
+],
+"r": 30,
+"s": "spot",
+"t": "The hill was hollowed out from the top, and a block of rock was left standing in the middle.",
+"look": "A round pit of 50 by 50 m with walls 9 m high.",
+"a": "The record mentions a hiking trail, but the permitted path map shows none here. Look at it from the map only.",
+"u": [
+"https://www.kuladig.de/Objektansicht/KLD-356787"
+],
+"x": 1
+},
+{
+"id": "t-himberg",
+"k": "quarry",
+"name": "Himberg quarry lake",
+"when": "1859 to 1914, and 1935 to 1942",
+"p": [
+7.30514,
+50.64582
+],
+"r": 120,
+"s": "spot",
+"t": "A basalt hill turned inside out. Where the summit used to be there is now a lake 17 m deep.",
+"look": "A pit of 145 by 210 m, and the ramp of 1935 leading into it.",
+"a": "A path runs around the lake. No swimming, camping or fires.",
+"u": [
+"https://www.kuladig.de/Objektansicht/KLD-356778"
+]
+},
+{
+"id": "t-drachenfels",
+"k": "quarry",
+"name": "Drachenfels stone slides",
+"when": "Roman times to 1836",
+"p": [
+7.2075,
+50.66517
+],
+"r": 150,
+"s": "match",
+"t": "The Romans already quarried trachyte here for their camps in Bonn and Cologne. The blocks slid down the slope towards the Rhine. After rockfalls in 1773, 1808 and 1828, the Prussian state bought the summit in 1836 to save it.",
+"look": "Broad, flat-bottomed channels running down the western slope.",
+"a": "The Rheinsteig passes. Keep to the path, the slope is steep.",
+"u": [
+"https://www.kuladig.de/Objektansicht/O-77970-20131030-2"
+]
+},
+{
+"id": "t-perlenhardt",
+"k": "quarry",
+"name": "Perlenhardt quarry",
+"when": "Before 1837 to 1940",
+"p": [
+7.26378,
+50.67441
+],
+"r": 60,
+"s": "spot",
+"t": "More than a hundred years of quarrying on one small hill. The car park at the Kantering lies below its old waste heaps.",
+"look": "A pit of 100 by 50 m with walls 10 m high.",
+"a": "It lies in the nature reserve.",
+"u": [
+"https://www.kuladig.de/Objektansicht/KLD-356805"
+],
+"x": 1
+},
+{
+"id": "t-elise",
+"k": "quarry",
+"name": "Glückliche Elise mine",
+"when": "1753 to 1815, and 1847 to 1868",
+"p": [
+7.2633,
+50.65964
+],
+"r": 70,
+"s": "spot",
+"t": "An ore mine. One of its shafts lies under the pond that is there today.",
+"look": "Small pits and heaps scattered around the pond.",
+"a": "You can see it from the trail. The old tunnels are collapsing, so stay out. This is a protected monument. Do not dig or take anything.",
+"u": [
+"https://www.kuladig.de/Objektansicht/O-79251-20131114-3"
+]
+},
+{
+"id": "t-breiberg",
+"k": "way",
+"name": "Old valley road at the Breiberg",
+"when": "In use from the 13th century",
+"p": [
+7.2275,
+50.66726
+],
+"r": 90,
+"s": "match",
+"t": "The old road up the Rhöndorf valley. When one track became too deep and muddy, the carts made a new one beside it.",
+"look": "Three main tracks side by side over 180 m. The record says the lowest is up to about 7 m deep.",
+"a": "Today's trail runs in the middle track.",
+"u": [
+"https://www.kuladig.de/Objektansicht/KLD-356176"
+]
+},
+{
+"id": "t-oelender",
+"k": "way",
+"name": "Old valley road at the Ölender",
+"when": "In use from the 13th century",
+"p": [
+7.2357,
+50.66874
+],
+"r": 130,
+"s": "match",
+"t": "The next stretch of the old Rhöndorf valley road. The path was moved off it in the middle of the 19th century.",
+"look": "A bundle of sunken tracks about 300 m long. The record says up to 6 m deep.",
+"a": "Look from the trail beside it.",
+"u": [
+"https://www.kuladig.de/Objektansicht/KLD-356176"
+]
+},
+{
+"id": "t-milch",
+"k": "way",
+"name": "Sunken lanes behind the Milchhäuschen",
+"when": "Old road to Ittenbach",
+"p": [
+7.22357,
+50.67279
+],
+"r": 70,
+"s": "spot",
+"t": "Carts, hooves and rain wore these lanes into the soft tuff. The avenue of lime trees beside them was planted between 1872 and 1878.",
+"look": "Several deep grooves next to each other.",
+"a": "A public path runs through.",
+"u": [
+"https://www.kuladig.de/Objektansicht/KLD-356216",
+"https://www.kuladig.de/Objektansicht/KLD-356176"
+]
+},
+{
+"id": "t-hoelle",
+"k": "way",
+"name": "Hölle",
+"when": "Medieval road, given up in 1856",
+"p": [
+7.2004,
+50.67764
+],
+"r": 120,
+"s": "spot",
+"t": "The medieval road from Königswinter up into the hills. It was abandoned when the new road opened in 1856.",
+"look": "A ravine that traffic and water have worn up to 20 m deep into the tuff.",
+"a": "A public footpath runs through it.",
+"u": [
+"https://www.kuladig.de/Objektansicht/KLD-356167"
+]
+},
+{
+"id": "t-trenkeberg",
+"k": "way",
+"name": "Trenkeberg sunken lanes",
+"when": "From the 13th century, probably to the 16th",
+"p": [
+7.25649,
+50.67024
+],
+"r": 120,
+"s": "spot",
+"t": "A bundle of old road tracks that has probably been out of use since the 16th century.",
+"look": "Parallel grooves, some more than 1 m deep.",
+"a": "This is a protected monument. Do not dig or take anything.",
+"u": [
+"https://www.kuladig.de/Objektansicht/O-79220-20131111-4"
+]
+},
+{
+"id": "t-wolkenburg-road",
+"k": "way",
+"name": "Wolkenburg haul road",
+"when": "From 1715 to 1910",
+"p": [
+7.21863,
+50.66443
+],
+"r": 120,
+"s": "match",
+"t": "Stone from the Wolkenburg went down to Rhöndorf on this road. In 1930, after the quarry had closed, one of its heaps slid down the slope.",
+"look": "Two sunken lanes several meters deep near the Waldfriedhof.",
+"a": "A permitted path crosses them.",
+"u": [
+"https://www.kuladig.de/Objektansicht/KLD-356792"
+]
+},
+{
+"id": "t-weilberg-road",
+"k": "way",
+"name": "Sunken lanes below the Weilberg",
+"when": "Probably medieval",
+"p": [
+7.21685,
+50.6963
+],
+"r": 160,
+"s": "match",
+"t": "Part of the old road from Heisterbacherrott past the abbey of Heisterbach to Oberdollendorf.",
+"look": "A fan of grooves west of the Weilberg car park.",
+"a": "Stay on the marked paths.",
+"u": [
+"https://bodendenkmalpflege.lvr.de/media/bodendenkmalpflege/projekte/pdf_2/heisterbach_1/Heisterbachbericht2002.pdf"
+]
+},
+{
+"id": "t-bremsbahn",
+"k": "way",
+"name": "Petersberg brake railway",
+"when": "1881 to 1889",
+"p": [
+7.20234,
+50.6857
+],
+"r": 70,
+"s": "spot",
+"t": "Loaded wagons rolled about 1 km straight down to the valley and pulled the empty ones up. It ran for only eight years.",
+"look": "A straight ditch down the slope. Only the upper part is left.",
+"a": "There is no permitted path here.",
+"u": [
+"https://www.kuladig.de/Objektansicht/KLD-356170"
+],
+"x": 1
+},
+{
+"id": "t-talbahn",
+"k": "way",
+"name": "Weilberg loading ramp",
+"when": "1891 to 1950",
+"p": [
+7.21945,
+50.69655
+],
+"r": 40,
+"s": "spot",
+"t": "Stone from the Weilberg was crushed here and loaded onto the Heisterbacher Talbahn, a narrow-gauge railway 7.2 km long.",
+"look": "A level terrace with a straight edge.",
+"a": "A path passes the overgrown ramp.",
+"u": [
+"https://www.kuladig.de/Objektansicht/O-13606-20110719-5"
+]
+},
+{
+"id": "t-ringwall",
+"k": "castle",
+"name": "Petersberg ring wall",
+"when": "Iron Age, about 100 BC",
+"p": [
+7.20709,
+50.68765
+],
+"r": 80,
+"s": "match",
+"t": "A wall about 1 km long once enclosed the whole summit. About 150 m of it are left in the northwest and 300 m in the east.",
+"look": "Two low steps in the slope, one about 20 m behind the other. The upper one is up to 1.5 m high.",
+"a": "This is a protected monument. Do not dig or take anything.",
+"u": [
+"https://www.kuladig.de/Objektansicht/O-80866-20131204-2"
+]
+},
+{
+"id": "t-kitzenhardt",
+"k": "castle",
+"name": "Kitzenhardt rampart",
+"when": "Iron Age, from about 700 BC",
+"p": [
+7.2496,
+50.6481
+],
+"r": 40,
+"s": "spot",
+"t": "A fort on a ridge, built in the Iron Age and used again in the Middle Ages.",
+"look": "A curved rampart 45 m long with a ditch up to 2.2 m deep. A second rampart, 160 m long, lies about 250 m further east.",
+"a": "Illegal digging has already damaged this place. This is a protected monument. Do not dig or take anything.",
+"u": [
+"https://www.kuladig.de/Objektansicht/O-77634-20131021-4"
+]
+},
+{
+"id": "t-ittenbach",
+"k": "castle",
+"name": "Ittenbach castle",
+"when": "About 1050 to 1250",
+"p": [
+7.25273,
+50.66776
+],
+"r": 35,
+"s": "spot",
+"t": "A small castle, given up around 1250. The earthworks and a piece of wall 15 m long are left.",
+"look": "Two knolls with a terrace between them.",
+"a": "Look at it from the marked path. This is a protected monument. Do not dig or take anything.",
+"u": [
+"https://www.kuladig.de/Objektansicht/O-73701-20130911-4"
+]
+},
+{
+"id": "t-loewenburg",
+"k": "castle",
+"name": "Löwenburg",
+"when": "Early 13th century, first named in 1247",
+"p": [
+7.25042,
+50.66405
+],
+"r": 60,
+"s": "spot",
+"t": "A castle of the counts of Sayn. The ruin was excavated between 1979 and 1982.",
+"look": "The square of the keep, the outer ward, and a ditch on the west side.",
+"a": "The ruin is open to visitors.",
+"u": [
+"https://www.kuladig.de/Objektansicht/O-78586-20131104-2"
+]
+},
+{
+"id": "t-rosenau",
+"k": "castle",
+"name": "Rosenau castle",
+"when": "Before 1200 to about 1250",
+"p": [
+7.23073,
+50.68378
+],
+"r": 40,
+"s": "spot",
+"t": "The abbey of Heisterbach bought this castle in 1243 and had it pulled down a few years later.",
+"look": "A small leveled summit with a remaining wall up to 6 m high.",
+"a": "Freely accessible.",
+"u": [
+"https://www.kuladig.de/Objektansicht/O-FJK-20100630-0041"
+]
+},
+{
+"id": "t-camp",
+"k": "lost",
+"name": "Ofenkaul forced labor camp",
+"when": "Autumn 1944 to March 1945",
+"p": [
+7.22124,
+50.67759
+],
+"r": 100,
+"s": "spot",
+"t": "An estimated 400 prisoners were held here and made to build injection pumps for aircraft engines in the tunnels. On 10 March 1945 most of them were taken east.",
+"look": "Leveled terraces for the barracks, in an area of about 190 by 100 m.",
+"a": "A place of remembrance. Stay on the path and leave everything as it is. This is a protected monument. Do not dig or take anything.",
+"u": [
+"https://www.kuladig.de/Objektansicht/O-79218-20131111-2"
+]
+},
+{
+"id": "t-zickelburg",
+"k": "lost",
+"name": "Zickelburg wine farm",
+"when": "From about 1600 to 1840",
+"p": [
+7.24781,
+50.63236
+],
+"r": 40,
+"s": "spot",
+"t": "One of the wine farms of the Jesuits at the Menzenberg. It was pulled down in 1840.",
+"look": "A platform with a stone wall 23 m long and 1.6 m high.",
+"a": "The wall stands beside the path. This is a protected monument. Do not dig or take anything.",
+"u": [
+"https://www.kuladig.de/Objektansicht/O-79250-20131114-2"
+]
+},
+{
+"id": "t-menzenberg",
+"k": "lost",
+"name": "Third Menzenberg farm",
+"when": "1625 to 1884",
+"p": [
+7.25182,
+50.63068
+],
+"r": 50,
+"s": "spot",
+"t": "A farm that stood here for more than 250 years. Heaps of rubble and an old oak mark the place.",
+"look": "A level area of 0.2 hectares with a sunken lane leading up to it.",
+"a": "This is a protected monument. Do not dig or take anything.",
+"u": [
+"https://www.kuladig.de/Objektansicht/O-79221-20131111-5"
+]
+},
+{
+"id": "t-heisterbach",
+"k": "lost",
+"name": "Heisterbach abbey",
+"when": "1189 to 1803",
+"p": [
+7.21333,
+50.69476
+],
+"r": 230,
+"s": "spot",
+"t": "The abbey church was consecrated in 1237. After the abbey was closed in 1803 it was sold for its stone, and only the choir still stands.",
+"look": "The outline of the grounds with their long wall, and the hollows of the ponds.",
+"a": "This is a protected monument. Do not dig or take anything.",
+"u": [
+"https://www.kuladig.de/Objektansicht/O-81186-20131204-3"
+]
+},
+{
+"id": "t-rabenlay",
+"k": "quarry",
+"name": "Rabenlay quarries",
+"when": "Find of 1914",
+"p": [
+7.17335,
+50.7183
+],
+"r": 350,
+"s": "spot",
+"t": "Basalt was quarried along this ridge above the Rhine. In 1914 workers came upon a double burial that is between 12,000 and 14,000 years old.",
+"look": "One quarry front after the other along the edge of the ridge.",
+"a": "Paths lead along the top to the Skywalk platform. Keep back from the edges.",
+"u": [
+"https://www.kuladig.de/Objektansicht/O-83493-20140113-4"
+]
+}
+]

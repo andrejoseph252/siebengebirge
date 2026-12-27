@@ -1,6 +1,6 @@
 import { ROCK_COLOR } from './colors.js';
-// The three ways to color the map: what each color means, where it comes from and how far to trust it.
-// The classes are [color, name, text]. tools/build_ground.py makes the data.
+// The ways to color the map: what each color means, where it comes from and how far to trust it.
+// The classes are [color, name, text]. tools/build_ground.py makes the data, and tools/build_bare.py the bare ground.
 export const LIMITS = [10, 15, 25]; // percent, the lower ends of the steepness classes
 const link = (url, t) => `<a href="${url}" target="_blank" rel="noopener">${t}</a>`;
 export const GROUND = {
@@ -48,5 +48,22 @@ export const GROUND = {
       ['What it leaves out', 'Steepness is measured over 40 m of path, so a short flight of steps can be missed. Where the path on the map runs a few meters beside the real one, a stretch can land one color too high or too low. That is about one stretch in eight.'],
     ],
     source: `Source: 1 m terrain models of ${link('https://www.opengeodata.nrw.de/produkte/geobasis/hm/dgm1_tiff/dgm1_tiff/', 'Geobasis NRW')} (Datenlizenz Deutschland Zero 2.0) and © GeoBasis-DE / LVermGeoRP 2025 (dl-de/by-2-0), by way of ${link('https://mapterhorn.com/attribution', 'Mapterhorn')}.`,
+  },
+  bare: {
+    name: 'Bare ground', icon: 'traces', sub: 'The land without its trees, measured by laser',
+    classes: {
+      quarry: ['#8A5A2B', 'Quarry, mine', 'Pits with steep walls, and heaps of waste rock beside them.'],
+      way: ['#1F6F8B', 'Old road, railway', 'Sunken lanes worn down by carts, and the straight lines of old quarry railways.'],
+      castle: ['#7A4B9E', 'Castle, rampart', 'Walls, ditches and leveled summits.'],
+      lost: ['#4A5568', 'Lost building', 'Terraces and rubble where people once lived or worked.'],
+    },
+    trust: [
+      ['What you are looking at', 'A plane measured the land with a laser. Some of the light slips between the leaves and reaches the ground, so trees and buildings can be taken away. The land is then lit from the northwest. Hollows are drawn a little darker and ridges lighter.'],
+      ['Where the places come from', 'Every marked place has an entry in KuLaDig, the heritage database of the Rhineland, or in a report of its archaeologists. Each page links to its entry. The app only explains places that have one. Other lines on the ground can be forest roads, streams, ditches or field edges.'],
+      ['Filled and dashed markers', 'A filled marker sits where the record puts the place. A dashed one was matched for this app: the record describes the place in words, and the ground there fits. That is likely, not proven.'],
+      ['How exact is it?', 'The laser has a point every meter, so low walls and shallow lanes show, but single stones do not. The circle around a place is a rough size, not a border.'],
+      ['Please', 'Stay on the marked paths, stay out of tunnels and quarries, and leave everything where it is. Many of these places are protected monuments.'],
+    ],
+    source: `Places: ${link('https://www.kuladig.de', 'KuLaDig')}, Landschaftsverband Rheinland, retold in our own words. Heights: 1 m terrain models of ${link('https://www.opengeodata.nrw.de/produkte/geobasis/hm/dgm1_tiff/dgm1_tiff/', 'Geobasis NRW')} (Datenlizenz Deutschland Zero 2.0) and © GeoBasis-DE / LVermGeoRP 2025 (dl-de/by-2-0), by way of ${link('https://mapterhorn.com/attribution', 'Mapterhorn')}.`,
   },
 };
