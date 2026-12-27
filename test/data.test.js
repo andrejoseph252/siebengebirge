@@ -19,7 +19,7 @@ test('the permitted path network is one connected whole', () => {
 test('sunset on 26 December is about 16:30 in Bonn', () => assert.ok(Math.abs(sunset('2026-12-26') - Date.UTC(2026, 11, 26, 15, 30)) < 4 * 6e4));
 test('no GPX or personal data is tracked in the repository', () => {
   const files = execSync('git ls-files', { cwd: new URL('..', import.meta.url), encoding: 'utf8' }).split('\n');
-  assert.deepEqual(files.filter(f => /\.gpx$|backup.*\.json$/i.test(f)), []);
+  assert.deepEqual(files.filter(f => /\.gpx$|backup.*\.(json|zip)$|\.(jpe?g|heic)$/i.test(f)), []);
 });
 test('sharpened paths keep the names that saved marks use', () => {
   const now = JSON.parse(read('paths.json')), old = buildNetwork(JSON.parse(readFileSync(new URL('../tools/traced_paths.json', import.meta.url))).lines);

@@ -1,6 +1,7 @@
 node_modules/
 *.gpx
 *backup*.json
+*backup*.zip
 *.hgt
 *.parquet
 __pycache__/

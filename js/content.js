@@ -1,17 +1,18 @@
 // Places and notes. Facts come from the Siebengebirge trail reference and app plan documents.
+// Rock of the hills: excursion guide of Wald und Holz NRW and the Geological Survey of NRW (geotope GK-5209-005).
 // Summit positions: OpenStreetMap. Heights: list of hills in the nature park (Wikipedia).
 export const ROCKS = {
-  trachyte: { name: 'Trachyte', text: 'Thick, sticky magma that pushed up into the ash and set. Pale and coarse. It makes thin, acidic soil.', forest: 'Hainsimsen-Buchenwald', forestText: 'Acidic beech forest, open underneath.', look: 'White wood-rush, pill sedge', at: 'Drachenfels' },
-  latite: { name: 'Latite', text: 'A close cousin of trachyte that carries a richer forest.', forest: 'Waldmeister-Buchenwald', forestText: 'Richer beech forest with a spring carpet.', look: 'Woodruff, wood anemone, coralroot', at: 'Stenzelberg, Wolkenburg' },
-  basalt: { name: 'Basalt', text: 'Dark, runnier magma, mostly 25 to 23 million years old. Often set in columns.', forest: 'Richer beech forest', forestText: 'With small patches of wood-barley beech forest.', look: 'Wood barley, lords-and-ladies, dog’s mercury', at: 'Petersberg, Nonnenstromberg, Weilberg' },
+  trachyte: { name: 'Trachyte', text: 'Thick, sticky magma that pushed up into the ash and set. Pale and coarse. It makes thin, acidic soil.', forest: 'Hainsimsen-Buchenwald', forestText: 'Acidic beech forest, open underneath.', look: 'White wood-rush, pill sedge', at: 'Drachenfels, Lohrberg' },
+  latite: { name: 'Latite', text: 'A close cousin of trachyte that carries a richer forest.', forest: 'Waldmeister-Buchenwald', forestText: 'Richer beech forest with a spring carpet.', look: 'Woodruff, wood anemone, coralroot', at: 'Stenzelberg, Wolkenburg, Rosenau, Hirschberg' },
+  basalt: { name: 'Basalt', text: 'Dark, runnier magma, mostly 25 to 23 million years old. Often set in columns.', forest: 'Richer beech forest', forestText: 'With small patches of wood-barley beech forest.', look: 'Wood barley, lords-and-ladies, dog’s mercury', at: 'Petersberg, Nonnenstromberg, Weilberg, Dollendorfer Hardt' },
   tuff: { name: 'Tuff', text: 'Soft rock made of volcanic ash. It once buried the whole area, and has mostly washed away around the harder hills.', at: 'Hölle, Nachtigallental' },
   devonian: { name: 'Devonian sediments', text: 'Old seabed rock, far older than the volcanoes.', forest: 'Hainsimsen-Buchenwald', forestText: 'Acidic beech forest.', look: 'White wood-rush, pill sedge', at: 'The south of the area' },
 };
 const H = (id, name, h, lat, lon, text, x = {}) => ({ id, name, h, p: [lon, lat], text, ...x });
 export const HILLS = [
-  H('oelberg', 'Großer Ölberg', 461, 50.68207, 7.24817, 'The highest point of the range, with an inn on the summit.', { seven: 1, extra: ['Open question', 'Sources disagree about the rock here: one lists it under trachyte, another describes basalt quarries. A good thing to check on the ground.'] }),
+  H('oelberg', 'Großer Ölberg', 461, 50.68207, 7.24817, 'The highest point of the range, with an inn on the summit.', { seven: 1, extra: ['Open question', 'Official sources disagree about the rock here: one names trachyte, the other basalt columns. Weigh it in your notebook.'] }),
   H('loewenburg', 'Löwenburg', 455, 50.66406, 7.25028, 'A castle ruin with an all-round view. The highest point of the Rheinsteig.', { seven: 1 }),
-  H('lohrberg', 'Lohrberg', 433, 50.67195, 7.24869, 'Wooded, with a ring path around it.', { seven: 1 }),
+  H('lohrberg', 'Lohrberg', 433, 50.67195, 7.24869, 'Wooded, with a ring path around it.', { seven: 1, rock: 'trachyte' }),
   H('petersberg', 'Petersberg', 336, 50.68606, 7.20794, 'A grand hotel, a chapel and a Celtic ring wall. Cistercian monks settled here in 1189 before moving down to Heisterbach.', { seven: 1, rock: 'basalt' }),
   H('nonnenstromberg', 'Nonnenstromberg', 336, 50.68545, 7.22029, 'Old woodland left to itself. Wilderness route N crosses it.', { seven: 1, rock: 'basalt' }),
   H('wolkenburg', 'Wolkenburg', 324, 50.66858, 7.21392, 'A former castle site and quarry. The magma broke the surface here. The paths pass below the top, so passing by counts.', { seven: 1, rock: 'latite', reach: 260 }),
@@ -20,12 +21,12 @@ export const HILLS = [
   H('himmerich', 'Himmerich', 367, 50.64334, 7.27322, 'A viewpoint with benches above Bad Honnef.'),
   H('leyberg', 'Leyberg', 359, 50.63292, 7.26629, 'A rocky top with one of the best views in the range.', { rock: 'basalt' }),
   H('mittelberg', 'Mittelberg', 352, 50.64083, 7.2772, 'The middle top of the Himmerich ridge.'),
-  H('kloelberg', 'Kleiner Ölberg', 332, 50.68798, 7.25008, 'The northern side top of the Großer Ölberg.'),
-  H('rosenau', 'Rosenau', 322, 50.68364, 7.2307, 'A small castle ruin at the end of a short, steep climb.'),
+  H('kloelberg', 'Kleiner Ölberg', 332, 50.68798, 7.25008, 'The northern side top of the Großer Ölberg.', { extra: ['Rock', 'Nepheline basanite, a dark rock closely related to basalt.'] }),
+  H('rosenau', 'Rosenau', 322, 50.68364, 7.2307, 'A small castle ruin at the end of a short, steep climb.', { rock: 'latite' }),
   H('breiberg', 'Großer Breiberg', 313, 50.66341, 7.22986, 'A shelter on the Rheinsteig and a short climb to a viewpoint.'),
   H('stenzelberg', 'Stenzelberg', 287, 50.69115, 7.22687, 'A former quarry with free-standing rock towers. Climbing them is not allowed.', { rock: 'latite' }),
-  H('hirschberg', 'Hirschberg', 257, 50.67321, 7.20889, 'Wooded, above the Nachtigallental.'),
-  H('hardt', 'Dollendorfer Hardt', 247, 50.70353, 7.19895, 'The northernmost main hill, with vineyards on its slope.'),
+  H('hirschberg', 'Hirschberg', 257, 50.67321, 7.20889, 'Wooded, above the Nachtigallental.', { rock: 'latite' }),
+  H('hardt', 'Dollendorfer Hardt', 247, 50.70353, 7.19895, 'The northernmost main hill, with vineyards on its slope.', { rock: 'basalt' }),
   H('weilberg', 'Weilberg', 242, 50.69866, 7.22048, 'A famous quarry face that shows basalt pushed into tuff.', { rock: 'basalt' }),
   H('paffelsberg', 'Paffelsberg', 195, 50.71495, 7.19141, 'In the Ennert woods.'),
   H('kuckstein', 'Kuckstein', 190, 50.71586, 7.17744, 'In the Ennert woods, above the Rabenlay cliff.'),

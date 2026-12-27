@@ -56,7 +56,7 @@ const style = {
   sources: {
     'relief-wide': image('relief-wide', WIDE), relief: image('relief', AREA),
     ...Object.fromEntries(['around', 'contours', 'water', 'roads', 'tracks', 'reserve', 'towns'].map(k => [k, { type: 'geojson', data: `${D}${k}.geojson` }])),
-    ...Object.fromEntries(['net', 'all', 'badges', 'route', 'pick', 'detail', 'places', 'hills', 'spots', 'me', 'notes', 'stops', 'halts', 'access', 'from', 'cursor'].map(k => [k, { type: 'geojson', data: EMPTY, ...(k === 'detail' && { tolerance: .2 }) }])),
+    ...Object.fromEntries(['net', 'all', 'badges', 'route', 'pick', 'detail', 'places', 'hills', 'spots', 'me', 'stops', 'halts', 'access', 'from', 'cursor'].map(k => [k, { type: 'geojson', data: EMPTY, ...(k === 'detail' && { tolerance: .2 }) }])),
   },
   layers: [
     { id: 'bg', type: 'background', paint: { 'background-color': '#F4F7E8' } },
@@ -98,7 +98,6 @@ const style = {
     label('town-around', 'around', ['get', 'n'], 12, '#7A857D', { filter: ['has', 'n'], layout: { 'symbol-sort-key': 60 } }),
     label('town', 'towns', ['step', ['zoom'], ['get', 'n'], 14.2, ['case', ['==', ['get', 'n'], 'Margarethenhöhe'], '', ['get', 'n']]], ['match', ['get', 'k'], 1, 13, 12], '#5A675F', { filter: ['step', ['zoom'], ['==', ['get', 'k'], 1], 12, ['<', ['get', 'k'], 3], 13.2, true], layout: { 'symbol-sort-key': ['+', 50, ['get', 'k']] } }),
     { id: 'stops', type: 'circle', source: 'stops', paint: { 'circle-radius': 6, 'circle-color': C.ink, 'circle-stroke-color': '#fff', 'circle-stroke-width': 3 } },
-    { id: 'notes', type: 'circle', source: 'notes', minzoom: 12.5, paint: { 'circle-radius': 5, 'circle-color': '#8A6BD1', 'circle-stroke-color': '#fff', 'circle-stroke-width': 2 } },
     { id: 'bench', type: 'circle', source: 'places', filter: ['==', ['get', 'k'], 'bench'], minzoom: 15.2, paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 15.2, 1.8, 17, 3.6], 'circle-color': '#8A5A2B', 'circle-stroke-color': '#fff', 'circle-stroke-width': 1.2 } },
     label('places', 'places', ['step', ['zoom'], '', 14.6, ['get', 'n']], 11.5, '#3F5146', { filter: ['!=', ['get', 'k'], 'bench'], minzoom: 13.8, layout: { 'text-offset': [0, .95], 'text-anchor': 'top', 'icon-image': ['concat', 'p-', ['get', 'k']], 'icon-size': ['interpolate', ['linear'], ['zoom'], 13.8, .75, 15.5, 1], 'icon-padding': 0, 'text-optional': true, 'symbol-sort-key': ['+', 41, ['case', ['==', ['get', 'n'], ''], 1, 0]] } }),
     { ...label('spots', 'spots', ['get', 'name'], 11.5, '#3F5146', { minzoom: 12.9, layout: { 'text-field': ['step', ['zoom'], '', 13.5, ['get', 'name']], 'text-offset': [0, .95], 'text-anchor': 'top', 'icon-image': ['concat', 'p-', ['get', 'k']], 'icon-size': ['interpolate', ['linear'], ['zoom'], 12.9, .75, 15.5, 1], 'icon-padding': 0, 'text-optional': true, 'symbol-sort-key': 40 } }) },
@@ -133,7 +132,7 @@ export async function createMap(el) {
   return {
     map, set,
     fit(b, pad, opt = {}) { map.fitBounds(b, { padding: pad, maxZoom: 15, duration: 700, ...opt }); },
-    hills(done, sel, rocks) { set('hills', HILLS.map((h, i) => point(h.p, { id: h.id, name: h.name, h: String(h.h), minor: !h.seven, icon: rocks ? (h.rock ? 'hill-' + h.rock : 'hill') : done.has(h.id) ? 'hill-done' : 'hill', sel: h.id === sel, rank: i }))); },
+    hills(done, sel, rocks) { set('hills', HILLS.map((h, i) => point(h.p, { id: h.id, name: h.name, h: String(h.h), minor: !h.seven, icon: rocks ? (h.rock ? 'hill-' + h.rock : 'hill') : done.has(h.id) ? 'hill-done' : 'hill', sel: h.id === sel || !!sel?.includes?.(h.id) && Array.isArray(sel), rank: i }))); },
     spots() { set('spots', SPOTS.map(s => point(s.p, { id: s.id, name: s.name, k: SPOT_SIGN[s.kind] }))); },
     halts(all, sel) { set('halts', all.map(s => point(s.p, { id: s.id, n: s.n, icon: (s.m === 'train' ? 'train' : 'halt') + (s.id === sel ? '-big' : ''), rank: s.id === sel ? -1 : STARTS.includes(s.id) ? 0 : { train: 0, tram: 1, bus: 2 }[s.m] }))); },
     /** Bring out what the open list is about, also from far away. */

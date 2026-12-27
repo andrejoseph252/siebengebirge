@@ -10,6 +10,11 @@ import { BUILT } from './version.js';
 import { createMap, line, point, C } from './map.js';
 import { PALETTE, ROCK_COLOR } from './colors.js';
 import { createSheet, morph } from './sheet.js';
+import { createNotebook } from './notebook.js';
+import { createPins } from './pins.js';
+import { loadSmall, dropPhotos, photoIds, getBoth, putPhoto } from './photos.js';
+import { zip, unzip } from './zip.js';
+import { busy as photoOpen } from './camera.js';
 
 const $ = s => document.querySelector(s), sheet = $('#sheet');
 const esc = s => String(s ?? '').replace(/[<>&"']/g, c => `&#${c.charCodeAt(0)};`);
@@ -41,6 +46,7 @@ const I = {
   undo: '<path d="M9 14 4 9l5-5 M4 9h10a6 6 0 0 1 0 12h-3"/>', trash: '<path d="M4 7h16 M9 7V4h6v3 M6 7l1 13h10l1-13"/>', again: '<path d="M20 11a8 8 0 1 0-2 6 M20 4v7h-7"/>', stop: '<rect x="6.500" y="6.500" width="11" height="11" rx="2"/>',
   rock: '<path d="M3.500 18.500 7 9.500l5-4 5.500 3 3 6.500-2 3.500z M7 9.500l4.500 3.500 6-4.500 M11.500 13l-1 5.500"/>',
   tree: '<path d="M12 21v-9 M12 16l3.200-2.800 M12 14l-2.600-2.200 M12 3a5 5 0 0 1 4.700 3.400A4.700 4.700 0 0 1 16 15.500H8a4.700 4.700 0 0 1-.7-9.100A5 5 0 0 1 12 3z"/>',
+  book: '<path d="M6.5 3.800h10a1.700 1.700 0 0 1 1.700 1.700v13a1.700 1.700 0 0 1-1.700 1.700h-10a1.700 1.700 0 0 1-1.700-1.700v-13a1.700 1.700 0 0 1 1.700-1.700z M8.800 3.800v16.400 M12 8.200h3.200"/>', cam: '<path d="M4 8.500a1.800 1.800 0 0 1 1.800-1.800h2.100l1.400-2.200h5.400l1.400 2.200h2.100A1.800 1.800 0 0 1 20 8.500v9a1.800 1.800 0 0 1-1.800 1.800H5.800A1.800 1.800 0 0 1 4 17.500z"/><circle cx="12" cy="12.800" r="3.400"/>', pen: '<path d="M4 20l1-4.500L16.500 4a2 2 0 0 1 2.900 0l.6.600a2 2 0 0 1 0 2.900L8.500 19z"/>', ask: '<path d="M8.600 9a3.400 3.400 0 1 1 5 3c-1.100.600-1.600 1.300-1.600 2.500 M12 18.200v.010"/>', link: '<path d="M10 14a4 4 0 0 0 5.700 0l3-3A4 4 0 0 0 13 5.300l-1 1 M14 10a4 4 0 0 0-5.700 0l-3 3A4 4 0 0 0 11 18.700l1-1"/>', doc: '<path d="M7 3.800h6.500L18 8.300v10.200a1.700 1.700 0 0 1-1.700 1.700H7a1.700 1.700 0 0 1-1.700-1.700v-13A1.700 1.700 0 0 1 7 3.800z M13.200 3.800v4.800H18 M8.700 12.800h6 M8.700 16h4"/>', search: '<circle cx="10.800" cy="10.800" r="6.300"/><path d="M15.500 15.500 20.500 20.500"/>', pinned: '<path d="M12 21c4.500-4.800 6.800-8.300 6.800-11.200a6.800 6.800 0 0 0-13.600 0C5.200 12.700 7.500 16.200 12 21z"/><circle cx="12" cy="9.800" r="2.400"/>', nopin: '<path d="M12 21c4.500-4.800 6.800-8.300 6.800-11.200a6.800 6.800 0 0 0-10.800-5.500 M5.500 8.200C4.600 12 7.200 15.900 12 21 M4 4l16 16"/>',
   grass: '<path d="M12 21C12 14 12.500 9 15 4 M12 21c-.5-5-2-9-5.500-12 M12 21c.8-4 3-7 7.500-8.500 M12 21c-1.500-3-4-4.500-7.500-5"/>', info: '<circle cx="12" cy="12" r="8.500"/><path d="M12 11v5 M12 8v.01"/>',
 };
 const chev = `<span class="chev">${ico('chev', 18, 2.4)}</span>`;
@@ -69,7 +75,7 @@ function recompute() {
   if (M) { drawNet(); drawHills(); }
 }
 const drawNet = () => M.set('net', net ? net.edges.map(e => line(e.pts, { i: e.i, w: walked.has(e.id), c: blocked.has(e.id) })) : []);
-const drawHills = () => M.hills(climbed, ui.view === 'place' ? ui.arg : null, stack[0]?.path === 'explore' && (ui.topic === 'hills' || ui.topic === 'rock')); // Explore colors hills by their rock
+const drawHills = () => M.hills(climbed, ui.view === 'place' ? ui.arg : nb.lit(), stack[0]?.path === 'explore' && (ui.topic === 'hills' || ui.topic === 'rock') || stack[0]?.path === 'notebook'); // Explore colors hills by their rock
 const stats = () => { const d = net ? net.edges.reduce((s, e) => s + (walked.has(e.id) ? e.len : 0), 0) : 0, all = HILLS.filter(h => h.seven); return { done: d, total: net?.total || 0, pc: net ? d / net.total * 100 : 0, hills: all.filter(h => climbed.has(h.id)).length, of: all.length }; };
 const pct = p => p > 0 && p < 1 ? '<1%' : p < 100 && p > 99 ? '99%' : Math.round(p) + '%';
 
@@ -289,14 +295,14 @@ function onArrival(r) {
 const plans = () => data.plans.filter(p => p.date >= germanDay() && findRoute(p.route)).sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
 const views = {
   map() {
-    const s = stats(), left = net ? Math.ceil((s.total - s.done) / 10000) : 0, walks = [...data.tracks].sort((a, b) => b.date < a.date ? -1 : 1), due = data.tracks.length && Date.now() - new Date(data.settings.saved || 0) > 30 * 864e5;
+    const s = stats(), left = net ? Math.ceil((s.total - s.done) / 10000) : 0, walks = [...data.tracks].sort((a, b) => b.date < a.date ? -1 : 1), since = new Date(data.settings.saved || 0), due = (data.tracks.length && Date.now() - since > 30 * 864e5) || data.notes.filter(n => new Date(n.date) > since).length >= 15;
     ui.home ||= makeLoop(data.settings.start, data.settings.km, 1 + plans().length); const h = ui.home, f = h && facts(h);
     return { bar: 'tabs', head: `<div class="homehead"><button class="row home" data-act="raise" aria-label="Your progress">${ring(s.pc, 56)}<span class="grow"><strong>Siebengebirge</strong><span class="s">${s.done ? (s.done / 1000).toFixed(s.done < 1e4 ? 1 : 0) : 0} of ${Math.round(s.total / 1000)} km, ${s.hills} of ${s.of} hills</span></span></button><button class="shut" data-act="go" data-arg="settings" aria-label="Settings"><i>${ico('gear', 20, 2.1)}</i></button></div>`,
       body: `${plans().length ? `<h2>Planned</h2><div class="group">${plans().map(p => { const r = findRoute(p.route), { a } = picked(r), go1 = a && T?.ride(data.settings.home, a.s, p.date, { by: toMin(p.time) }); return row('go', 'plan/' + r.id, shape(r, r.info?.no), r.name, `${dayName(p.date)}, ${go1 ? `leave ${stopName(data.settings.home)} at ${toTime(go1.at)}` : p.time}`, chev, stopLine(r)); }).join('')}</div>` : ''}${h ? `<h2>${plans().length ? 'Another idea' : 'Next walk'}</h2><div class="group">${row('go', 'route/' + h.id, thumb(h), h.name, `${km(f.len)} loop, ${km(f.fresh)} new`, chev, stopLine(h))}</div>` : ''}
     <h2>Walked so far</h2>${walks.length ? `<div class="group">${walks.slice(0, 3).map(t => row('go', 'track/' + t.id, shape(walkLine(t.id)), t.name, `${day(t.date)}, ${km(t.segs.reduce((n, q) => n + cumulative(q).at(-1), 0))}`)).join('')}${walks.length > 3 ? row('go', 'walks', '', `All ${walks.length} walks`, '') : ''}</div>${net && s.pc < 100 ? `<p class="note">${km(s.total - s.done)} to go. At 10 km of new path per walk, that is about ${left} more walk${left === 1 ? '' : 's'}.</p>` : ''}` : `<p class="sub">Nothing yet. Add a hike as a GPX file from your watch or hiking app, or tap a path on the map to mark it.</p>`}
     <div class="btns"><button class="btn" data-act="import">${ico('plus', 20, 2.4)}Add a walk (GPX)</button></div>
-    ${due ? `<div class="group" style="margin-top:18px">${row('go', 'settings', dot('down'), 'Save a backup', 'Your walks exist only on this device')}</div>` : ''}
-    ${data.notes.length ? `<h2>Notes</h2><div class="group">${[...data.notes].reverse().map(n => row('note', n.id, '', n.text.length > 60 ? n.text.slice(0, 60) + '…' : n.text, day(n.date))).join('')}</div>` : ''}
+    ${due ? `<div class="group" style="margin-top:18px">${row('go', 'settings', dot('down'), 'Save a backup', 'Your walks and finds exist only on this device')}</div>` : ''}
+    ${data.notes.length ? `<h2>Latest finds</h2>${nb.grid(nb.latest())}` : ''}
     ${Object.keys(data.closed).length ? `<h2>Closed paths</h2><p class="sub">${Object.keys(data.closed).length} marked as closed. Suggested loops avoid them. Tap a gray path on the map to open it again.</p>` : ''}` };
   },
   /** Every past walk, by year. */
@@ -306,24 +312,25 @@ const views = {
   },
   /** One past walk. */
   track(id) {
-    const t = data.tracks.find(t => t.id === id), r = t && walkLine(id); if (!r) return views.map(); const f = facts(r), d = t.date.slice(0, 10), notes = data.notes.filter(n => n.date.slice(0, 10) === d), first = net && Math.min(f.len, gained(t));
+    const t = data.tracks.find(t => t.id === id), r = t && walkLine(id); if (!r) return views.map(); const f = facts(r), finds = nb.ofWalk(t).map(e => e.n), first = net && Math.min(f.len, gained(t));
     return { tint: C.walked, head: `${title(esc(t.name), new Date(t.date).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', ...TZ }))}${metrics([[km(f.len), 'Distance'], [`${Math.round(f.up / 10) * 10} m`, 'Climb'], [first ? km(first) : '0 km', 'First time']])}`,
       body: `${chart(r)}
     ${f.hills.length ? `<h2>Hills</h2><div class="group">${f.hills.map(h => row('go', 'place/' + h.id, pinIcon(h.rock), h.name, `${h.h} m`)).join('')}</div>` : ''}
-    ${notes.length ? `<h2>Notes from this day</h2><div class="group">${notes.map(n => row('note', n.id, '', n.text.length > 60 ? n.text.slice(0, 60) + '…' : n.text, clock(new Date(n.date)))).join('')}</div>` : ''}
+    <h2>Finds</h2>${finds.length ? nb.grid(finds) : '<p class="sub">Photos and notes from this day will show here.</p>'}
+    <div class="btns small"><button class="btn" data-act="cutOpen" data-arg="${id}">${ico('hill', 19)}See it cut open</button></div>
     <div class="btns"><button class="btn" data-act="trackGpx" data-arg="${id}">${ico('down', 20)}GPX file</button><button class="btn warn" data-act="delTrack" data-arg="${id}">${ico('trash', 20)}Delete</button></div>`,
       bar: `<button class="btn" data-act="rename" data-arg="${id}">${ico('edit', 19)}Rename</button><button class="btn main" data-act="repeat" data-arg="${id}">Save as a route</button>` };
   },
   settings() {
-    const st = data.settings, items = data.tracks.length + data.routes.length + data.notes.length + data.plans.length;
+    const st = data.settings, items = data.tracks.length + data.routes.length + data.notes.length + data.plans.length, shots = data.notes.filter(n => n.photo).length;
     return { head: title('Settings', ''), body: `<h2 class="first">App version</h2><p class="sub">${ui.newer ? 'A newer version is ready.' : `You have the version of ${new Date(BUILT).toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })}.`}</p>
-    <div class="btns" style="margin-top:12px"><button class="btn main" data-act="update" ${ui.busy ? 'disabled' : ''}>${ico('again', 20, 2.2)}${ui.busy || 'Get the newest version'}</button></div>
+    <div class="btns" style="margin-top:12px"><button class="btn main" data-act="update" ${ui.busy ? 'disabled' : ''}>${ico('again', 20, 2.2)}${ui.busy && ui.busy !== 'Getting ready' ? ui.busy : 'Get the newest version'}</button></div>
     <h2>Getting here</h2><div class="group">${row('go', 'home', sign(spot(st.home) || { m: 'train' }), stopName(st.home) || 'Choose a station', 'Rides start and end here')}</div>
     ${T ? `<p class="note">The timetable is in the app and works without a signal. It covers ${day(T.from)} to ${day(T.to)}. Late changes and delays are only in the live times.</p>` : ''}
-    <h2>Backup</h2><p class="sub">${items ? `Your walks, routes and notes exist only on this device, and the phone can clear them when space runs low. ${st.saved ? `Last saved on ${day(st.saved)}.` : 'You have not saved a backup yet.'}` : 'Your walks, routes and notes will exist only on this device. Once there are some, save a copy now and then.'}</p>
-    <div class="btns"><button class="btn${items ? ' main' : ''}" data-act="backup">Save backup</button><button class="btn" data-act="import">Restore</button></div>
+    <h2>Backup</h2><p class="sub">${items ? `Your walks, routes, notes${shots ? ` and ${shots} photo${shots > 1 ? 's' : ''}` : ''} exist only on this device, and the phone can clear them when space runs low. ${st.saved ? `Last saved on ${day(st.saved)}.` : 'You have not saved a backup yet.'}` : 'Your walks, routes, notes and photos will exist only on this device. Once there are some, save a copy now and then.'}</p>
+    <div class="btns"><button class="btn${items ? ' main' : ''}" data-act="backup" ${ui.busy ? 'disabled' : ''}>${ui.busy === 'Getting ready' ? ui.busy : 'Save backup'}</button><button class="btn" data-act="import">Restore</button></div>
     <h2>On the map</h2><div class="group checks">${layerRows()}</div><p class="note">Other tracks may not be permitted. Only walk where you see a red triangle.</p>
-    <h2>Sources</h2><p class="fine first">Permitted paths: ${link('https://naturpark-rheinland.de/wp-content/uploads/Faltblatt_Wanderwege.pdf', 'official reserve trail map')}, © mr-kartographie, drawn along the same paths in OpenStreetMap. Where OpenStreetMap has none, lines can be 20 m off. The signs on the ground always win.<br><br>Base map and places © ${link('https://www.openstreetmap.org/copyright', 'OpenStreetMap contributors')} and ${link('https://docs.overturemaps.org/attribution/', 'Overture Maps')}.<br><br>Terrain: ${link('https://github.com/tilezen/joerd/blob/master/docs/attribution.md', 'Mapzen terrain tiles')}, heights within about 20 m.<br><br>Timetable: ${link('https://www.vrs.de/fahren/fahrplanauskunft/opendata-/-openservice', 'Verkehrsverbund Rhein-Sieg')}${T ? `, as of ${day(T.made)}` : ''}.</p>` };
+    <h2>Sources</h2><p class="fine first">Permitted paths: ${link('https://naturpark-rheinland.de/wp-content/uploads/Faltblatt_Wanderwege.pdf', 'official reserve trail map')}, © mr-kartographie, drawn along the same paths in OpenStreetMap. Where OpenStreetMap has none, lines can be 20 m off. The signs on the ground always win.<br><br>Base map and places © ${link('https://www.openstreetmap.org/copyright', 'OpenStreetMap contributors')} and ${link('https://docs.overturemaps.org/attribution/', 'Overture Maps')}.<br><br>Terrain: ${link('https://github.com/tilezen/joerd/blob/master/docs/attribution.md', 'Mapzen terrain tiles')}, heights within about 20 m.<br><br>Rock of the hills: ${link('https://www.wald-und-holz.nrw.de/fileadmin/Naturschutz/Dokumente/Naturwaldzellen/Exkursionsfuehrer_Siebengebirge_50_Jahre_NWZ_in_NRW_red.pdf', 'Wald und Holz NRW')} and the ${link('https://www.gd.nrw.de/wms_html/geotope/GK-5209-005.pdf', 'Geological Survey of NRW')}.<br><br>Timetable: ${link('https://www.vrs.de/fahren/fahrplanauskunft/opendata-/-openservice', 'Verkehrsverbund Rhein-Sieg')}${T ? `, as of ${day(T.made)}` : ''}.</p>` };
   },
   /** Where rides begin and end. */
   home() {
@@ -430,7 +437,8 @@ const views = {
     return { head: title(esc(p.name), h ? `${h.h} m${on ? `, <span style="color:${C.green};font-weight:600">climbed</span>` : ''}` : `${s.kind}, about ${Math.round(dem(s.p) / 10) * 10} m up`),
       body: `<p style="margin-bottom:16px;font-size:17px">${esc(p.text)}</p>
     ${r || h?.extra ? `<div class="group">${r ? nat('Rock', r.name, r.text, ['rock', ROCK_COLOR[h.rock]]) + (r.forest ? nat('Forest', r.forest, r.forestText + (h.forestNote ? ' ' + h.forestNote : '')) + nat('Look for', r.look.split(',')[0], r.look.includes(',') ? 'Also ' + r.look.split(', ').slice(1).join(' and ') + '.' : '') : '') : ''}${h?.extra ? nat('Note', ...h.extra) : ''}</div>` : ''}
-    ${h && !r ? '<p class="note">No rock or forest notes for this hill yet.</p>' : ''}
+    ${h?.mine ? '<p class="note">The rock is what you settled on in your notebook.</p>' : ''}${h && !r && !h.extra ? '<p class="note">No rock or forest notes for this hill yet.</p>' : ''}
+    ${(l => l.length ? `<h2>Your finds here</h2>${nb.grid(l)}` : '')(nb.near(p.p, h?.reach || 300))}
     ${near ? `<h2>Closest stop</h2><div class="group">${row('go', 'stop/' + near.t.id, sign(near.t), near.t.n, `${serves(near.t)}, ${km(near.d)} in a straight line`)}</div>` : ''}
     ${by.length ? `<h2>Routes that pass here</h2><div class="group">${by.map(o => row('go', 'route/' + o.id, shape(findRoute(o.id), o.no), o.name, officialLine(o), chev, stopLine(findRoute(o.id)))).join('')}</div>` : ''}`,
       bar: `${near && net ? `<button class="btn${h && !on ? '' : ' main'}" data-act="walkTo" data-arg="${id}">${ico('shoe', 19)}Walk here</button>` : ''}` + (h ? `<button class="btn ${on ? '' : 'main'}" data-act="climbed" data-arg="${id}" aria-pressed="${on}">${on ? 'Not climbed' : ico('check', 20, 2.6) + 'Climbed it'}</button>` : '') };
@@ -439,8 +447,8 @@ const views = {
     const w = ui.walk, r = w?.r; if (!r) return views.map(); const f = facts(r), at = w.at, left = f.len - at, i = f.d.findIndex(d => d >= at), rest = climb(f.z.slice(Math.max(0, i))), min = walkingMinutes(left, rest.up, rest.down);
     const near = ui.me && [...HILLS, ...SPOTS].map(p => ({ p, d: dist(p.p, ui.me) })).filter(x => x.d < 600).sort((a, b) => a.d - b.d)[0];
     return { head: `<div class="title"><div class="togo"><div><b>${km(left)}</b><span>to go</span></div><div><b>${Math.round(rest.up / 10) * 10} m</b><span>climb left</span></div><div><b>${clock(new Date(Date.now() + min * 6e4))}</b><span>at the finish</span></div></div>${close('Look around, the walk goes on', 'fold')}</div>`,
-      body: `${chart(r, at, true)}${rideHome(w, min)}${near ? `<button class="row" data-act="go" data-arg="place/${near.p.id}" style="min-height:52px;gap:12px;margin-top:8px"><span style="color:${C.green}">${ico('compass')}</span><span class="grow"><b style="font-weight:600">Nearby</b> <span class="sub">${esc(near.p.name)}, ${km(near.d)}</span></span>${chev}</button>` : ''}`,
-      bar: `<button class="btn" data-act="endWalk">${ico('stop', 20, 2.4)}Finish</button><button class="btn main" data-act="addNote">${ico('note', 20, 2.2)}Add note</button>` };
+      body: `${chart(r, at, true)}${nb.lookOut(w)}${rideHome(w, min)}${near ? `<button class="row" data-act="go" data-arg="place/${near.p.id}" style="min-height:52px;gap:12px;margin-top:8px"><span style="color:${C.green}">${ico('compass')}</span><span class="grow"><b style="font-weight:600">Nearby</b> <span class="sub">${esc(near.p.name)}, ${km(near.d)}</span></span>${chev}</button>` : ''}`,
+      bar: `<button class="btn" data-act="endWalk">${ico('stop', 20, 2.4)}Finish</button><button class="btn main" data-act="add">${ico('plus', 21, 2.4)}Add a find</button>` };
   },
   path(i) {
     const e = net?.edges[i]; if (!e) return views.map(); const w = walked.has(e.id), c = data.closed[e.id], pr = profile(e.pts, dem);
@@ -448,7 +456,14 @@ const views = {
       bar: `<button class="btn" data-act="close">${c ? 'Open again' : 'Path is closed'}</button><button class="btn ${w ? '' : 'main'}" data-act="mark">${w ? 'Not walked' : 'I walked this'}</button>` };
   },
 };
-const TAB = { map: 'map', routes: 'routes', explore: 'explore' }, TABS = Object.keys(TAB);
+const nb = createNotebook({
+  data, save, ui, esc, ico, row, title, chips, km, day, clock, uid, ask, toast, show, hide, facts, walkLine, pinIcon, go: (...a) => go(...a), back: () => back(), render: f => render(f), climbed: () => climbed, map: () => M.map, setMap: (...a) => M.set(...a), inWalk: () => !!ui.walk && ui.view === 'walk',
+  nextIdea: () => ui.home ||= makeLoop(data.settings.start, data.settings.km, 1 + plans().length), zoomTo: pts => { ui.free = true; M.fit(bounds(pts), room(), { maxZoom: 17 }); wholeBtn(); },
+  changed: () => { nb.answers(); drawPins(); }, top: () => { drawer.body.scrollTop = 0; }, /** Views that belong with the map leave room for it; the others keep their height. */
+  rise: low => { if (!drawer.wide && (low ? drawer.snap !== 'half' : drawer.snap === 'peek')) drawer.set('half'); },
+});
+Object.assign(views, nb.views);
+const TAB = { map: 'map', routes: 'routes', explore: 'explore', notebook: 'notebook' }, TABS = Object.keys(TAB);
 const drawer = createSheet(sheet, $('#bar'), {
   canGoBack: () => stack.length > 1, onBack: () => back(), onDrop: () => back(), onSnap: () => { if (!ui.free) frame(); },
   /** The buttons over the map fade out as the drawer covers it. */
@@ -465,7 +480,7 @@ function scaleBar() { const m = 78271 * Math.cos(50.67 * Math.PI / 180) / 2 ** M
 const stack = [], kept = {}, mouse = matchMedia('(pointer: fine)').matches; let keys = 0;
 const parse = path => { const [v, ...a] = path.split('/'); ui.view = views[v] ? v : 'map'; ui.arg = a.join('/') || null; };
 const WITH_ROUTE = new Set(['route', 'stops', 'plan']);
-const routeOf = () => WITH_ROUTE.has(ui.view) ? findRoute(ui.arg) : ui.view === 'suggest' ? ui.loop : ui.view === 'draw' ? ui.draw?.r : ui.view === 'track' ? walkLine(ui.arg) : ui.view === 'walk' ? ui.walk?.r : null;
+const routeOf = () => WITH_ROUTE.has(ui.view) ? findRoute(ui.arg) : ui.view === 'suggest' ? ui.loop : ui.view === 'draw' ? ui.draw?.r : ui.view === 'track' ? walkLine(ui.arg) : ui.view === 'notebook' ? nb.cutLine() : ui.view === 'walk' ? ui.walk?.r : null;
 const camera = () => { const c = M.map.getCenter(); return { center: [c.lng, c.lat], zoom: M.map.getZoom() }; };
 const remember = () => { const e = stack.at(-1); if (e) Object.assign(e, { snap: drawer.snap, scroll: drawer.body?.scrollTop || 0, cam: camera(), free: ui.free }); };
 const go = (path, replace, tapped) => open(path === 'progress' ? 'map' : path, TAB[path] ? 'root' : replace ? 'replace' : 'push', tapped);
@@ -500,9 +515,9 @@ function enter(e, dir) {
 function render(reframe) { const v = now(); bars(v); drawer.update(v); overlay(); if (reframe) { ui.free = false; frame(); } }
 function overlay() {
   const r = routeOf(), all = ui.view === 'routes'; drawRoute(r, ui.view === 'walk' ? ui.walk?.at : null); drawHills(); const sel = ui.view === 'stop' ? ui.arg : null; if (sel !== overlay.stop) { overlay.stop = sel; M.halts(STOPS.stops, sel); }
-  if (r || ui.view === 'draw') M.set('stops', ui.view === 'draw' ? ui.draw?.stops.map(s => point(s.p)) || [] : ui.view === 'track' || r.stop || picked(r).a ? [] : [point(r.pts[0])]); drawWay(ui.view === 'walk' || ui.view === 'draw' || ui.view === 'track' ? null : r);
+  if (r || ui.view === 'draw') M.set('stops', ui.view === 'draw' ? ui.draw?.stops.map(s => point(s.p)) || [] : ui.view === 'track' || ui.view === 'notebook' || r.stop || picked(r).a ? [] : [point(r.pts[0])]); drawWay(ui.view === 'walk' || ui.view === 'draw' || ui.view === 'track' || ui.view === 'notebook' ? null : r);
   M.set('pick', ui.view === 'path' && net?.edges[ui.arg] ? [line(net.edges[ui.arg].pts)] : []); M.set('cursor', []);
-  for (const l of ['walked', 'walked-case']) M.map.setPaintProperty(l, 'line-opacity', r ? .4 : 1);
+  for (const l of ['walked', 'walked-case']) M.map.setPaintProperty(l, 'line-opacity', r && ui.view !== 'notebook' ? .4 : 1);
   // On the Routes tab the map shows the same routes as the list.
   M.busy(ui.group === 'all'); const key = all ? ui.group + data.routes.length : ''; if (key !== overlay.key) {
     // With every route showing, the numbered loops lead and the rest stay thin behind them.
@@ -511,13 +526,13 @@ function overlay() {
     M.set('badges', shown.filter(lead).map(o => point(o.b, { id: o.id, c: PALETTE[o.c], no: o.no || '', n: o.no ? '' : o.name })));
   }
   if (ui.view === 'route' && r) scrub(begun(r)); if (ui.view === 'track' && r) scrub(r); M.focus(stack[0]?.path === 'explore' ? ui.topic : null);
-  if (all) fillFresh();
+  if (all) fillFresh(); drawPins(); nb.bind(drawer.body);
   wholeBtn();
 }
 /** The bar at the bottom always has the same place and size. It holds the tabs, or the main actions of what is open. */
 function bars(v, moved) {
   const tabs = v.bar === 'tabs', n = $('#tabs'), acts = $('#acts'), i = TABS.indexOf(TAB[ui.view] || TAB[stack[0]?.path] || 'map');
-  if (!n.firstChild) n.innerHTML = '<i class="ind"></i>' + [['map', 'Map', 'map'], ['routes', 'Routes', 'route'], ['explore', 'Explore', 'compass']].map(([v, t, i]) => `<button data-act="tab" data-arg="${v}">${ico(i, 24, 1.9)}${t}</button>`).join('');
+  if (!n.firstChild) n.innerHTML = '<i class="ind"></i>' + [['map', 'Map', 'map'], ['routes', 'Routes', 'route'], ['explore', 'Explore', 'compass'], ['notebook', 'Notebook', 'book']].map(([v, t, i]) => `<button data-act="tab" data-arg="${v}">${ico(i, 24, 1.9)}${t}</button>`).join('');
   n.classList.toggle('away', !tabs); n.inert = !tabs; n.style.setProperty('--i', i); n.querySelectorAll('button').forEach((b, k) => k === i ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
   sheet.style.setProperty('--own', v.tint || C.green); $('#bar').classList.toggle('none', !v.bar); acts.classList.toggle('away', tabs || !v.bar); acts.inert = tabs;
   if (!tabs && v.bar) { if (moved) { acts.innerHTML = v.bar; acts.animate?.([{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }], { duration: 260, easing: 'cubic-bezier(.2,.8,.2,1)' }); } else { const d = document.createElement('div'); d.innerHTML = v.bar; morph(acts, d); } }
@@ -538,8 +553,10 @@ function reach(pts) {
 /** Show what the current screen is about: a route, a place, or the whole reserve. */
 function frame() {
   const r = routeOf(), e = stack.at(-1);
-  if (r && ui.view !== 'walk') M.fit(bounds(ui.view === 'draw' || ui.view === 'track' ? r.pts : ui.view === 'stops' ? [...r.pts, ...Object.values(stopsOf(r)).flat().flatMap(w => w.w)] : door(r).pts), room(), { duration: 650 });
+  if (r && ui.view !== 'walk') M.fit(bounds(ui.view === 'draw' || ui.view === 'track' || ui.view === 'notebook' ? r.pts : ui.view === 'stops' ? [...r.pts, ...Object.values(stopsOf(r)).flat().flatMap(w => w.w)] : door(r).pts), room(), { duration: 650 });
   else if (ui.view === 'place' || ui.view === 'stop') { const p = placeAt(ui.view, ui.arg); if (p) e.tapped ? reach([p]) : look(p, 14); }
+  else if (ui.view === 'find' || ui.view === 'put') { const p = nb.place(ui.arg); if (p) M.map.getZoom() < 12.6 ? look(p, 13.6) : reach([p]); else home(650); }
+  else if (ui.view === 'look' || (ui.view === 'notebook' && ui.nb === 'ask' && nb.lit().length)) { const ps = HILLS.filter(h => nb.lit().includes(h.id)).map(h => h.p); if (ps.length) M.fit(bounds(ps), room(), { maxZoom: 13.4, duration: 650 }); else home(650); }
   else if (ui.view === 'path') reach(net.edges[ui.arg].pts);
   else if (ui.view === 'draw') { if (!ui.draw.r && M.map.getZoom() < 12) M.fit([[7.196, 50.6545], [7.272, 50.6955]], room()); } // close enough to pick paths
   else if (ui.view === 'routes' && ui.group !== 'all' && mapped().length) M.fit(bounds(mapped().flat()), room(), { duration: 650 });
@@ -553,16 +570,17 @@ function home(d) { const q = room(), low = !drawer.wide && drawer.snap === 'peek
 function show(el) { clearTimeout(el.off); el.hidden = false; el.classList.remove('out'); }
 function hide(el) { if (el.hidden || el.classList.contains('out')) return; el.classList.add('out'); el.off = setTimeout(() => { el.hidden = true; el.classList.remove('out'); }, 180); }
 let toastTimer; function toast(t, undo, say = 'Undo', ms = 6000) { const el = $('#toast'); show(el); el.innerHTML = `<span>${esc(t)}</span>${undo ? `<button>${say}</button>` : ''}`; if (undo) el.querySelector('button').onclick = () => { hide(el); undo(); }; clearTimeout(toastTimer); toastTimer = setTimeout(() => hide(el), undo ? ms : 3500); }
-function ask({ title, text = '', input, value = '', buttons }) {
+function ask({ title, text = '', input, value = '', fields, buttons }) {
+  const form = f => `<label class="field"><span>${esc(f.label)}</span>${f.area ? `<textarea name="${f.k}">${esc(f.value || '')}</textarea>` : `<input type="${f.type || 'text'}" name="${f.k}" value="${esc(f.value || '')}" ${f.type === 'url' ? 'autocapitalize="off" autocorrect="off" placeholder="https://"' : ''}>`}</label>`;
   return new Promise(ok => {
     const d = $('#dialog'), prev = document.activeElement, view = window.visualViewport;
-    d.innerHTML = `<form role="dialog" aria-modal="true" aria-label="${esc(title)}"><i class="bar"></i><h2>${esc(title)}</h2>${text ? `<p>${esc(text)}</p>` : ''}${input === 'area' ? `<textarea aria-label="${esc(title)}">${esc(value)}</textarea>` : input ? `<input type="text" aria-label="${esc(title)}" value="${esc(value)}">` : ''}<div class="btns">${buttons.map((b, i) => `<button type="${i ? 'button' : 'submit'}" class="btn ${b.cls ?? (i ? '' : 'main')}" data-i="${i}">${esc(b.t)}</button>`).join('')}</div></form>`;
-    show(d); const f = d.querySelector('form'), field = f.querySelector('textarea,input'); (field || f.querySelector('button')).focus({ preventScroll: true });
+    d.innerHTML = `<form role="dialog" aria-modal="true" aria-label="${esc(title)}" ${fields ? 'novalidate class="long"' : ''}><i class="bar"></i><h2>${esc(title)}</h2>${text ? `<p>${esc(text)}</p>` : ''}${input === 'area' ? `<textarea aria-label="${esc(title)}">${esc(value)}</textarea>` : input ? `<input type="text" aria-label="${esc(title)}" value="${esc(value)}">` : ''}${(fields || []).map(form).join('')}<div class="btns">${buttons.map((b, i) => `<button type="${i ? 'button' : 'submit'}" class="btn ${b.cls ?? (i ? '' : 'main')}" data-i="${i}">${esc(b.t)}</button>`).join('')}</div></form>`;
+    show(d); const f = d.querySelector('form'), field = f.querySelector('textarea,input'), vals = () => Object.fromEntries([...f.querySelectorAll('[name]')].map(e => [e.name, e.value.trim()])); (field || f.querySelector('button')).focus({ preventScroll: true });
     // Stay above the keyboard, which covers the page on iPhones instead of making it smaller.
     const fit = () => { d.style.bottom = view ? `${Math.max(0, innerHeight - view.height - view.offsetTop)}px` : ''; }; view?.addEventListener('resize', fit); fit();
     const end = v => { hide(d); removeEventListener('keydown', key); view?.removeEventListener('resize', fit); prev?.focus?.({ preventScroll: true }); ok(v); }, key = e => { if (e.key === 'Escape') end({ v: null }); };
-    addEventListener('keydown', key); d.onclick = e => { if (e.target === d) end({ v: null }); const b = e.target.closest('button[type=button]'); if (b) end({ v: buttons[b.dataset.i].v, text: field?.value.trim() }); };
-    f.onsubmit = e => { e.preventDefault(); end({ v: buttons[0].v, text: field?.value.trim() }); };
+    addEventListener('keydown', key); d.onclick = e => { if (e.target === d) end({ v: null }); const b = e.target.closest('button[type=button]'); if (b) end({ v: buttons[b.dataset.i].v, text: field?.value.trim(), vals: vals() }); };
+    f.onsubmit = e => { e.preventDefault(); end({ v: buttons[0].v, text: field?.value.trim(), vals: vals() }); };
     // Pull down to dismiss, as in CFB Board: far or fast enough closes it from where it is, otherwise it springs back.
     let g = null;
     f.ontouchstart = e => { g = e.touches.length === 1 && !e.target.closest('input, textarea') ? { y: e.touches[0].clientY, dy: 0, v: 0, t: e.timeStamp } : null; };
@@ -582,12 +600,14 @@ const base = u => decodeURIComponent(u.split('/').pop()).toLowerCase();
 const round = s => s.map(p => [+p[0].toFixed(6), +p[1].toFixed(6)]);
 async function importFiles(files, officialId) {
   const said = [];
+  const shots = files.filter(f => f.type.startsWith('image/')); if (shots.length) { await nb.addFiles(shots); files = files.filter(f => !shots.includes(f)); if (!files.length) return; }
   for (const f of files) {
     try {
+      if (new Uint8Array(await f.slice(0, 2).arrayBuffer()).join() === '80,75') { if (await bringBack(f)) said.push('Backup restored'); continue; }
       const text = await f.text();
       if (text.trimStart().startsWith('{')) {
-        const { v } = await ask({ title: 'Restore this backup?', text: 'It replaces the walks, routes and notes on this device.', buttons: [{ t: 'Restore', v: 1 }, { t: 'Cancel', v: 0 }] });
-        if (v) { await restore(text); recompute(); applyLayers(); said.push('Backup restored'); } continue;
+        const { v } = await ask({ title: 'Restore this backup?', text: 'It replaces the walks, routes and notes on this device. This older backup has no photos in it.', buttons: [{ t: 'Restore', v: 1 }, { t: 'Cancel', v: 0 }] });
+        if (v) { await restore(text); nb.seed(); nb.answers(); recompute(); applyLayers(); said.push('Backup restored'); } continue;
       }
       const g = parseGpx(text), name = g.name || f.name.replace(/\.gpx$/i, '');
       const o = official.find(o => o.id === officialId) || official.find(o => o.gpx && base(o.gpx) === f.name.toLowerCase());
@@ -605,6 +625,20 @@ async function importFiles(files, officialId) {
     } catch (e) { said.push(`${f.name}: ${e instanceof SyntaxError ? 'this file could not be read.' : e.message}`); }
   }
   render(); if (said.length) toast(said.length > 2 ? `${said.length} files added` : said.join('. '));
+}
+
+/** Everything in one file. With photos it is a ZIP, which any computer can open. */
+async function pack() {
+  const day = new Date().toISOString().slice(0, 10), shots = data.notes.filter(n => n.photo).map(n => n.photo.id); if (!shots.length) return { name: `siebengebirge-backup-${day}.json`, body: backup(), type: 'application/json', n: 0 };
+  let lost = 0; async function* files() { yield ['data.json', new TextEncoder().encode(backup())]; for (const id of shots) { const [a, b] = await getBoth(id); if (!a || !b) { lost++; continue; } yield [`photos/${id}.jpg`, a]; yield [`small/${id}.jpg`, b]; } }
+  return { name: `siebengebirge-backup-${day}.zip`, body: await zip(files()), type: 'application/zip', n: shots.length - lost, lost };
+}
+async function bringBack(file) {
+  const all = await unzip(file), main = all.get('data.json'); if (!main) throw new Error('This is not a backup from this app.'); const text = new TextDecoder().decode(await main()), n = [...all.keys()].filter(k => k.startsWith('photos/')).length;
+  const { v } = await ask({ title: 'Restore this backup?', text: `It has ${n} photo${n === 1 ? '' : 's'}, and replaces the walks, routes, notes and photos on this device.`, buttons: [{ t: 'Restore', v: 1 }, { t: 'Cancel', v: 0 }] }); if (!v) return false; toast('Restoring');
+  const had = await photoIds(), kept = new Set();
+  await restore(text, async d => { for (const o of d.notes || []) { const id = o.photo?.id, a = id && all.get(`photos/${id}.jpg`), b = id && all.get(`small/${id}.jpg`); if (a && b) { await putPhoto(id, await a(), await b()); kept.add(id); } } }); // every photo is in place before anything is replaced
+  await dropPhotos(had.filter(id => !kept.has(id))); nb.seed(); nb.answers(); recompute(); applyLayers(); return true;
 }
 
 // ---------- position and walking
@@ -633,26 +667,31 @@ function progressWalk(acc = 0) {
     if (w.off < 40) w.off = 0;
   }
   if (w.off && w.off < acc) w.off = 0;
-  keepWalk(); if (ui.view === 'walk') render(); else bars(now());
+  nb.remind(w); keepWalk(); if (ui.view === 'walk') render(); else bars(now());
 }
 function banner() {
   const w = ui.walk; if (!w) return ''; const f = facts(w.r), nx = f.hills.find(h => h.at > w.at + 30), d = (nx ? nx.at : f.len) - w.at;
   return w.off ? `<button class="glass banner off" data-act="go" data-arg="walk"><span class="disc">${ico('info', 28, 2.4)}</span><span><b>${km(w.off)}</b><span>off the route</span></span></button>` : `<button class="glass banner" data-act="go" data-arg="walk"><span class="disc">${ico('up', 28, 2.6)}</span><span><b>${km(d)}</b><span>to ${nx ? `the ${esc(nx.name)}` : 'the finish'}</span></span></button>`;
 }
 /** iPhones close apps in the background, so a walk in progress is kept until it is finished. */
-function keepWalk() { try { const w = ui.walk; if (w) localStorage.walk = JSON.stringify({ r: { id: w.r.id, name: w.r.name, tint: w.r.tint, pts: w.r.pts }, to: w.to, at: w.at, off: 0, t: Date.now() }); else localStorage.removeItem('walk'); } catch { /* private mode */ } }
+function keepWalk() { try { const w = ui.walk; if (w) localStorage.walk = JSON.stringify({ r: { id: w.r.id, name: w.r.name, tint: w.r.tint, pts: w.r.pts }, to: w.to, told: w.told, at: w.at, off: 0, t: Date.now() }); else localStorage.removeItem('walk'); } catch { /* private mode */ } }
 const awake = async () => { try { if (ui.walk && !document.hidden) lock = await navigator.wakeLock?.request('screen'); } catch { /* the phone may refuse in low power mode */ } };
 document.addEventListener('visibilitychange', awake);
 
 function redraw() { const d = ui.draw; d.r = null; if (d.stops.length > 1) { const l = routeThrough(net, d.stops, { blocked }); if (l?.length) { const pts = legsToLine(net, l); d.r = { id: 'draw-' + uid(), pts, name: nameFor(pts) }; } else { d.stops.pop(); toast('No permitted path leads there.'); return redraw(); } } render(); }
-const LAYERS = [['contours', 'Contour lines', ['contour-10', 'contour-20', 'contour-100', 'contour-label']], ['reserve', 'Reserve boundary', ['reserve']], ['tracks', 'Other tracks', ['tracks']], ['spots', 'Inns, views and benches', ['spots', 'places', 'bench']], ['halts', 'Bus and tram stops', ['halts']]];
-function applyLayers() { for (const [k, , ids] of LAYERS) for (const id of ids) M.show(id, data.settings.layers[k] !== false); }
+const LAYERS = [['contours', 'Contour lines', ['contour-10', 'contour-20', 'contour-100', 'contour-label']], ['reserve', 'Reserve boundary', ['reserve']], ['tracks', 'Other tracks', ['tracks']], ['spots', 'Inns, views and benches', ['spots', 'places', 'bench']], ['finds', 'My photos and notes', []], ['halts', 'Bus and tram stops', ['halts']]];
+function applyLayers() { for (const [k, , ids] of LAYERS) for (const id of ids) M.show(id, data.settings.layers[k] !== false); drawPins(); }
 
 const act = {
   go: a => go(a), back: () => back(),
   tab: a => a === stack[0].path && stack.length === 1 ? again(a) : go(a),
   import: a => { const f = $('#file'); f.value = ''; f.onchange = () => importFiles([...f.files], a); f.click(); },
-  backup: async () => { if (await share(`siebengebirge-backup-${new Date().toISOString().slice(0, 10)}.json`, backup(), 'application/json')) { data.settings.saved = new Date().toISOString(); await save('settings'); render(); toast('Backup ready'); } },
+  backup: async () => {
+    if (ui.busy) return; ui.busy = 'Getting ready'; render(); let p; try { p = await pack(); } catch { ui.busy = null; render(); return toast('The backup could not be made.'); } ui.busy = null; render();
+    // With photos this takes a moment, and iPhones only open the share sheet right after a tap.
+    if (p.n && !(await ask({ title: 'Your backup is ready', text: `${p.n} photo${p.n === 1 ? '' : 's'}, ${(p.body.size / 1e6).toFixed(1)} MB${p.lost ? `. ${p.lost} photo${p.lost > 1 ? 's' : ''} could not be read` : ''}. Save it to Files or iCloud Drive, not only on this phone.`, buttons: [{ t: 'Save the file', v: 1 }, { t: 'Cancel', v: 0 }] })).v) return;
+    if (await share(p.name, p.body, p.type)) { data.settings.saved = new Date().toISOString(); await save('settings'); render(); toast('Backup ready'); }
+  },
   update: async () => {
     ui.busy = 'Looking'; render(); const said = await bring(x => { ui.busy = `Downloading ${Math.round(x * 100)}%`; if (ui.view === 'settings') render(); });
     if (said === 'reload') return; ui.busy = null; render(); toast(said === 'same' ? 'You already have the newest version.' : said === 'soon' ? 'A new version is being published. Try again in a few minutes.' : 'The new version could not be reached. Check your connection and try again.');
@@ -695,9 +734,7 @@ const act = {
     if (v !== 'none') { const b = stats().done; data.tracks.push({ id: uid(), name: w.r.name, date: new Date().toISOString(), segs: [round(v === 'all' ? w.r.pts : slice(w.r.pts, f.cum, 0, w.at))] }); await save('tracks'); recompute(); toast(`${km(stats().done - b)} of new path`); }
     if (v !== 'none') { go('map'); go('track/' + data.tracks.at(-1).id); } else go('map');
   },
-  addNote: async () => { const { v, text } = await ask({ title: 'Add a note', text: ui.me ? 'Saved with the date and your position.' : 'Saved with the date.', input: 'area', buttons: [{ t: 'Save note', v: 1 }, { t: 'Cancel', v: 0 }] }); if (v && text) { data.notes.push({ id: uid(), text, date: new Date().toISOString(), p: ui.me }); await save('notes'); drawNotes(); toast('Note saved'); } },
-  note: async id => { const n = data.notes.find(n => n.id === id), { v, text } = await ask({ title: day(n.date), input: 'area', value: n.text, buttons: [{ t: 'Save', v: 'save' }, ...(n.p ? [{ t: 'Show on the map', v: 'map' }] : []), { t: 'Delete note', v: 'del', cls: 'warn' }, { t: 'Cancel', v: null }] }); if (v === 'save' && text) n.text = text; if (v === 'del') data.notes = data.notes.filter(q => q !== n); if (v === 'map') { go('map'); ui.free = true; look(n.p, 15); return; } if (v) { await save('notes'); drawNotes(); render(); } },
-rename: async id => { const t = data.tracks.find(t => t.id === id), { v, text } = await ask({ title: 'Name this walk', input: 'text', value: t.name, buttons: [{ t: 'Save', v: 1 }, { t: 'Cancel', v: 0 }] }); if (v && text) { t.name = text; await save('tracks'); render(); } },
+  rename: async id => { const t = data.tracks.find(t => t.id === id), { v, text } = await ask({ title: 'Name this walk', input: 'text', value: t.name, buttons: [{ t: 'Save', v: 1 }, { t: 'Cancel', v: 0 }] }); if (v && text) { t.name = text; await save('tracks'); render(); } },
   delTrack: async id => { const i = data.tracks.findIndex(t => t.id === id), [t] = data.tracks.splice(i, 1); await save('tracks'); recompute(); back(); toast('Walk deleted', async () => { data.tracks.splice(i, 0, t); await save('tracks'); recompute(); render(); }); },
   trackGpx: id => { const r = walkLine(id); share(r.name.replace(/[^\p{L}\d]+/gu, '-') + '.gpx', toGpx(r.name, r.pts, dem), 'application/gpx+xml'); },
   repeat: id => { const { name, pts } = walkLine(id); return keep({ name, pts }); },
@@ -713,17 +750,17 @@ rename: async id => { const t = data.tracks.find(t => t.id === id), { v, text } 
   },
 };
 async function keep(r, after) { const { v, text } = await ask({ title: 'Name this route', input: 'text', value: r.name, buttons: [{ t: 'Save', v: 1 }, { t: 'Cancel', v: 0 }] }); if (!v) return; const s = { ...r, c: leastUsed(), id: uid(), name: text || r.name, pts: round(r.pts) }; data.routes.unshift(s); await save('routes'); after?.(); go('route/' + s.id, true); toast('Route saved'); }
-const drawNotes = () => M.set('notes', data.notes.filter(n => n.p).map(n => point(n.p, { id: n.id })));
+Object.assign(act, nb.act);
+let pinned = null; const drawPins = () => { if (!pinned) return; pinned.quiet(ui.view === 'put'); pinned.set(nb.pins(nb.onMap(stack[0]?.path, ui.view, ui.arg)), ['find', 'put', 'what', 'evidence'].includes(ui.view) ? ui.arg : null); };
 
 document.addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (b) act[b.dataset.act]?.(b.dataset.arg, b); if (!b?.matches('#layersBtn') && !e.target.closest('#layers')) hide($('#layers')); });
 document.addEventListener('input', e => { if (e.target.id === 'km') $('#kmOut').textContent = e.target.value + ' km'; });
 document.addEventListener('change', async e => {   if (/^plan(Date|Time)$/.test(e.target.id) && ui.plan) { if (e.target.value) { if (e.target.id === 'planTime') { ui.plan.time = e.target.value; ui.plan.own = true; } else { ui.plan.date = e.target.value; if (!ui.plan.own) onArrival(findRoute(ui.plan.route)); } } return render(); } if (e.target.id === 'km') { data.settings.km = +e.target.value; ui.seed = 1; ui.home = null; await save('settings'); render(true); } if (e.target.dataset?.layer) { data.settings.layers[e.target.dataset.layer] = e.target.checked; applyLayers(); await save('settings'); } });
 
 function tap(e) {
-  if (!$('#layers').hidden) return;
+  if (!$('#layers').hidden || e.originalEvent?.target.closest?.('.pins')) return; if (ui.view === 'put') return nb.putAt(e.lngLat.toArray());
   if (ui.view === 'draw') { if (!net) return; const s = snap(net, e.lngLat.toArray(), 250); if (!s) return toast('No permitted path near there.'); ui.draw.stops.push(s); return redraw(); }
   if (ui.view === 'walk') return;
-  const n = M.hit(e, ['notes'], 8)[0]; if (n) return act.note(n.properties.id);
   const h = M.hit(e, ['hills', 'hills-minor', 'spots'], 10)[0], again = !!stack.at(-1).tapped; // a second tap replaces the first card
   if (h) return go('place/' + h.properties.id, again, true);
   const t = M.hit(e, ['from', 'halts'], 10)[0]; if (t && !(stack.at(-1).path === 'stop/' + t.properties.id)) { if (ui.view === 'stops') { const id = t.properties.id, o = stopsOf(findRoute(ui.arg)), k = ['a', 'b'].find(k => o[k]?.some(w => w.s === id)); if (k) return act.from(`${ui.arg}|${k}|${id}`); } return go('stop/' + t.properties.id, again, true); }
@@ -737,17 +774,20 @@ function tap(e) {
 
 setInterval(() => { if (!document.hidden && ['stop', 'route', 'walk'].includes(ui.view) && drawer.body && !document.querySelector('.dragging')) render(); }, 60000); // departures move on
 
+/** After loading: the small pictures, the first question, and photos of deleted finds that no undo can bring back any more. */
+async function tidy() {
+  if (nb.seed()) save('questions', 'settings').catch(() => {}); nb.answers(); await loadSmall().catch(() => {}); const t = data.settings.trash || [], used = new Set(data.notes.map(n => n.photo?.id)); if (t.length) { await dropPhotos(t.filter(id => !used.has(id))).catch(() => {}); data.settings.trash = []; await save('settings'); }
+}
 async function start() {
-  const wait = [fetch('data/dem.json').then(r => r.json()), fetch('data/dem.bin').then(r => r.arrayBuffer()), fetch('data/routes.json').then(r => r.json()), fetch('data/paths.json').then(r => r.json()), fetch('data/route-lines.json').then(r => r.json()), fetch('data/stops.json').then(r => r.json()), load().catch(() => toast('This browser is not letting the app save anything.'))];
+  const wait = [fetch('data/dem.json').then(r => r.json()), fetch('data/dem.bin').then(r => r.arrayBuffer()), fetch('data/routes.json').then(r => r.json()), fetch('data/paths.json').then(r => r.json()), fetch('data/route-lines.json').then(r => r.json()), fetch('data/stops.json').then(r => r.json()), load().then(tidy).catch(() => toast('This browser is not letting the app save anything.'))];
   $('#layersBtn').innerHTML = ico('layers', 22); $('#wholeBtn').innerHTML = ico('whole', 22); $('#locateBtn').innerHTML = ico('loc', 22);
   M = await createMap($('#map')); const [m, b, o, paths, l, halts] = await Promise.all(wait); STOPS = halts; stopById = new Map(halts.stops.map(s => [s.id, s])); dem = makeDem(m, b); official = o; lines = l;
   fetch('data/times.json').then(r => r.json()).then(j => { T = makeTimes(j, new Map([...STOPS.stops, ...j.hubs].map(s => [s.id, s.p]))); if (!T.has(data.settings.home)) data.settings.home = '61101'; if (stack.length) render(); }).catch(() => {}); // the app works without it
-  net = buildNetwork(paths.lines, paths.ids); recompute(); M.spots(); M.halts(STOPS.stops); drawNotes(); applyLayers();
-  
+  net = buildNetwork(paths.lines, paths.ids); recompute(); M.spots(); M.halts(STOPS.stops); pinned = createPins(M.map, nb.openStack); applyLayers();
   try { const w = JSON.parse(localStorage.walk || 'null'); if (w && Date.now() - w.t < 432e5) { ui.walk = w; locate(true); awake(); } } catch { /* nothing to resume */ }
   open('map', 'root'); home(0); if (ui.walk) go('walk'); document.body.classList.add('ready');
   scaleBar(); M.map.on('zoom', scaleBar); M.map.on('click', tap); M.map.on('movestart', e => { if (e.originalEvent) { ui.free = true; wholeBtn(); } }); M.map.on('dragstart', () => { ui.follow = false; $('#locateBtn').setAttribute('aria-pressed', 'false'); });
-  if (new URLSearchParams(location.search).has('test')) window.app = { M, ui, data, go, drawer, stack, importFiles, get net() { return net; }, get T() { return T; } };
+  if (new URLSearchParams(location.search).has('test')) window.app = { M, ui, data, nb, pack, bringBack, go, drawer, stack, importFiles, get net() { return net; }, get T() { return T; } };
 }
 start().catch(e => { console.error(e); drawer.show({ head: title('The map could not start', 'Check your connection and reload the page.', ''), body: '', bar: '' }, { to: 'peek' }); });
-stayCurrent({ busy: () => !!(ui.draw?.stops.length || ui.plan || !$('#dialog').hidden), found: () => { ui.newer = true; toast('A new version is ready.', reload, 'Update', 12000); if (ui.view === 'settings') render(); } });
+stayCurrent({ busy: () => !!(ui.draw?.stops.length || ui.plan || ui.adding || !$('#dialog').hidden || photoOpen()), found: () => { ui.newer = true; toast('A new version is ready.', reload, 'Update', 12000); if (ui.view === 'settings') render(); } });

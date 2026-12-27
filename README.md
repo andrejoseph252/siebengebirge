@@ -6,7 +6,7 @@ It is a plain website with no build step, no accounts and no server. After the f
 
 ## Your data
 
-Walks, saved routes and notes stay in your browser and are never sent anywhere. `.gitignore` and a test keep GPX files and backups out of this repository.
+Walks, saved routes, notes and photos stay in your browser and are never sent anywhere. `.gitignore` and a test keep GPX files, photos and backups out of this repository. A backup with photos is a ZIP file with `data.json` and the pictures.
 
 ## Work on it
 
@@ -31,6 +31,10 @@ Walks, saved routes and notes stay in your browser and are never sent anywhere. 
 | `tools/build_details.py` | Buildings, wood edges, rock faces, viewpoints and benches for a close look |
 | `tools/measure_routes.js` | Measures the routes so lists and pages show the same figures |
 | `js/content.js` | Hills, rock, forest and rules |
+| `js/notebook.js` | The notebook: finds, the month ribbon, walks cut open, the field guide and questions |
+| `js/finds.js`, `js/guide.js` | Facts about finds, and the guide with its line drawings |
+| `js/pins.js` | Photos on the map, stacked when they are close |
+| `js/photos.js`, `js/zip.js`, `js/camera.js` | Storing photos and reading when and where they were taken, backups with photos, and taking a photo again over the old one |
 | `tools/build_basemap.py` | Draws the base map in `data/` from open data |
 | `tools/build_surroundings.py` | Draws the plainer map around the detailed one |
 

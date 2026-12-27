@@ -81,7 +81,7 @@ export function createSheet(el, bar, { onSnap, onBack, onDrop, onMove, canGoBack
   let t = null, dragged = 0, edge = 0;
   const track = (e, at) => { const dt = Math.max(1, e.timeStamp - t.time); t.v = t.v * .4 + (at - t.last) / dt * .6; t.last = at; t.time = e.timeStamp; };
   const start = e => {
-    if (wide() || e.touches.length !== 1 || e.target.closest('input, textarea, select')) { t = null; return; }
+    if (wide() || e.touches.length !== 1 || e.target.closest('input, textarea, select, .hold')) { t = null; return; }
     const p = e.touches[0], caught = !!frame && Math.abs(h - H[snap]) > 12; if (caught) stop(); // nearly at rest: a quick tap still counts cancelAnimationFrame(glide);
     t = { x: p.clientX, y: p.clientY, h, caught, mode: p.clientX < 28 && canGoBack() ? 'edge' : null, last: p.clientX < 28 && canGoBack() ? p.clientX : p.clientY, time: e.timeStamp, v: 0, bar: !!e.target.closest('.grab, #bar') };
   };
