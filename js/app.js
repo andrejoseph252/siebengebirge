@@ -37,6 +37,7 @@ const I = {
   hill: '<path d="M3 19 9.500 7l4 7 2.500-3.500L21 19z"/>', time: '<circle cx="12" cy="12" r="8.500"/><path d="M12 7.500V12l3 2"/>',
   bat: '<path d="M12 9.500l-1.500-2.500v3C8 9.500 5 9 2.500 7c.8 3.500 0 5 .5 8 1.800-1.500 3.500-1 4.500.5 1.500-.8 3.200 0 4.500 2.500 1.300-2.500 3-3.300 4.500-2.500 1-1.500 2.700-2 4.500-.5.500-3-.3-4.500.5-8-2.500 2-5.500 2.500-8 3v-3z"/>', bird: '<path d="M15 4.500a3.500 3.500 0 0 1 3.500 3.500L21 9.500l-2.500 1c0 5.500-3.500 8.500-8 8.500H4l5-3.500C8 12 9 9.500 11.500 8c.3-2 1.500-3.500 3.500-3.500z M15.500 8v.01 M10.500 19v2.500"/>',
   dog: '<path d="M12 12.500c2.600 0 5 2.800 5 5 0 1.700-1.300 2.500-2.600 2.300-1.600-.3-3.200-.3-4.800 0C8.300 20 7 19.200 7 17.500c0-2.200 2.400-5 5-5z M5 10.500v1.500 M9.500 5.500V7.500 M14.500 5.500V7.500 M19 10.500v1.500" stroke-width="2.400"/>', moon: '<path d="M19.500 14A8 8 0 0 1 10 4.500 8 8 0 1 0 19.500 14z"/>', tri: '<path d="M12 4.500 20.500 19h-17z"/>', ban: '<circle cx="12" cy="12" r="8.500"/><path d="M6 6l12 12"/>',
+  tram: '<path d="M9 3.500h6 M12 3.500v3 M5 20.500h14"/><rect x="6" y="6.500" width="12" height="11" rx="2.500"/><path d="M6 12.500h12 M9 15h.01 M15 15h.01"/>',
   train: '<rect x="5.500" y="3.500" width="13" height="13.500" rx="3"/><path d="M5.500 11h13 M8.500 14h.01 M15.500 14h.01 M8.500 17l-2 3.500 M15.500 17l2 3.500"/>',
   out: '<path d="M9 5H6.500A2.500 2.500 0 0 0 4 7.500v10A2.500 2.500 0 0 0 6.500 20h10a2.500 2.500 0 0 0 2.500-2.500V15 M13 4h7v7 M20 4l-9 9"/>', cal: '<rect x="4" y="5.500" width="16" height="14.500" rx="3"/><path d="M4 10.500h16 M8.500 3.500v4 M15.500 3.500v4"/>', cup: '<path d="M5 9h11v6a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4z M16 10.500h1.500a2.500 2.500 0 0 1 0 5H16 M8.500 6V4 M12.500 6V4"/>', set: '<path d="M3.500 18.500h17 M6.500 18.500a5.500 5.500 0 0 1 11 0 M12 4v5 M9.500 6.800 12 9.300l2.500-2.500 M4.500 11.500l1.500 1.300 M19.500 11.500l-1.500 1.300"/>',
   whole: '<path d="M4 9V5.500A1.500 1.500 0 0 1 5.500 4H9 M15 4h3.500A1.500 1.500 0 0 1 20 5.500V9 M20 15v3.500a1.500 1.500 0 0 1-1.500 1.500H15 M9 20H5.500A1.500 1.500 0 0 1 4 18.500V15"/>', fold: '<path d="M5 9l7 7 7-7"/>',
@@ -115,7 +116,7 @@ const KIND = { bus: 'Bus', tram: 'Tram', train: 'Train' };
 const serves = t => { if (!t.l) return `${KIND[t.m]} ${t.m === 'train' ? 'station' : 'stop'}`; const of = l => /^R/.test(l) ? 'Train' : /^6\d$/.test(l) ? 'Tram' : 'Bus', by = {}; for (const l of t.l) (by[of(l)] ||= []).push(l); return Object.entries(by).map(([k, v], i) => `${i ? k.toLowerCase() : k} ${v.length > 1 ? v.slice(0, -1).join(', ') + ' and ' + v.at(-1) : v[0]}`).join(', '); };
 const vrs = t => /^5[5-7]\d{3}$/.test(t.id) ? `https://www.vrs.de/en/his/haltestelle/de:05382:${t.id}` : /^6[5-8]\d{3}$/.test(t.id) ? `https://www.vrs.de/en/his/haltestelle/de:05314:${t.id}` : null;
 const getThere = t => `https://www.google.com/maps/dir/?api=1&origin=${encodeURIComponent(stopName(data.settings.home))}&destination=${t.p[1]},${t.p[0]}&travelmode=transit`;
-const sign = (t, z = 40) => t.m === 'train' ? `<span class="halt train" style="--z:${z}px">${ico('train', z * .62, 2)}</span>` : `<span class="halt" style="--z:${z}px" aria-hidden="true">H</span>`;
+const sign = (t, z = 40) => t.m !== 'bus' ? `<span class="halt rail" style="--z:${z}px">${ico(t.m, z * .64, 2)}</span>` : `<span class="halt" style="--z:${z}px" aria-hidden="true">H</span>`;
 
 // ---------- rides from the timetable in the app
 let T = null; // the timetable, once it has loaded
@@ -190,7 +191,7 @@ const leastUsed = () => { const n = PALETTE.map((_, c) => data.routes.filter(r =
 /** The way from the stop to the route, dotted, with the stop at its end. */
 function drawWay(r) {
   const o = r && stopsOf(r), now = r && picked(r), all = r ? ['a', 'b'].flatMap(k => (ui.view === 'stops' ? o[k] || [] : now[k] ? [now[k]] : []).map(w => ({ w, on: now[k]?.s === w.s }))) : [];
-  M.set('access', all.filter(x => x.on && x.w.d > 25).map(x => line(x.w.w))); M.set('from', all.map(({ w, on }) => { const t = stopById.get(w.s); return point(t.p, { id: t.id, n: t.n, rank: on ? 0 : 1, icon: (t.m === 'train' ? 'train' : 'halt') + (on ? '-big' : '') }); }));
+  M.set('access', all.filter(x => x.on && x.w.d > 25).map(x => line(x.w.w))); M.set('from', all.map(({ w, on }) => { const t = stopById.get(w.s); return point(t.p, { id: t.id, n: t.n, rank: on ? 0 : 1, icon: (t.m === 'bus' ? 'halt' : t.m) + (on ? '-big' : '') }); }));
 }
 let routeId = null;
 function drawRoute(r, upto) {
@@ -563,7 +564,8 @@ function frame() {
   else if (TAB[ui.view]) home(650);
 }
 const placeAt = (view, id) => view === 'stop' ? stopById.get(id)?.p : [...HILLS, ...SPOTS].find(p => p.id === id)?.p;
-function home(d) { const q = room(), low = !drawer.wide && drawer.snap === 'peek'; M.fit(RESERVE, drawer.wide ? q : { left: 16, right: low ? 16 : 62, top: q.top - 24, bottom: q.bottom - 14 }, { duration: d }); }
+// The whole reserve, with room on the left for the names of the stations.
+function home(d) { const q = room(), low = !drawer.wide && drawer.snap === 'peek'; M.fit(RESERVE, drawer.wide ? q : { left: data.settings.layers.halts !== false ? 46 : 16, right: low ? 16 : 62, top: q.top - 24, bottom: q.bottom - 14 }, { duration: d }); }
 
 // ---------- messages
 /** Show and hide small panels with a short animation both ways. */
@@ -679,7 +681,7 @@ const awake = async () => { try { if (ui.walk && !document.hidden) lock = await 
 document.addEventListener('visibilitychange', awake);
 
 function redraw() { const d = ui.draw; d.r = null; if (d.stops.length > 1) { const l = routeThrough(net, d.stops, { blocked }); if (l?.length) { const pts = legsToLine(net, l); d.r = { id: 'draw-' + uid(), pts, name: nameFor(pts) }; } else { d.stops.pop(); toast('No permitted path leads there.'); return redraw(); } } render(); }
-const LAYERS = [['contours', 'Contour lines', ['contour-10', 'contour-20', 'contour-100', 'contour-label']], ['reserve', 'Reserve boundary', ['reserve']], ['tracks', 'Other tracks', ['tracks']], ['spots', 'Inns, views and benches', ['spots', 'places', 'bench']], ['finds', 'My photos and notes', []], ['halts', 'Bus and tram stops', ['halts']]];
+const LAYERS = [['contours', 'Contour lines', ['contour-10', 'contour-20', 'contour-100', 'contour-label']], ['reserve', 'Reserve boundary', ['reserve']], ['tracks', 'Other tracks', ['tracks']], ['spots', 'Inns, views and benches', ['spots', 'places', 'bench']], ['finds', 'My photos and notes', []], ['halts', 'Stations and bus stops', ['halts', 'stations', 'stations-minor', 'rail-case', 'rail-train', 'rail-tram']]];
 function applyLayers() { for (const [k, , ids] of LAYERS) for (const id of ids) M.show(id, data.settings.layers[k] !== false); drawPins(); }
 
 const act = {
@@ -763,7 +765,7 @@ function tap(e) {
   if (ui.view === 'walk') return;
   const h = M.hit(e, ['hills', 'hills-minor', 'spots'], 10)[0], again = !!stack.at(-1).tapped; // a second tap replaces the first card
   if (h) return go('place/' + h.properties.id, again, true);
-  const t = M.hit(e, ['from', 'halts'], 10)[0]; if (t && !(stack.at(-1).path === 'stop/' + t.properties.id)) { if (ui.view === 'stops') { const id = t.properties.id, o = stopsOf(findRoute(ui.arg)), k = ['a', 'b'].find(k => o[k]?.some(w => w.s === id)); if (k) return act.from(`${ui.arg}|${k}|${id}`); } return go('stop/' + t.properties.id, again, true); }
+  const t = M.hit(e, ['from', 'stations', 'stations-minor', 'halts'], 10)[0]; if (t && !(stack.at(-1).path === 'stop/' + t.properties.id)) { if (ui.view === 'stops') { const id = t.properties.id, o = stopsOf(findRoute(ui.arg)), k = ['a', 'b'].find(k => o[k]?.some(w => w.s === id)); if (k) return act.from(`${ui.arg}|${k}|${id}`); } return go('stop/' + t.properties.id, again, true); }
   if (ui.view === 'plan' || ui.view === 'stops') return;
   if (ui.view === 'routes') { const a = (M.hit(e, ['badges', 'badge-name'], 10)[0] || M.hit(e, ['all'], 10)[0]); if (a) return go('route/' + a.properties.id, false, true); }
   const root = TAB[ui.view] || again, s = net && root && snap(net, e.lngLat.toArray(), 18 * 78271 * Math.cos(50.67 * Math.PI / 180) / 2 ** M.map.getZoom());

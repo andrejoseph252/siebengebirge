@@ -185,7 +185,7 @@ textarea { min-height: 110px; resize: vertical; }
 
 /* stops and plans */
 .halt { width: var(--z); height: var(--z); border-radius: 50%; flex: none; display: inline-flex; align-items: center; justify-content: center; background: #FFD93B; color: #00713A; border: calc(var(--z) * .09) solid #00713A; font-weight: 800; font-size: calc(var(--z) * .52); line-height: 1; letter-spacing: 0; }
-.halt.train { background: var(--ink); color: #fff; border: 0; }
+.halt.rail { background: var(--ink); color: #fff; border: 0; border-radius: 28%; }
 .from { display: flex; align-items: center; gap: 6px; margin-top: 4px; }
 .from > span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 h2.first { margin-top: 0; }

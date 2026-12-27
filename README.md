@@ -37,6 +37,7 @@ Walks, saved routes, notes and photos stay in your browser and are never sent an
 | `js/photos.js`, `js/zip.js`, `js/camera.js` | Storing photos and reading when and where they were taken, backups with photos, and taking a photo again over the old one |
 | `tools/build_basemap.py` | Draws the base map in `data/` from open data |
 | `tools/build_surroundings.py` | Draws the plainer map around the detailed one |
+| `tools/build_rail.py` | Draws tram 66 and the railway along the Rhine (`data/rail.geojson`) |
 
 A path segment counts as walked when a track stays within 40 m of it for at least 80% of its length.
 
