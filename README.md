@@ -21,6 +21,7 @@ Walks, saved routes and notes stay in your browser and are never sent anywhere. 
 | `js/map.js` | Map style and layers |
 | `js/app.js` | Screens and actions |
 | `js/sheet.js` | The drawer: a head that stays, a body that scrolls, three heights, gestures |
+| `js/colors.js` | Route and rock colors. `node tools/color_routes.js` hands them out so that neighboring routes differ |
 | `js/content.js` | Hills, rock, forest and rules |
 | `tools/build_basemap.py` | Draws the base map in `data/` from open data |
 | `tools/build_surroundings.py` | Draws the plainer map around the detailed one |

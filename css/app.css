@@ -100,12 +100,12 @@ h2 { font-size: 20px; font-weight: 700; letter-spacing: -.4px; margin: 26px 0 10
 .group { background: #F2F5EE; border-radius: 26px; overflow: hidden; }
 .group > * { padding: 12px 16px; border-bottom: 1px solid var(--line); min-height: 52px; }
 .group > *:last-child { border-bottom: 0; }
-.shape { position: relative; width: 52px; height: 52px; border-radius: 14px; background: #E3EDD6; flex: none; }
+.shape { position: relative; width: 52px; height: 52px; border-radius: 14px; color: var(--c); background: color-mix(in srgb, var(--c) 13%, #fff); flex: none; }
 .shape.none { display: flex; align-items: center; justify-content: center; background: #E6EAE3; color: #8A968E; }
-.shape b { position: absolute; right: -5px; bottom: -5px; min-width: 21px; height: 21px; padding: 0 5px; border-radius: 11px; background: var(--ink); color: #fff; font-size: 12px; font-weight: 700; letter-spacing: 0; line-height: 21px; text-align: center; box-shadow: 0 0 0 2px #F2F5EE; }
-.pin circle { fill: #fff; stroke: var(--green); stroke-width: 2.4; }
-.pin path { fill: var(--green); }
-.pin.on circle { fill: var(--green); }
+.shape b { position: absolute; right: -5px; bottom: -5px; min-width: 21px; height: 21px; padding: 0 5px; border-radius: 11px; background: var(--c); color: #fff; font-size: 12px; font-weight: 700; letter-spacing: 0; line-height: 21px; text-align: center; box-shadow: 0 0 0 2px #F2F5EE; }
+.pin circle { fill: #fff; stroke: var(--c); stroke-width: 2.4; }
+.pin path { fill: var(--c); }
+.pin.on circle { fill: var(--c); }
 .pin.on path { fill: #fff; }
 .tile { width: 40px; height: 40px; border-radius: 12px; display: flex; align-items: center; justify-content: center; flex: none; align-self: flex-start; }
 .nat { display: flex; gap: 14px; }
@@ -128,7 +128,11 @@ circle { transition: stroke-dasharray .7s var(--ease); }
 .btn:disabled { opacity: .45; }
 .metrics { display: flex; gap: 32px; margin-top: 12px; }
 .metrics b { display: block; font-size: 22px; font-weight: 700; letter-spacing: -.6px; line-height: 1.2; }
-.metrics span { font-size: 14px; color: var(--soft); }
+.metrics span { font-size: 14px; color: var(--soft); display: flex; align-items: center; gap: 5px; }
+.metrics svg { color: var(--own); }
+.sign { display: inline-flex; align-items: center; justify-content: center; min-width: 28px; height: 28px; padding: 0 7px; margin-right: 9px; border-radius: 14px; background: var(--own); color: #fff; font-size: 16px; font-weight: 700; font-style: normal; letter-spacing: -.2px; vertical-align: 3px; }
+.new { color: var(--ink); font-weight: 550; }
+.done { color: var(--green); }
 .key { display: flex; flex-wrap: wrap; gap: 6px 22px; margin-top: 12px; font-size: 15px; }
 .key span::before { content: ''; display: inline-block; width: 10px; height: 10px; border-radius: 5px; background: var(--c); margin-right: 8px; }
 .note { font-size: 14px; color: var(--soft); margin-top: 14px; line-height: 1.4; }

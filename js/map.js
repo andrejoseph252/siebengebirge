@@ -1,5 +1,6 @@
 import * as ml from '../vendor/maplibre-gl.mjs';
 import { AREA, WIDE } from './geo.js';
+import { PALETTE, ROCK_COLOR } from './colors.js';
 import { HILLS, SPOTS } from './content.js';
 ml.setWorkerUrl(new URL('../vendor/maplibre-gl-worker.mjs', import.meta.url).href);
 
@@ -15,15 +16,17 @@ function icon(size, draw) {
   const r = 3, c = document.createElement('canvas'); c.width = c.height = size * r; const x = c.getContext('2d'); x.scale(r, r); draw(x, size / 2);
   return [x.getImageData(0, 0, size * r, size * r), { pixelRatio: r }];
 }
-const pin = done => icon(24, (x, m) => {
+const pin = (done, col = C.green) => icon(24, (x, m) => {
   const disc = (r, f) => { x.beginPath(); x.arc(m, m, r, 0, 7); x.fillStyle = f; x.fill(); };
-  disc(11, done ? '#fff' : C.green); disc(9.2, done ? C.green : '#fff');
-  const s = 9; x.beginPath(); [[-.56, .38], [-.08, -.44], [.16, -.06], [.3, -.22], [.6, .38]].forEach(([a, b], i) => x[i ? 'lineTo' : 'moveTo'](m + a * s, m + b * s)); x.closePath(); x.fillStyle = done ? '#fff' : C.green; x.fill();
+  disc(11, done ? '#fff' : col); disc(9.2, done ? col : '#fff');
+  const s = 9; x.beginPath(); [[-.56, .38], [-.08, -.44], [.16, -.06], [.3, -.22], [.6, .38]].forEach(([a, b], i) => x[i ? 'lineTo' : 'moveTo'](m + a * s, m + b * s)); x.closePath(); x.fillStyle = done ? '#fff' : col; x.fill();
 });
 const arrow = col => icon(18, (x, m) => { const s = 6; x.beginPath(); [[1, 0], [-.8, -1], [-.35, 0], [-.8, 1]].forEach(([a, b], i) => x[i ? 'lineTo' : 'moveTo'](m + a * s, m + b * s)); x.closePath(); x.lineJoin = 'round'; x.lineWidth = 3; x.strokeStyle = '#fff'; x.stroke(); x.fillStyle = col; x.fill(); });
 const cone = icon(96, (x, m) => { const g = x.createRadialGradient(m, m, 6, m, m, 46); g.addColorStop(0, 'rgba(22,115,230,.55)'); g.addColorStop(1, 'rgba(22,115,230,0)'); x.fillStyle = g; x.beginPath(); x.moveTo(m, m); x.arc(m, m, 46, -Math.PI / 2 - .42, -Math.PI / 2 + .42); x.fill(); });
 
 const W = (a, b, c) => ['interpolate', ['exponential', 1.5], ['zoom'], 11, a, 14, b, 17, c];
+const SIDE = (a, b, c) => ['interpolate', ['exponential', 1.5], ['zoom'], 11, ['*', ['get', 'o'], a], 14, ['*', ['get', 'o'], b], 17, ['*', ['get', 'o'], c]]; // routes on the same path run side by side
+const THIN = (a, b) => W(...a.map((v, i) => ['case', ['get', 'thin'], v, b[i]]));
 const lyr = (id, source, paint, x = {}) => ({ id, source, type: 'line', layout: { 'line-cap': 'round', 'line-join': 'round', ...x.layout }, paint, ...(x.filter && { filter: x.filter }), ...(x.minzoom && { minzoom: x.minzoom }) });
 const label = (id, source, field, size, color, x = {}) => ({ id, source, type: 'symbol', layout: { 'text-field': field, 'text-font': x.bold ? BOLD : FONT, 'text-size': size, 'text-max-width': 9, ...x.layout }, paint: { 'text-color': color, 'text-halo-color': C.halo, 'text-halo-width': 1.6, 'text-halo-blur': .6, ...x.paint }, ...(x.filter && { filter: x.filter }), ...(x.minzoom && { minzoom: x.minzoom }) });
 
@@ -33,7 +36,7 @@ const style = {
   sources: {
     'relief-wide': image('relief-wide', WIDE), relief: image('relief', AREA),
     ...Object.fromEntries(['around', 'contours', 'water', 'roads', 'tracks', 'reserve', 'towns'].map(k => [k, { type: 'geojson', data: `${D}${k}.geojson` }])),
-    ...Object.fromEntries(['net', 'all', 'route', 'pick', 'hills', 'spots', 'me', 'notes', 'stops', 'cursor'].map(k => [k, { type: 'geojson', data: EMPTY }])),
+    ...Object.fromEntries(['net', 'all', 'badges', 'route', 'pick', 'hills', 'spots', 'me', 'notes', 'stops', 'cursor'].map(k => [k, { type: 'geojson', data: EMPTY }])),
   },
   layers: [
     { id: 'bg', type: 'background', paint: { 'background-color': '#F4F7E8' } },
@@ -57,12 +60,12 @@ const style = {
     lyr('net', 'net', { 'line-color': ['case', ['get', 'c'], '#C9CDC4', '#FFFFFF'], 'line-width': W(.8, 2, 6.4) }, { filter: ['!=', ['get', 'w'], true] }),
     lyr('walked-case', 'net', { 'line-color': '#FFFFFF', 'line-width': W(4.4, 6.4, 13) }, { filter: ['==', ['get', 'w'], true] }),
     lyr('walked', 'net', { 'line-color': C.walked, 'line-width': W(2.6, 3.6, 8) }, { filter: ['==', ['get', 'w'], true] }),
-    lyr('all-case', 'all', { 'line-color': '#FFFFFF', 'line-opacity': .8, 'line-width': W(2.6, 4.6, 9) }),
-    lyr('all', 'all', { 'line-color': C.green, 'line-opacity': .8, 'line-width': W(1.4, 2.6, 5) }),
+    lyr('all-case', 'all', { 'line-color': '#FFFFFF', 'line-opacity': .9, 'line-width': W(2.6, 4.6, 9), 'line-offset': SIDE(2.6, 4, 6) }),
+    lyr('all', 'all', { 'line-color': ['get', 'c'], 'line-width': W(1.4, 2.6, 5), 'line-offset': SIDE(2.6, 4, 6) }),
     lyr('pick', 'pick', { 'line-color': C.blue, 'line-opacity': .5, 'line-width': W(7, 10, 18) }),
     lyr('route-case', 'route', { 'line-color': '#FFFFFF', 'line-width': W(6, 9, 15) }),
-    lyr('route', 'route', { 'line-color': ['match', ['get', 'k'], 'old', C.walked, 'done', C.walked, C.green], 'line-width': W(3.6, 5.6, 10) }),
-    { id: 'arrows', type: 'symbol', source: 'route', layout: { 'symbol-placement': 'line', 'symbol-spacing': 90, 'icon-image': ['match', ['get', 'k'], 'new', 'arrow-new', 'arrow-old'], 'icon-rotation-alignment': 'map', 'icon-allow-overlap': true, 'icon-size': ['interpolate', ['linear'], ['zoom'], 11, .6, 14, 1] } },
+    lyr('route', 'route', { 'line-color': ['match', ['get', 'k'], 'old', C.walked, 'done', C.walked, ['get', 'c']], 'line-width': W(3.6, 5.6, 10) }),
+    { id: 'arrows', type: 'symbol', source: 'route', layout: { 'symbol-placement': 'line', 'symbol-spacing': 90, 'icon-image': ['match', ['get', 'k'], 'new', ['concat', 'arrow-', ['get', 'c']], 'arrow-old'], 'icon-rotation-alignment': 'map', 'icon-allow-overlap': true, 'icon-size': ['interpolate', ['linear'], ['zoom'], 11, .6, 14, 1] } },
     label('contour-label', 'contours', ['to-string', ['get', 'e']], 10.5, '#184E2E', { filter: ['==', ['get', 'k'], 2], minzoom: 13, layout: { 'symbol-placement': 'line', 'symbol-spacing': 420, 'text-padding': 12 }, paint: { 'text-halo-color': '#DCEBC0' } }),
     label('stream-label', 'water', ['get', 'n'], 11, '#2B7396', { filter: ['all', ['==', ['get', 'k'], 's'], ['!=', ['get', 'n'], '']], minzoom: 13.5, layout: { 'symbol-placement': 'line', 'symbol-spacing': 500, 'text-letter-spacing': .06 } }),
     label('town-around', 'around', ['get', 'n'], 12, '#7A857D', { filter: ['has', 'n'], layout: { 'symbol-sort-key': 60 } }),
@@ -72,8 +75,11 @@ const style = {
     { ...label('spots', 'spots', ['get', 'name'], 11.5, '#3F5146', { minzoom: 13.6, layout: { 'text-offset': [0, .7], 'text-anchor': 'top', 'icon-image': 'spot', 'text-optional': true, 'symbol-sort-key': 40 } }) },
     ...[false, true].map(minor => label(minor ? 'hills-minor' : 'hills', 'hills', ['format', ['get', 'name'], {}, ' ', {}, ['get', 'h'], { 'text-color': '#3F5146', 'text-font': ['literal', FONT] }], ['interpolate', ['linear'], ['zoom'], 11, 11.5, 14, 14], C.ink, {
       bold: true, filter: ['==', ['get', 'minor'], minor], minzoom: minor ? 12.7 : undefined,
-      layout: { 'icon-image': ['case', ['get', 'done'], 'hill-done', 'hill'], 'icon-size': ['interpolate', ['linear'], ['zoom'], 10.8, ['case', ['get', 'sel'], 1.2, .74], 12.6, ['case', ['get', 'sel'], 1.4, minor ? .8 : 1]], 'icon-allow-overlap': !minor, 'icon-ignore-placement': false, 'text-optional': true, 'text-variable-anchor-offset': ['match', ['get', 'id'], 'wolkenburg', ['literal', ['left', [.95, 0], 'bottom', [0, -.95]]], 'nonnenstromberg', ['literal', ['left', [.95, 0], 'top', [0, .95]]], ['literal', ['top', [0, .95], 'bottom', [0, -.95], 'left', [.95, 0], 'right', [-.95, 0]]]], 'text-justify': 'auto', 'text-max-width': 20, 'symbol-sort-key': ['get', 'rank'] },
+      layout: { 'icon-image': ['get', 'icon'], 'icon-size': ['interpolate', ['linear'], ['zoom'], 10.8, ['case', ['get', 'sel'], 1.2, .74], 12.6, ['case', ['get', 'sel'], 1.4, minor ? .8 : 1]], 'icon-allow-overlap': !minor, 'icon-ignore-placement': false, 'text-optional': true, 'text-variable-anchor-offset': ['match', ['get', 'id'], 'wolkenburg', ['literal', ['left', [.95, 0], 'bottom', [0, -.95]]], 'nonnenstromberg', ['literal', ['left', [.95, 0], 'top', [0, .95]]], ['literal', ['top', [0, .95], 'bottom', [0, -.95], 'left', [.95, 0], 'right', [-.95, 0]]]], 'text-justify': 'auto', 'text-max-width': 20, 'symbol-sort-key': ['get', 'rank'] },
     })),
+    { id: 'badges', type: 'circle', source: 'badges', paint: { 'circle-color': ['get', 'c'], 'circle-radius': ['case', ['==', ['get', 'no'], ''], 5, ['>', ['length', ['get', 'no']], 2], 11.5, 9.5], 'circle-stroke-color': '#fff', 'circle-stroke-width': 2 } },
+    { ...label('badge-no', 'badges', ['get', 'no'], 11.5, '#fff', { bold: true, layout: { 'text-allow-overlap': true, 'text-padding': 7 } }), paint: { 'text-color': '#fff' } },
+    label('badge-name', 'badges', ['get', 'n'], 12, C.ink, { bold: true, layout: { 'text-variable-anchor-offset': ['literal', ['top', [0, .8], 'bottom', [0, -.8], 'left', [.8, 0], 'right', [-.8, 0]]], 'text-justify': 'auto', 'text-max-width': 11, 'text-padding': 4 } }),
     { id: 'cursor', type: 'circle', source: 'cursor', paint: { 'circle-radius': 6, 'circle-color': C.ink, 'circle-stroke-color': '#fff', 'circle-stroke-width': 2.5 } },
     { id: 'cone', type: 'symbol', source: 'me', filter: ['has', 'a'], layout: { 'icon-image': 'cone', 'icon-rotate': ['get', 'a'], 'icon-rotation-alignment': 'map', 'icon-allow-overlap': true, 'icon-ignore-placement': true } },
     { id: 'me', type: 'circle', source: 'me', paint: { 'circle-radius': 9, 'circle-color': C.blue, 'circle-stroke-color': '#fff', 'circle-stroke-width': 3.5 } },
@@ -86,17 +92,20 @@ export async function createMap(el) {
   map.touchZoomRotate.disableRotation(); map.keyboard.disableRotation();
   const add = (n, i) => map.addImage(n, ...i);
   await new Promise(ok => map.once('style.load', ok));
-  add('hill', pin(false)); add('hill-done', pin(true)); add('arrow-new', arrow(C.green)); add('arrow-old', arrow(C.walked)); add('cone', cone);
+  add('hill', pin(false)); add('hill-done', pin(true)); for (const c of [C.green, ...PALETTE]) add('arrow-' + c, arrow(c)); for (const [k, c] of Object.entries(ROCK_COLOR)) add('hill-' + k, pin(true, c)); add('arrow-old', arrow(C.walked)); add('cone', cone);
   add('spot', icon(10, (x, m) => { x.beginPath(); x.arc(m, m, 4, 0, 7); x.fillStyle = '#3F5146'; x.fill(); x.lineWidth = 1.6; x.strokeStyle = '#fff'; x.stroke(); }));
   let gone; const set = (id, f) => map.getSource(id).setData(fc(f));
   return {
     map, set,
     fit(b, pad, opt = {}) { map.fitBounds(b, { padding: pad, maxZoom: 15, duration: 700, ...opt }); },
-    hills(done, sel) { set('hills', HILLS.map((h, i) => point(h.p, { id: h.id, name: h.name, h: String(h.h), minor: !h.seven, done: done.has(h.id), sel: h.id === sel, rank: i }))); },
+    hills(done, sel, rocks) { set('hills', HILLS.map((h, i) => point(h.p, { id: h.id, name: h.name, h: String(h.h), minor: !h.seven, icon: rocks ? (h.rock ? 'hill-' + h.rock : 'hill') : done.has(h.id) ? 'hill-done' : 'hill', sel: h.id === sel, rank: i }))); },
     spots() { set('spots', SPOTS.map(s => point(s.p, { id: s.id, name: s.name }))); },
     show(id, on) { map.setLayoutProperty(id, 'visibility', on ? 'visible' : 'none'); },
     /** Many routes at once are drawn thinner. */
-    busy(on) { map.setPaintProperty('all', 'line-width', on ? W(1.2, 2.6, 5) : W(2.4, 3.6, 6)); map.setPaintProperty('all-case', 'line-width', on ? W(2.4, 4.6, 9) : W(4.4, 6.4, 10)); map.setPaintProperty('all', 'line-opacity', on ? .65 : .95); },
+    busy(on) {
+      map.setPaintProperty('all', 'line-width', on ? THIN([1, 2, 4], [2.4, 3.6, 6]) : W(2.6, 3.8, 6)); map.setPaintProperty('all-case', 'line-width', on ? THIN([1.8, 3.4, 7], [4.2, 6.2, 10]) : W(4.6, 6.6, 10));
+      map.setPaintProperty('all', 'line-opacity', on ? ['case', ['get', 'thin'], .5, 1] : 1); map.setPaintProperty('all-case', 'line-opacity', on ? ['case', ['get', 'thin'], .5, .95] : .95);
+    },
     /** A route appears and disappears softly. Its line is only removed once it has faded. */
     fade(on) {
       const all = { 'route-case': 'line-opacity', route: 'line-opacity', arrows: 'icon-opacity', stops: 'circle-opacity' }; clearTimeout(gone);

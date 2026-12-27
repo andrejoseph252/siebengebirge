@@ -2,7 +2,7 @@
 {
 "g": "Numbered loops",
 "name": "Rund um Thomasberg",
-"len": 14.0,
+"len": 14,
 "lenText": "14 km",
 "time": "4 h",
 "climb": 463,
@@ -11,7 +11,13 @@
 "url": "https://www.siebengebirge.com/index.php/wandern?view=article&id=161&catid=11",
 "gpx": "https://www.siebengebirge.com/downloads/gpx/koewi/tour_1.gpx",
 "no": "1",
-"id": "o-1-rund-um-thomasberg"
+"id": "o-1-rund-um-thomasberg",
+"c": 2,
+"o": 1,
+"b": [
+7.22126,
+50.70448
+]
 },
 {
 "g": "Numbered loops",
@@ -25,7 +31,13 @@
 "url": "https://www.siebengebirge.com/index.php/wandern?view=article&id=162&catid=11",
 "gpx": "https://www.siebengebirge.com/downloads/gpx/koewi/tour_2.gpx",
 "no": "2",
-"id": "o-2-oberdollendorf-and-its-vineyards"
+"id": "o-2-oberdollendorf-and-its-vineyards",
+"c": 4,
+"o": -1,
+"b": [
+7.19072,
+50.6905
+]
 },
 {
 "g": "Numbered loops",
@@ -39,7 +51,13 @@
 "url": "https://www.siebengebirge.com/index.php/wandern?view=article&id=163&catid=11",
 "gpx": "https://www.siebengebirge.com/downloads/gpx/koewi/tour_3.gpx",
 "no": "3",
-"id": "o-3-heisterbach-abbey-landscape"
+"id": "o-3-heisterbach-abbey-landscape",
+"c": 0,
+"o": 0,
+"b": [
+7.22061,
+50.68537
+]
 },
 {
 "g": "Numbered loops",
@@ -53,12 +71,18 @@
 "url": "https://www.siebengebirge.com/index.php/wandern?view=article&id=165&catid=11",
 "gpx": "https://www.siebengebirge.com/downloads/gpx/koewi/tour_5.gpx",
 "no": "5",
-"id": "o-5-der-wanderklassiker-drachenfels-loop"
+"id": "o-5-der-wanderklassiker-drachenfels-loop",
+"c": 6,
+"o": 0,
+"b": [
+7.20986,
+50.6645
+]
 },
 {
 "g": "Numbered loops",
 "name": "Margarethenhöhe and forest inns",
-"len": 9.0,
+"len": 9,
 "lenText": "9 km",
 "time": "2 h 15",
 "climb": 317,
@@ -67,7 +91,13 @@
 "url": "https://www.siebengebirge.com/index.php/wandern?view=article&id=166&catid=11",
 "gpx": "https://www.siebengebirge.com/downloads/gpx/koewi/tour_6.gpx",
 "no": "6",
-"id": "o-6-margarethenhoehe-and-forest-inns"
+"id": "o-6-margarethenhoehe-and-forest-inns",
+"c": 1,
+"o": 1,
+"b": [
+7.24176,
+50.673
+]
 },
 {
 "g": "Numbered loops",
@@ -81,12 +111,18 @@
 "url": "https://www.siebengebirge.com/index.php/wandern?view=article&id=167&catid=11",
 "gpx": "https://www.siebengebirge.com/downloads/gpx/koewi/tour_7.gpx",
 "no": "7",
-"id": "o-7-around-the-grosser-oelberg"
+"id": "o-7-around-the-grosser-oelberg",
+"c": 4,
+"o": -1,
+"b": [
+7.26515,
+50.68698
+]
 },
 {
 "g": "Numbered loops",
 "name": "Ittenbach war cemetery and Frühmeßeiche",
-"len": 8.0,
+"len": 8,
 "lenText": "8 km",
 "time": "2 h",
 "climb": 211,
@@ -95,7 +131,13 @@
 "url": "https://www.siebengebirge.com/index.php/wandern?view=article&id=168&catid=11",
 "gpx": "https://www.siebengebirge.com/downloads/gpx/koewi/tour_8.gpx",
 "no": "8",
-"id": "o-8-ittenbach-war-cemetery-and-fr-hmesseiche"
+"id": "o-8-ittenbach-war-cemetery-and-fr-hmesseiche",
+"c": 3,
+"o": -1,
+"b": [
+7.29268,
+50.66969
+]
 },
 {
 "g": "Numbered loops",
@@ -109,12 +151,18 @@
 "url": "https://www.siebengebirge.com/index.php/wandern?view=article&id=169&catid=11",
 "gpx": "https://www.siebengebirge.com/downloads/wandern/umleitung/r10_5baeche_umleitung.gpx",
 "no": "10",
-"id": "o-10-five-streams"
+"id": "o-10-five-streams",
+"c": 1,
+"o": 1,
+"b": [
+7.29957,
+50.69475
+]
 },
 {
 "g": "Numbered loops",
 "name": "Tretschbachtal and Löwenburg",
-"len": 8.0,
+"len": 8,
 "lenText": "8 km",
 "time": "2 h 45",
 "climb": 306,
@@ -123,7 +171,13 @@
 "url": "https://www.siebengebirge.com/index.php/wandern?view=article&id=172&catid=11",
 "gpx": "https://www.siebengebirge.com/downloads/gpx/baho/tour_13.gpx",
 "no": "13",
-"id": "o-13-tretschbachtal-and-loewenburg"
+"id": "o-13-tretschbachtal-and-loewenburg",
+"c": 2,
+"o": 0,
+"b": [
+7.2343,
+50.65568
+]
 },
 {
 "g": "Numbered loops",
@@ -137,7 +191,13 @@
 "url": "https://www.siebengebirge.com/index.php/wandern?view=article&id=173&catid=11",
 "gpx": "https://www.siebengebirge.com/downloads/gpx/baho/tour_14.gpx",
 "no": "14",
-"id": "o-14-einsiedlertal-and-loewenburg"
+"id": "o-14-einsiedlertal-and-loewenburg",
+"c": 1,
+"o": -1,
+"b": [
+7.26057,
+50.65276
+]
 },
 {
 "g": "Numbered loops",
@@ -151,7 +211,13 @@
 "url": "https://www.siebengebirge.com/index.php/wandern?view=article&id=174&catid=11",
 "gpx": "https://www.siebengebirge.com/downloads/gpx/baho/tour_15.gpx",
 "no": "15",
-"id": "o-15-servatiushof-fr-hmesseiche-and-logebach"
+"id": "o-15-servatiushof-fr-hmesseiche-and-logebach",
+"c": 5,
+"o": 0,
+"b": [
+7.29088,
+50.65048
+]
 },
 {
 "g": "Numbered loops",
@@ -165,7 +231,13 @@
 "url": "https://www.siebengebirge.com/index.php/wandern?view=article&id=175&catid=11",
 "gpx": "https://www.siebengebirge.com/downloads/gpx/baho/tour_17.gpx",
 "no": "17",
-"id": "o-17-leyberg-and-himmerich"
+"id": "o-17-leyberg-and-himmerich",
+"c": 6,
+"o": 1,
+"b": [
+7.25249,
+50.63049
+]
 },
 {
 "g": "Numbered loops",
@@ -179,7 +251,13 @@
 "url": "https://www.siebengebirge.com/index.php/wandern?view=article&id=176&catid=11",
 "gpx": "https://www.siebengebirge.com/downloads/gpx/rheinbreitbach/tour_18.gpx",
 "no": "18",
-"id": "o-18-schmelze-auge-gottes-and-eischeider-kopf"
+"id": "o-18-schmelze-auge-gottes-and-eischeider-kopf",
+"c": 5,
+"o": 0,
+"b": [
+7.26801,
+50.6123
+]
 },
 {
 "g": "Numbered loops",
@@ -193,7 +271,13 @@
 "url": "https://www.siebengebirge.com/index.php/wandern?view=article&id=177&catid=11",
 "gpx": "https://www.siebengebirge.com/downloads/gpx/unkel/tour_20.gpx",
 "no": "20",
-"id": "o-20-unkel-rheinsteig-vineyards-and-rheinbreitbach"
+"id": "o-20-unkel-rheinsteig-vineyards-and-rheinbreitbach",
+"c": 1,
+"o": 1,
+"b": [
+7.22153,
+50.61912
+]
 },
 {
 "g": "Numbered loops",
@@ -207,7 +291,13 @@
 "url": "https://www.siebengebirge.com/index.php/wandern?view=article&id=178&catid=11",
 "gpx": "https://www.siebengebirge.com/downloads/gpx/unkel/tour_21.gpx",
 "no": "21",
-"id": "o-21-h-hnerbach-and-erpeler-ley"
+"id": "o-21-h-hnerbach-and-erpeler-ley",
+"c": 4,
+"o": 1,
+"b": [
+7.25098,
+50.58389
+]
 },
 {
 "g": "Numbered loops",
@@ -221,7 +311,13 @@
 "url": "https://www.siebengebirge.com/index.php/wandern?view=article&id=179&catid=11",
 "gpx": "https://www.siebengebirge.com/downloads/gpx/unkel/tour_22.gpx",
 "no": "22",
-"id": "o-22-minderberg-and-naak"
+"id": "o-22-minderberg-and-naak",
+"c": 2,
+"o": 1,
+"b": [
+7.29645,
+50.59753
+]
 },
 {
 "g": "Signature day walks",
@@ -235,12 +331,18 @@
 "note": "Ten summit views and five forest inns. Not signposted, so follow the line in the app.",
 "url": "https://www.siebengebirge.com/index.php/wandern?view=article&id=150&catid=11",
 "gpx": "https://www.siebengebirge.com/downloads/gpx/bergaussichten/bergaussichten.gpx",
-"id": "o-weg-der-10-bergaussichten"
+"id": "o-weg-der-10-bergaussichten",
+"c": 4,
+"o": 1,
+"b": [
+7.24431,
+50.6816
+]
 },
 {
 "g": "Signature day walks",
 "name": "Beethovenwanderweg",
-"len": 15.0,
+"len": 15,
 "lenText": "15 km",
 "time": "4 h 45",
 "climb": 720,
@@ -249,7 +351,13 @@
 "note": "Links Heisterbach, Petersberg and Drachenfels. Signed anticlockwise.",
 "url": "https://www.siebengebirge.com/index.php/wandern?view=article&id=147&catid=11",
 "gpx": "https://www.siebengebirge.com/downloads/gpx/wandern-vor-ort/beethovenwanderweg.gpx",
-"id": "o-beethovenwanderweg"
+"id": "o-beethovenwanderweg",
+"c": 1,
+"o": 1,
+"b": [
+7.216,
+50.69723
+]
 },
 {
 "g": "Signature day walks",
@@ -263,7 +371,13 @@
 "note": "The tourism board’s favourite Rheinsteig section, as a loop.",
 "url": "https://www.siebengebirge.com/index.php/wandern?view=article&id=197&catid=11",
 "gpx": "https://www.siebengebirge.com/downloads/gpx/kapellen-schleifen/runde_sieben.gpx",
-"id": "o-die-rundesieben"
+"id": "o-die-rundesieben",
+"c": 5,
+"o": 0,
+"b": [
+7.21848,
+50.66027
+]
 },
 {
 "g": "Signature day walks",
@@ -277,7 +391,13 @@
 "note": "New in autumn 2026. Eight information posts, signed anticlockwise.",
 "url": "https://www.siebengebirge.com/index.php/wandern?view=article&id=259&catid=11",
 "gpx": "https://www.siebengebirge.com/downloads/gpx/adenauer-wanderweg/adenauer-wanderweg.gpx",
-"id": "o-adenauer-wanderweg"
+"id": "o-adenauer-wanderweg",
+"c": 6,
+"o": 1,
+"b": [
+7.24616,
+50.66522
+]
 },
 {
 "g": "Wilderness paths",
@@ -291,7 +411,13 @@
 "note": "Margarethenhöhe, Erpelntalskopf, Löwenburg",
 "url": "https://www.vv-siebengebirge.de/wege-zur-wildnis/",
 "no": "L",
-"id": "o-l-loewenburg"
+"id": "o-l-loewenburg",
+"c": 3,
+"o": -1,
+"b": [
+7.25312,
+50.66337
+]
 },
 {
 "g": "Wilderness paths",
@@ -305,12 +431,18 @@
 "note": "Margarethenhöhe, Geisberg, Drachenfels",
 "url": "https://www.vv-siebengebirge.de/wege-zur-wildnis/",
 "no": "D",
-"id": "o-d-drachenfels"
+"id": "o-d-drachenfels",
+"c": 2,
+"o": 0,
+"b": [
+7.21784,
+50.66925
+]
 },
 {
 "g": "Wilderness paths",
 "name": "Tretschbach",
-"len": 7.0,
+"len": 7,
 "lenText": "7 km",
 "time": "3 h",
 "climb": 290,
@@ -319,12 +451,18 @@
 "note": "Tretschbach ravine, Breiberg slope, Schaaffhausenkanzel",
 "url": "https://www.vv-siebengebirge.de/wege-zur-wildnis/",
 "no": "T",
-"id": "o-t-tretschbach"
+"id": "o-t-tretschbach",
+"c": 1,
+"o": 1,
+"b": [
+7.22953,
+50.65338
+]
 },
 {
 "g": "Wilderness paths",
 "name": "Nonnenstromberg",
-"len": 5.0,
+"len": 5,
 "lenText": "5 km",
 "time": "2 h 15",
 "climb": 150,
@@ -333,7 +471,13 @@
 "note": "Stenzelberg to Nonnenstromberg",
 "url": "https://www.vv-siebengebirge.de/wege-zur-wildnis/",
 "no": "N",
-"id": "o-n-nonnenstromberg"
+"id": "o-n-nonnenstromberg",
+"c": 3,
+"o": 1,
+"b": [
+7.22231,
+50.69344
+]
 },
 {
 "g": "Wilderness paths",
@@ -347,7 +491,13 @@
 "note": "Old pilgrim paths on the Petersberg",
 "url": "https://www.vv-siebengebirge.de/wege-zur-wildnis/",
 "no": "P",
-"id": "o-p-petersberg"
+"id": "o-p-petersberg",
+"c": 5,
+"o": 1,
+"b": [
+7.19396,
+50.68353
+]
 },
 {
 "g": "Geology walks",
@@ -361,12 +511,18 @@
 "url": "https://www.siebengebirge.com/index.php/wandern?view=article&id=180&catid=11",
 "gpx": "https://www.siebengebirge.com/downloads/gpx/geowanderungen/G1_rabenlay.gpx",
 "no": "G1",
-"id": "o-g1-rabenlay"
+"id": "o-g1-rabenlay",
+"c": 3,
+"o": 0,
+"b": [
+7.17539,
+50.71301
+]
 },
 {
 "g": "Geology walks",
 "name": "Weilberg",
-"len": 6.0,
+"len": 6,
 "lenText": "6 km",
 "time": "2 h",
 "climb": 220,
@@ -375,7 +531,13 @@
 "url": "https://www.siebengebirge.com/index.php/wandern?view=article&id=181&catid=11",
 "gpx": "https://www.siebengebirge.com/downloads/gpx/geowanderungen/G2_weilberg.gpx",
 "no": "G2",
-"id": "o-g2-weilberg"
+"id": "o-g2-weilberg",
+"c": 6,
+"o": 1,
+"b": [
+7.21416,
+50.69787
+]
 },
 {
 "g": "Geology walks",
@@ -389,7 +551,13 @@
 "url": "https://www.siebengebirge.com/index.php/wandern?view=article&id=182&catid=11",
 "gpx": "https://www.siebengebirge.com/downloads/gpx/geowanderungen/G3_stenzelberg.gpx",
 "no": "G3",
-"id": "o-g3-stenzelberg"
+"id": "o-g3-stenzelberg",
+"c": 5,
+"o": 0,
+"b": [
+7.25002,
+50.69036
+]
 },
 {
 "g": "Geology walks",
@@ -403,7 +571,13 @@
 "url": "https://www.siebengebirge.com/index.php/wandern?view=article&id=183&catid=11",
 "gpx": "https://www.siebengebirge.com/downloads/gpx/geowanderungen/G4_eudenberg.gpx",
 "no": "G4",
-"id": "o-g4-eudenberg"
+"id": "o-g4-eudenberg",
+"c": 1,
+"o": 0,
+"b": [
+7.34878,
+50.68898
+]
 },
 {
 "g": "Geology walks",
@@ -417,7 +591,13 @@
 "url": "https://www.siebengebirge.com/index.php/wandern?view=article&id=184&catid=11",
 "gpx": "https://www.siebengebirge.com/downloads/gpx/geowanderungen/G5_huehnerberg.gpx",
 "no": "G5",
-"id": "o-g5-h-hnerberg"
+"id": "o-g5-h-hnerberg",
+"c": 5,
+"o": 1,
+"b": [
+7.31389,
+50.69525
+]
 },
 {
 "g": "Geology walks",
@@ -431,12 +611,18 @@
 "url": "https://www.siebengebirge.com/index.php/wandern?view=article&id=185&catid=11",
 "gpx": "https://www.siebengebirge.com/downloads/gpx/geowanderungen/G6_hoelle.gpx",
 "no": "G6",
-"id": "o-g6-hoelle"
+"id": "o-g6-hoelle",
+"c": 3,
+"o": -1,
+"b": [
+7.19754,
+50.67475
+]
 },
 {
 "g": "Geology walks",
 "name": "Einsiedlertal",
-"len": 7.0,
+"len": 7,
 "lenText": "7 km",
 "time": "2 h 30",
 "climb": 284,
@@ -445,19 +631,31 @@
 "url": "https://www.siebengebirge.com/index.php/wandern?view=article&id=186&catid=11",
 "gpx": "https://www.siebengebirge.com/downloads/gpx/geowanderungen/G8_einsiedlertal.gpx",
 "no": "G8",
-"id": "o-g8-einsiedlertal"
+"id": "o-g8-einsiedlertal",
+"c": 4,
+"o": -1,
+"b": [
+7.2678,
+50.65646
+]
 },
 {
 "g": "Geology walks",
 "name": "Bad Honnef",
-"len": 4.0,
+"len": 4,
 "lenText": "4 km",
 "time": "1 h",
 "note": "Mineral springs in town",
 "url": "https://www.siebengebirge.com/index.php/wandern?view=article&id=187&catid=11",
 "gpx": "https://www.siebengebirge.com/downloads/gpx/geowanderungen/G9_badhonnef.gpx",
 "no": "G9",
-"id": "o-g9-bad-honnef"
+"id": "o-g9-bad-honnef",
+"c": 4,
+"o": 0,
+"b": [
+7.21689,
+50.64325
+]
 },
 {
 "g": "Geology walks",
@@ -470,12 +668,18 @@
 "note": "Loop from Selhof up toward the Himmerich and Mittelberg",
 "gpx": "https://www.siebengebirge.com/downloads/gpx/geowanderungen/G10_himmerich.gpx",
 "no": "G10",
-"id": "o-g10-himmerich"
+"id": "o-g10-himmerich",
+"c": 5,
+"o": 0,
+"b": [
+7.27822,
+50.63962
+]
 },
 {
 "g": "Geology walks",
 "name": "Leyberg",
-"len": 5.0,
+"len": 5,
 "lenText": "5 km",
 "time": "2 h",
 "climb": 195,
@@ -484,7 +688,13 @@
 "url": "https://www.siebengebirge.com/index.php/wandern?view=article&id=189&catid=11",
 "gpx": "https://www.siebengebirge.com/downloads/gpx/geowanderungen/G11_leyberg.gpx",
 "no": "G11",
-"id": "o-g11-leyberg"
+"id": "o-g11-leyberg",
+"c": 2,
+"o": 1,
+"b": [
+7.24545,
+50.63257
+]
 },
 {
 "g": "Geology walks",
@@ -498,12 +708,18 @@
 "url": "https://www.siebengebirge.com/index.php/wandern?view=article&id=190&catid=11",
 "gpx": "https://www.siebengebirge.com/downloads/gpx/geowanderungen/G12_asberg.gpx",
 "no": "G12",
-"id": "o-g12-asberg"
+"id": "o-g12-asberg",
+"c": 1,
+"o": 0,
+"b": [
+7.30851,
+50.61859
+]
 },
 {
 "g": "Geology walks",
 "name": "Breite Heide",
-"len": 7.0,
+"len": 7,
 "lenText": "7 km",
 "time": "3 h",
 "climb": 251,
@@ -512,12 +728,18 @@
 "url": "https://www.siebengebirge.com/index.php/wandern?view=article&id=191&catid=11",
 "gpx": "https://www.siebengebirge.com/downloads/gpx/geowanderungen/G13_breiteHeide.gpx",
 "no": "G13",
-"id": "o-g13-breite-heide"
+"id": "o-g13-breite-heide",
+"c": 4,
+"o": -1,
+"b": [
+7.23463,
+50.61569
+]
 },
 {
 "g": "Geology walks",
 "name": "Stuxberg",
-"len": 6.0,
+"len": 6,
 "lenText": "6 km",
 "time": "2 h 30",
 "climb": 168,
@@ -526,7 +748,13 @@
 "url": "https://www.siebengebirge.com/index.php/wandern?view=article&id=192&catid=11",
 "gpx": "https://www.siebengebirge.com/downloads/gpx/geowanderungen/G14_stuxberg.gpx",
 "no": "G14",
-"id": "o-g14-stuxberg"
+"id": "o-g14-stuxberg",
+"c": 2,
+"o": -1,
+"b": [
+7.25209,
+50.59606
+]
 },
 {
 "g": "Geology walks",
@@ -540,7 +768,13 @@
 "url": "https://www.siebengebirge.com/index.php/wandern?view=article&id=193&catid=11",
 "gpx": "https://www.siebengebirge.com/downloads/gpx/geowanderungen/G15_erpelerLey.gpx",
 "no": "G15",
-"id": "o-g15-erpeler-ley"
+"id": "o-g15-erpeler-ley",
+"c": 1,
+"o": 0,
+"b": [
+7.2594,
+50.58016
+]
 },
 {
 "g": "Short walks",
@@ -554,7 +788,13 @@
 "url": "https://www.siebengebirge.com/index.php/wandern?view=article&id=170&catid=11",
 "gpx": "https://www.siebengebirge.com/downloads/gpx/koewi/tour_R1.gpx",
 "no": "R1",
-"id": "o-r1-ponds-and-fields"
+"id": "o-r1-ponds-and-fields",
+"c": 3,
+"o": 0,
+"b": [
+7.21186,
+50.70149
+]
 },
 {
 "g": "Short walks",
@@ -568,12 +808,18 @@
 "url": "https://www.siebengebirge.com/index.php/wandern?view=article&id=170&catid=11",
 "gpx": "https://www.siebengebirge.com/downloads/gpx/koewi/tour_R2.gpx",
 "no": "R2",
-"id": "o-r2-way-of-the-stones"
+"id": "o-r2-way-of-the-stones",
+"c": 4,
+"o": 1,
+"b": [
+7.22554,
+50.68732
+]
 },
 {
 "g": "Short walks",
 "name": "Herrenweg",
-"len": 4.0,
+"len": 4,
 "lenText": "4 km",
 "time": "1 h",
 "climb": 66,
@@ -582,7 +828,13 @@
 "url": "https://www.siebengebirge.com/index.php/wandern?view=article&id=170&catid=11",
 "gpx": "https://www.siebengebirge.com/downloads/gpx/koewi/tour_R3.gpx",
 "no": "R3",
-"id": "o-r3-herrenweg"
+"id": "o-r3-herrenweg",
+"c": 1,
+"o": 0,
+"b": [
+7.19355,
+50.68446
+]
 },
 {
 "g": "Short walks",
@@ -596,7 +848,13 @@
 "url": "https://www.siebengebirge.com/index.php/wandern?view=article&id=170&catid=11",
 "gpx": "https://www.siebengebirge.com/downloads/gpx/koewi/tour_R4.gpx",
 "no": "R4",
-"id": "o-r4-mills-forest-and-wine"
+"id": "o-r4-mills-forest-and-wine",
+"c": 2,
+"o": 1,
+"b": [
+7.19025,
+50.70203
+]
 },
 {
 "g": "Short walks",
@@ -610,7 +868,13 @@
 "url": "https://www.siebengebirge.com/index.php/wandern?view=article&id=171&catid=11",
 "gpx": "https://www.siebengebirge.com/downloads/gpx/koewi/tour_R5.gpx",
 "no": "R5",
-"id": "o-r5-nachtigallental-to-drachenfels"
+"id": "o-r5-nachtigallental-to-drachenfels",
+"c": 2,
+"o": 1,
+"b": [
+7.21155,
+50.6661
+]
 },
 {
 "g": "Short walks",
@@ -624,7 +888,13 @@
 "url": "https://www.siebengebirge.com/index.php/wandern?view=article&id=171&catid=11",
 "gpx": "https://www.siebengebirge.com/downloads/gpx/koewi/tour_R6.gpx",
 "no": "R6",
-"id": "o-r6-eselsweg-to-drachenfels"
+"id": "o-r6-eselsweg-to-drachenfels",
+"c": 0,
+"o": -1,
+"b": [
+7.19845,
+50.67403
+]
 },
 {
 "g": "Short walks",
@@ -634,7 +904,8 @@
 "time": "",
 "start": "Circles the Großer Ölberg on compacted track",
 "url": "https://hiking.waymarkedtrails.org/#route?id=2911296",
-"id": "o-oelberg-rundweg"
+"id": "o-oelberg-rundweg",
+"c": 0
 },
 {
 "g": "Short walks",
@@ -644,12 +915,13 @@
 "time": "",
 "start": "Through the vineyards, partly on the Rheinsteig",
 "url": "https://de.wikipedia.org/wiki/Siebengebirge",
-"id": "o-weinwanderweg-oberdollendorf"
+"id": "o-weinwanderweg-oberdollendorf",
+"c": 0
 },
 {
 "g": "Short walks",
 "name": "Unkeler Stelenweg",
-"len": 8.0,
+"len": 8,
 "lenText": "8 km, or 6.5 km short",
 "time": "2 h 30 or 2 h",
 "climb": 192,
@@ -657,7 +929,13 @@
 "start": "Fifteen information posts through Unkel’s vineyards",
 "url": "https://www.siebengebirge.com/index.php/wandern?view=article&id=232&catid=11",
 "gpx": "https://www.siebengebirge.com/downloads/gpx/unkeler-stelenweg/Unkeler_Stelenweg_lang.gpx",
-"id": "o-unkeler-stelenweg"
+"id": "o-unkeler-stelenweg",
+"c": 6,
+"o": 0,
+"b": [
+7.22444,
+50.59703
+]
 },
 {
 "g": "Short walks",
@@ -670,7 +948,13 @@
 "start": "Orsberg and Bruchhausen, add-on to the Stelenweg",
 "url": "https://www.siebengebirge.com/index.php/wandern?view=article&id=232&catid=11",
 "gpx": "https://www.siebengebirge.com/downloads/gpx/unkeler-stelenweg/Kultur_Geo_Schleife.gpx",
-"id": "o-kultur-geo-schleife"
+"id": "o-kultur-geo-schleife",
+"c": 5,
+"o": 0,
+"b": [
+7.25416,
+50.60501
+]
 },
 {
 "g": "Short walks",
@@ -680,7 +964,8 @@
 "time": "1 h 30",
 "start": "Children’s trail, 10 stations, Berghausen",
 "url": "https://www.siebengebirge.com/index.php/wandern?view=article&id=158&catid=11",
-"id": "o-zeitsprung"
+"id": "o-zeitsprung",
+"c": 0
 },
 {
 "g": "Short walks",
@@ -690,17 +975,24 @@
 "time": "45 min",
 "start": "Children’s trail, 7 stations, Himberger See",
 "url": "https://www.siebengebirge.com/index.php/wandern?view=article&id=159&catid=11",
-"id": "o-expedition-himberg"
+"id": "o-expedition-himberg",
+"c": 0
 },
 {
 "g": "East of the hills",
 "name": "KapellenWanderung",
-"len": 42.0,
+"len": 42,
 "lenText": "42 km, 12 sections",
 "time": "",
 "start": "Links 12 chapels from Heisterbacherrott",
 "url": "https://www.siebengebirge.com/index.php/wandern?view=article&id=154&catid=11",
-"id": "o-kapellenwanderung"
+"id": "o-kapellenwanderung",
+"c": 6,
+"o": 0,
+"b": [
+7.2391,
+50.72758
+]
 },
 {
 "g": "East of the hills",
@@ -712,7 +1004,13 @@
 "climbText": "~220 m",
 "start": "Haus Schlesien, Heisterbacherrott",
 "url": "https://www.siebengebirge.com/index.php/wandern?view=article&id=194&catid=11",
-"id": "o-kapellenschleife-1"
+"id": "o-kapellenschleife-1",
+"c": 5,
+"o": -1,
+"b": [
+7.23304,
+50.70483
+]
 },
 {
 "g": "East of the hills",
@@ -724,7 +1022,13 @@
 "climbText": "~300 m",
 "start": "Oberpleis centre",
 "url": "https://www.siebengebirge.com/index.php/wandern?view=article&id=195&catid=11",
-"id": "o-kapellenschleife-2"
+"id": "o-kapellenschleife-2",
+"c": 5,
+"o": -1,
+"b": [
+7.27615,
+50.70926
+]
 },
 {
 "g": "East of the hills",
@@ -736,7 +1040,13 @@
 "climbText": "~330 m",
 "start": "Gräfenhohn car park",
 "url": "https://www.siebengebirge.com/index.php/wandern?view=article&id=196&catid=11",
-"id": "o-kapellenschleife-3"
+"id": "o-kapellenschleife-3",
+"c": 2,
+"o": -1,
+"b": [
+7.28106,
+50.68527
+]
 },
 {
 "g": "East of the hills",
@@ -746,7 +1056,8 @@
 "time": "1 h 50",
 "start": "Oelinghoven",
 "url": "https://www.siebengebirge.com/index.php/wandern?view=article&id=160&catid=11",
-"id": "o-lecker-l-ndchen-food-trail"
+"id": "o-lecker-l-ndchen-food-trail",
+"c": 0
 },
 {
 "g": "East of the hills",
@@ -758,7 +1069,13 @@
 "climbText": "288 m",
 "start": "Eudenbach, by Komper Heide, Lökestein and Buchholzer Moor",
 "gpx": "https://www.siebengebirge.com/downloads/gpx/heideweg/heideweg.gpx",
-"id": "o-heideweg"
+"id": "o-heideweg",
+"c": 4,
+"o": 1,
+"b": [
+7.33694,
+50.68699
+]
 },
 {
 "g": "East of the hills",
@@ -768,7 +1085,8 @@
 "time": "",
 "start": "Wülscheider Straße/Waldstraße, Bad Honnef-Wülscheid",
 "url": "https://naturpark-rheinland.de/wp-content/uploads/Faltblatt_KulturlandSchleifen.pdf",
-"id": "o-kulturlandschleife-1-streams-valleys-forest"
+"id": "o-kulturlandschleife-1-streams-valleys-forest",
+"c": 3
 },
 {
 "g": "East of the hills",
@@ -776,7 +1094,8 @@
 "len": 9.4,
 "lenText": "9.4 km",
 "time": "",
-"id": "o-kulturlandschleife-2-orchards-hedges-views"
+"id": "o-kulturlandschleife-2-orchards-hedges-views",
+"c": 6
 },
 {
 "g": "East of the hills",
@@ -784,7 +1103,8 @@
 "len": 9.7,
 "lenText": "9.7 km",
 "time": "",
-"id": "o-kulturlandschleife-3-forest-meadows-pasture"
+"id": "o-kulturlandschleife-3-forest-meadows-pasture",
+"c": 0
 },
 {
 "g": "East of the hills",
@@ -792,6 +1112,7 @@
 "len": 3.5,
 "lenText": "3.5 km",
 "time": "",
-"id": "o-kulturlandschleife-4-pasture-fields-streams"
+"id": "o-kulturlandschleife-4-pasture-fields-streams",
+"c": 3
 }
 ]
