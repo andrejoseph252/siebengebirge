@@ -182,3 +182,23 @@ textarea { min-height: 110px; resize: vertical; }
   #dialog { align-items: center; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::after { transition: none !important; animation-duration: .01ms !important; } }
+
+/* stops and plans */
+.halt { width: var(--z); height: var(--z); border-radius: 50%; flex: none; display: inline-flex; align-items: center; justify-content: center; background: #FFD93B; color: #00713A; border: calc(var(--z) * .09) solid #00713A; font-weight: 800; font-size: calc(var(--z) * .52); line-height: 1; letter-spacing: 0; }
+.halt.train { background: var(--ink); color: #fff; border: 0; }
+.from { display: flex; align-items: center; gap: 6px; margin-top: 4px; }
+.from > span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+h2.first { margin-top: 0; }
+.pick { display: flex; gap: 10px; margin-top: 14px; }
+.pick label { flex: 1; min-width: 0; background: #F2F5EE; border-radius: 18px; padding: 9px 14px 8px; }
+.pick span { display: block; font-size: 13px; color: var(--soft); letter-spacing: 0; }
+.pick input { appearance: none; -webkit-appearance: none; border: 0; background: none; width: 100%; min-height: 28px; padding: 0; font-size: 17px; font-weight: 600; text-align: left; }
+.pick input::-webkit-date-and-time-value { text-align: left; }
+.note.good { background: #E3F0E6; color: #0B4A30; border-radius: 16px; padding: 12px 16px; margin: 0 0 12px; font-size: 15px; }
+.note.alert:first-child { margin: 0 0 12px; font-size: 15px; }
+.when { display: flex; align-items: center; gap: 12px; }
+.when time { width: 44px; flex: none; font-weight: 600; font-variant-numeric: tabular-nums; }
+.when .dot { width: 32px; height: 32px; border-radius: 16px; background: color-mix(in srgb, var(--own) 14%, #fff); color: var(--own); display: flex; align-items: center; justify-content: center; flex: none; }
+.when p { font-size: 14px; color: var(--soft); margin-top: 1px; }
+.when.off .dot { background: #FBE9E2; color: #A8330F; }
+.when.off p { color: #A8330F; }

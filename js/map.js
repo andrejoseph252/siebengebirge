@@ -4,6 +4,7 @@ import { PALETTE, ROCK_COLOR } from './colors.js';
 import { HILLS, SPOTS } from './content.js';
 ml.setWorkerUrl(new URL('../vendor/maplibre-gl-worker.mjs', import.meta.url).href);
 
+export const H = { green: '#00713A', yellow: '#FFD93B' };
 export const C = { ink: '#14201A', green: '#0F6B45', walked: '#E8431C', casing: '#2A6242', halo: '#F6FAEC', blue: '#1673E6' };
 const D = new URL('../data/', import.meta.url).href;
 const FONT = ['-apple-system', 'BlinkMacSystemFont', 'Inter', 'Helvetica Neue', 'sans-serif'], BOLD = ['semibold', ...['-apple-system', 'BlinkMacSystemFont', 'Inter', 'Helvetica Neue', 'sans-serif']] /* the first word sets the weight */;
@@ -21,6 +22,13 @@ const pin = (done, col = C.green) => icon(24, (x, m) => {
   disc(11, done ? '#fff' : col); disc(9.2, done ? col : '#fff');
   const s = 9; x.beginPath(); [[-.56, .38], [-.08, -.44], [.16, -.06], [.3, -.22], [.6, .38]].forEach(([a, b], i) => x[i ? 'lineTo' : 'moveTo'](m + a * s, m + b * s)); x.closePath(); x.fillStyle = done ? '#fff' : col; x.fill();
 });
+// The German stop sign, a green H on yellow, and a train for railway stations.
+const halt = (big, train) => icon(big ? 30 : 20, (x, m) => {
+  const u = m / 10, disc = (r, f) => { x.beginPath(); x.arc(m, m, r * u, 0, 7); x.fillStyle = f; x.fill(); }; disc(9.6, '#fff'); disc(8.3, train ? '#14201A' : H.green); if (!train) disc(6.7, H.yellow);
+  x.strokeStyle = x.fillStyle = train ? '#fff' : H.green; x.lineWidth = 1.7 * u; x.lineCap = 'butt'; const l = (...p) => { x.beginPath(); p.forEach(([a, b], i) => x[i ? 'lineTo' : 'moveTo'](m + a * u, m + b * u)); x.stroke(); };
+  if (!train) { l([-2.3, -3.6], [-2.3, 3.6]); l([2.3, -3.6], [2.3, 3.6]); l([-2.3, 0], [2.3, 0]); return; }
+  x.beginPath(); x.roundRect(m - 3.2 * u, m - 4.6 * u, 6.4 * u, 7.4 * u, 1.6 * u); x.fill(); x.lineWidth = 1.1 * u; l([-2, 3], [-3.1, 5]); l([2, 3], [3.1, 5]); x.fillStyle = '#14201A'; x.fillRect(m - 2.1 * u, m - 3.2 * u, 4.2 * u, 2.6 * u);
+});
 const arrow = col => icon(18, (x, m) => { const s = 6; x.beginPath(); [[1, 0], [-.8, -1], [-.35, 0], [-.8, 1]].forEach(([a, b], i) => x[i ? 'lineTo' : 'moveTo'](m + a * s, m + b * s)); x.closePath(); x.lineJoin = 'round'; x.lineWidth = 3; x.strokeStyle = '#fff'; x.stroke(); x.fillStyle = col; x.fill(); });
 const cone = icon(96, (x, m) => { const g = x.createRadialGradient(m, m, 6, m, m, 46); g.addColorStop(0, 'rgba(22,115,230,.55)'); g.addColorStop(1, 'rgba(22,115,230,0)'); x.fillStyle = g; x.beginPath(); x.moveTo(m, m); x.arc(m, m, 46, -Math.PI / 2 - .42, -Math.PI / 2 + .42); x.fill(); });
 
@@ -36,7 +44,7 @@ const style = {
   sources: {
     'relief-wide': image('relief-wide', WIDE), relief: image('relief', AREA),
     ...Object.fromEntries(['around', 'contours', 'water', 'roads', 'tracks', 'reserve', 'towns'].map(k => [k, { type: 'geojson', data: `${D}${k}.geojson` }])),
-    ...Object.fromEntries(['net', 'all', 'badges', 'route', 'pick', 'hills', 'spots', 'me', 'notes', 'stops', 'cursor'].map(k => [k, { type: 'geojson', data: EMPTY }])),
+    ...Object.fromEntries(['net', 'all', 'badges', 'route', 'pick', 'hills', 'spots', 'me', 'notes', 'stops', 'halts', 'access', 'from', 'cursor'].map(k => [k, { type: 'geojson', data: EMPTY }])),
   },
   layers: [
     { id: 'bg', type: 'background', paint: { 'background-color': '#F4F7E8' } },
@@ -63,6 +71,8 @@ const style = {
     lyr('all-case', 'all', { 'line-color': '#FFFFFF', 'line-opacity': .9, 'line-width': W(2.6, 4.6, 9), 'line-offset': SIDE(2.6, 4, 6) }),
     lyr('all', 'all', { 'line-color': ['get', 'c'], 'line-width': W(1.4, 2.6, 5), 'line-offset': SIDE(2.6, 4, 6) }),
     lyr('pick', 'pick', { 'line-color': C.blue, 'line-opacity': .5, 'line-width': W(7, 10, 18) }),
+    lyr('access-case', 'access', { 'line-color': '#FFFFFF', 'line-width': W(4.6, 7, 12) }),
+    lyr('access', 'access', { 'line-color': C.ink, 'line-width': W(2.2, 3.2, 5.5), 'line-dasharray': [.1, 1.9] }),
     lyr('route-case', 'route', { 'line-color': '#FFFFFF', 'line-width': W(6, 9, 15) }),
     lyr('route', 'route', { 'line-color': ['match', ['get', 'k'], 'old', C.walked, 'done', C.walked, ['get', 'c']], 'line-width': W(3.6, 5.6, 10) }),
     { id: 'arrows', type: 'symbol', source: 'route', layout: { 'symbol-placement': 'line', 'symbol-spacing': 90, 'icon-image': ['match', ['get', 'k'], 'new', ['concat', 'arrow-', ['get', 'c']], 'arrow-old'], 'icon-rotation-alignment': 'map', 'icon-allow-overlap': true, 'icon-size': ['interpolate', ['linear'], ['zoom'], 11, .6, 14, 1] } },
@@ -73,10 +83,12 @@ const style = {
     { id: 'stops', type: 'circle', source: 'stops', paint: { 'circle-radius': 6, 'circle-color': C.ink, 'circle-stroke-color': '#fff', 'circle-stroke-width': 3 } },
     { id: 'notes', type: 'circle', source: 'notes', minzoom: 12.5, paint: { 'circle-radius': 5, 'circle-color': '#8A6BD1', 'circle-stroke-color': '#fff', 'circle-stroke-width': 2 } },
     { ...label('spots', 'spots', ['get', 'name'], 11.5, '#3F5146', { minzoom: 13.6, layout: { 'text-offset': [0, .7], 'text-anchor': 'top', 'icon-image': 'spot', 'text-optional': true, 'symbol-sort-key': 40 } }) },
+    label('halts', 'halts', ['step', ['zoom'], '', 14.2, ['get', 'n']], 11.5, '#1E5A3A', { minzoom: 12.9, layout: { 'icon-image': ['get', 'icon'], 'icon-size': ['interpolate', ['linear'], ['zoom'], 13, .7, 15, 1], 'text-offset': [0, .9], 'text-anchor': 'top', 'text-optional': true, 'icon-padding': 0, 'symbol-sort-key': ['get', 'rank'] } }),
     ...[false, true].map(minor => label(minor ? 'hills-minor' : 'hills', 'hills', ['format', ['get', 'name'], {}, ' ', {}, ['get', 'h'], { 'text-color': '#3F5146', 'text-font': ['literal', FONT] }], ['interpolate', ['linear'], ['zoom'], 11, 11.5, 14, 14], C.ink, {
       bold: true, filter: ['==', ['get', 'minor'], minor], minzoom: minor ? 12.7 : undefined,
       layout: { 'icon-image': ['get', 'icon'], 'icon-size': ['interpolate', ['linear'], ['zoom'], 10.8, ['case', ['get', 'sel'], 1.2, .74], 12.6, ['case', ['get', 'sel'], 1.4, minor ? .8 : 1]], 'icon-allow-overlap': !minor, 'icon-ignore-placement': false, 'text-optional': true, 'text-variable-anchor-offset': ['match', ['get', 'id'], 'wolkenburg', ['literal', ['left', [.95, 0], 'bottom', [0, -.95]]], 'nonnenstromberg', ['literal', ['left', [.95, 0], 'top', [0, .95]]], ['literal', ['top', [0, .95], 'bottom', [0, -.95], 'left', [.95, 0], 'right', [-.95, 0]]]], 'text-justify': 'auto', 'text-max-width': 20, 'symbol-sort-key': ['get', 'rank'] },
     })),
+    label('from', 'from', ['get', 'n'], 13, C.ink, { bold: true, layout: { 'icon-image': ['get', 'icon'], 'icon-allow-overlap': true, 'symbol-sort-key': ['get', 'rank'], 'text-optional': true, 'text-variable-anchor-offset': ['literal', ['top', [0, 1.25], 'bottom', [0, -1.25], 'left', [1.25, 0], 'right', [-1.25, 0]]], 'text-justify': 'auto' } }),
     { id: 'badges', type: 'circle', source: 'badges', paint: { 'circle-color': ['get', 'c'], 'circle-radius': ['case', ['==', ['get', 'no'], ''], 5, ['>', ['length', ['get', 'no']], 2], 11.5, 9.5], 'circle-stroke-color': '#fff', 'circle-stroke-width': 2 } },
     { ...label('badge-no', 'badges', ['get', 'no'], 11.5, '#fff', { bold: true, layout: { 'text-allow-overlap': true, 'text-padding': 7 } }), paint: { 'text-color': '#fff' } },
     label('badge-name', 'badges', ['get', 'n'], 12, C.ink, { bold: true, layout: { 'text-variable-anchor-offset': ['literal', ['top', [0, .8], 'bottom', [0, -.8], 'left', [.8, 0], 'right', [-.8, 0]]], 'text-justify': 'auto', 'text-max-width': 11, 'text-padding': 4 } }),
@@ -92,7 +104,7 @@ export async function createMap(el) {
   map.touchZoomRotate.disableRotation(); map.keyboard.disableRotation();
   const add = (n, i) => map.addImage(n, ...i);
   await new Promise(ok => map.once('style.load', ok));
-  add('hill', pin(false)); add('hill-done', pin(true)); for (const c of [C.green, ...PALETTE]) add('arrow-' + c, arrow(c)); for (const [k, c] of Object.entries(ROCK_COLOR)) add('hill-' + k, pin(true, c)); add('arrow-old', arrow(C.walked)); add('cone', cone);
+  add('hill', pin(false)); add('hill-done', pin(true)); for (const c of [C.green, ...PALETTE]) add('arrow-' + c, arrow(c)); for (const [k, c] of Object.entries(ROCK_COLOR)) add('hill-' + k, pin(true, c)); add('arrow-old', arrow(C.walked)); add('cone', cone); for (const t of ['halt', 'train']) { add(t, halt(false, t === 'train')); add(t + '-big', halt(true, t === 'train')); }
   add('spot', icon(10, (x, m) => { x.beginPath(); x.arc(m, m, 4, 0, 7); x.fillStyle = '#3F5146'; x.fill(); x.lineWidth = 1.6; x.strokeStyle = '#fff'; x.stroke(); }));
   let gone; const set = (id, f) => map.getSource(id).setData(fc(f));
   return {
@@ -100,6 +112,7 @@ export async function createMap(el) {
     fit(b, pad, opt = {}) { map.fitBounds(b, { padding: pad, maxZoom: 15, duration: 700, ...opt }); },
     hills(done, sel, rocks) { set('hills', HILLS.map((h, i) => point(h.p, { id: h.id, name: h.name, h: String(h.h), minor: !h.seven, icon: rocks ? (h.rock ? 'hill-' + h.rock : 'hill') : done.has(h.id) ? 'hill-done' : 'hill', sel: h.id === sel, rank: i }))); },
     spots() { set('spots', SPOTS.map(s => point(s.p, { id: s.id, name: s.name }))); },
+    halts(all, sel) { set('halts', all.map(s => point(s.p, { id: s.id, n: s.n, icon: (s.m === 'train' ? 'train' : 'halt') + (s.id === sel ? '-big' : ''), rank: s.id === sel ? -1 : { train: 0, tram: 1, bus: 2 }[s.m] }))); },
     show(id, on) { map.setLayoutProperty(id, 'visibility', on ? 'visible' : 'none'); },
     /** Many routes at once are drawn thinner. */
     busy(on) {
@@ -108,10 +121,10 @@ export async function createMap(el) {
     },
     /** A route appears and disappears softly. Its line is only removed once it has faded. */
     fade(on) {
-      const all = { 'route-case': 'line-opacity', route: 'line-opacity', arrows: 'icon-opacity', stops: 'circle-opacity' }; clearTimeout(gone);
+      const all = { 'route-case': 'line-opacity', route: 'line-opacity', arrows: 'icon-opacity', stops: 'circle-opacity', access: 'line-opacity', 'access-case': 'line-opacity', from: 'icon-opacity' }; clearTimeout(gone);
       for (const [id, k] of Object.entries(all)) { if (on) { map.setPaintProperty(id, k + '-transition', { duration: 0 }); map.setPaintProperty(id, k, 0); } }
       requestAnimationFrame(() => { for (const [id, k] of Object.entries(all)) { map.setPaintProperty(id, k + '-transition', { duration: on ? 420 : 200 }); map.setPaintProperty(id, k, on ? 1 : 0); } });
-      if (!on) gone = setTimeout(() => { set('route', []); set('stops', []); }, 260);
+      if (!on) gone = setTimeout(() => { set('route', []); set('stops', []); set('access', []); set('from', []); }, 260);
     },
     hit(e, layers, r = 14) { const { x, y } = e.point; return map.queryRenderedFeatures([[x - r, y - r], [x + r, y + r]], { layers }); },
   };

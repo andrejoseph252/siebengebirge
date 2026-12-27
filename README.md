@@ -22,6 +22,9 @@ Walks, saved routes and notes stay in your browser and are never sent anywhere. 
 | `js/app.js` | Screens and actions |
 | `js/sheet.js` | The drawer: a head that stays, a body that scrolls, three heights, gestures |
 | `js/colors.js` | Route and rock colors. `node tools/color_routes.js` hands them out so that neighboring routes differ |
+| `js/plan.js` | Walks from stop to stop, German time, calendar entries |
+| `data/stops.json` | Bus, tram and train stops and the way from them to each route. Made by `tools/build_stops.py`; lines per stop are in `tools/stop_lines.json` |
+| `tools/measure_routes.js` | Measures the routes so lists and pages show the same figures |
 | `js/content.js` | Hills, rock, forest and rules |
 | `tools/build_basemap.py` | Draws the base map in `data/` from open data |
 | `tools/build_surroundings.py` | Draws the plainer map around the detailed one |

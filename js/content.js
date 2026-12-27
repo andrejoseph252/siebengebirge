@@ -33,29 +33,22 @@ export const HILLS = [
   H('ennert', 'Ennert', 151, 50.73185, 7.1588, 'At the northern end of the reserve.'),
   H('holtorferhardt', 'Holtorfer Hardt', 151, 50.73453, 7.17255, 'At the northern end of the reserve.'),
 ];
-const S = (id, name, kind, lat, lon, text) => ({ id, name, kind, p: [lon, lat], text });
+// shut: the weekdays an inn is normally closed, Sunday is 0
+const S = (id, name, kind, lat, lon, text, shut) => ({ id, name, kind, p: [lon, lat], text, shut });
 export const SPOTS = [
-  S('milch', 'Milchhäuschen', 'Inn', 50.67221, 7.22299, 'Between Drachenfels and Margarethenhöhe. Closed Monday to Wednesday.'),
-  S('lhof', 'Löwenburger Hof', 'Inn', 50.66571, 7.252, 'On the saddle below the Löwenburg. Closed Monday and Tuesday.'),
-  S('waid', 'Waidmannsruh', 'Inn', 50.68695, 7.22595, 'Between Stenzelberg and Rosenau. Closed Monday and Tuesday.'),
-  S('oelinn', 'Gasthaus auf dem Oelberg', 'Inn', 50.68223, 7.24823, 'On the summit. Closed Monday and Tuesday.'),
-  S('winzer', 'Winzerhäuschen', 'Inn', 50.66989, 7.20504, 'On the way up the Drachenfels. Closed Monday and Tuesday.'),
+  S('milch', 'Milchhäuschen', 'Inn', 50.67221, 7.22299, 'Between Drachenfels and Margarethenhöhe. Closed Monday to Wednesday.', [1, 2, 3]),
+  S('lhof', 'Löwenburger Hof', 'Inn', 50.66571, 7.252, 'On the saddle below the Löwenburg. Closed Monday and Tuesday.', [1, 2]),
+  S('waid', 'Waidmannsruh', 'Inn', 50.68695, 7.22595, 'Between Stenzelberg and Rosenau. Closed Monday and Tuesday.', [1, 2]),
+  S('oelinn', 'Gasthaus auf dem Oelberg', 'Inn', 50.68223, 7.24823, 'On the summit. Closed Monday and Tuesday.', [1, 2]),
+  S('winzer', 'Winzerhäuschen', 'Inn', 50.66989, 7.20504, 'On the way up the Drachenfels. Closed Monday and Tuesday.', [1, 2]),
   S('schaaff', 'Schaaffhausenkanzel', 'Viewpoint', 50.65518, 7.22736, 'Looks over Bad Honnef and the Rhine.'),
   S('dreiseen', 'Drei-Seen-Blick', 'Viewpoint', 50.67, 7.24559, 'A hut on the Erpelntalskopf.'),
   S('rabenlay', 'Rabenlay', 'Viewpoint', 50.71863, 7.17299, 'A platform above Oberkassel, on a basalt wall.'),
   S('heister', 'Heisterbach', 'Ruin', 50.6953, 7.21281, 'The surviving choir of a Cistercian abbey church begun in 1202.'),
   S('drachenburg', 'Schloss Drachenburg', 'Building', 50.6687, 7.2064, 'A villa-castle built from 1882 to 1884, halfway up the Drachenfels.'),
 ];
-export const STARTS = [
-  { id: 'koenigswinter', name: 'Königswinter', sub: 'Drachenfels railway, valley station', p: [7.19851, 50.67426] },
-  { id: 'margarethen', name: 'Margarethenhöhe', sub: 'Bus 521 and car park', p: [7.24811, 50.6765] },
-  { id: 'rhoendorf', name: 'Rhöndorf', sub: 'Train and tram 66', p: [7.21009, 50.65812] },
-  { id: 'heisterbach', name: 'Heisterbach', sub: 'Bus 520 and car park', p: [7.21157, 50.69647] },
-  { id: 'honnef', name: 'Bad Honnef', sub: 'Youth hostel, bus 560', p: [7.24224, 50.63892] },
-  { id: 'ittenbach', name: 'Ittenbach', sub: 'Bus 521', p: [7.27124, 50.68152] },
-  { id: 'servatius', name: 'Servatiushof', sub: 'Bus 560 and car park', p: [7.29247, 50.6494] },
-  { id: 'oberkassel', name: 'Oberkassel', sub: 'Tram 66, Oberkassel Nord', p: [7.1654, 50.71626] },
-];
+/** Stops offered first when the app suggests a loop. Any other stop near the paths can be chosen from its own page. */
+export const STARTS = ['56401', '56851', '56201', '56536', '56535', '56841', '56341', '56162', '56511', '68811'];
 export const THEMES = [
   ['Woodland life', 'The largest unbroken beech forest in the Rhineland. Black and middle spotted woodpeckers live here. Fire salamanders and ground-nesting woodcock are two reasons to stay on the path.'],
   ['Old mines and bats', 'The Ofenkaulen tunnels are an important winter roost, and greater mouse-eared bats winter in the old tunnels. Going in is not allowed.'],
