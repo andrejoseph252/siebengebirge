@@ -1,10 +1,32 @@
 // Offline copy of the whole app. `npm run stamp` rewrites the two lines below; a test checks they are current.
-const VERSION = '6d1a2a47d1';
-const FILES = ["./","index.html","manifest.webmanifest","css/app.css","js/app.js","js/colors.js","js/content.js","js/geo.js","js/map.js","js/net.js","js/plan.js","js/sheet.js","js/store.js","js/sun.js","js/times.js","vendor/maplibre-gl-worker.mjs","vendor/maplibre-gl.css","vendor/maplibre-gl.mjs","data/around.geojson","data/contours.geojson","data/dem.bin","data/dem.json","data/detail.geojson","data/paths.json","data/places.geojson","data/relief-small.webp","data/relief-wide.webp","data/relief.webp","data/reserve.geojson","data/roads.geojson","data/route-lines.json","data/routes.json","data/stops.json","data/times.json","data/towns.geojson","data/tracks.geojson","data/water.geojson","icons/icon-180.png","icons/icon-192.png","icons/icon-512.png"];
-const NAME = 'siebengebirge-' + VERSION;
-self.addEventListener('install', e => e.waitUntil(caches.open(NAME).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting())));
-self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('siebengebirge-') && k !== NAME).map(k => caches.delete(k)))).then(() => self.clients.claim())));
+const VERSION = '3679e2b0cd';
+const FILES = {"./":"10f90cb50f","index.html":"10f90cb50f","manifest.webmanifest":"d31de5c55b","css/app.css":"7ce83707ff","js/app.js":"fa03b81fb1","js/colors.js":"e41d17c925","js/content.js":"3dd320e06c","js/geo.js":"28036796f4","js/map.js":"ce13440264","js/net.js":"12eabe8b6a","js/plan.js":"987d340555","js/sheet.js":"61cafb2fd8","js/store.js":"684427625d","js/sun.js":"f82eeda261","js/times.js":"95874d9535","js/update.js":"761ac78ec5","vendor/maplibre-gl-worker.mjs":"e3fcb6ebf1","vendor/maplibre-gl.css":"f93fe18e5d","vendor/maplibre-gl.mjs":"f99eb3be85","data/around.geojson":"ee70c6be96","data/contours.geojson":"24197cc4f1","data/dem.bin":"13d0ce8f3f","data/dem.json":"e8261cdca1","data/detail.geojson":"d553b8631f","data/paths.json":"905a02c580","data/places.geojson":"e229c51d04","data/relief-small.webp":"1d9eef2dd6","data/relief-wide.webp":"91d4b7f113","data/relief.webp":"ad5b7bbe40","data/reserve.geojson":"3914b1500d","data/roads.geojson":"3045082908","data/route-lines.json":"4026f222b8","data/routes.json":"4f7d368fdf","data/stops.json":"59bd368e1c","data/times.json":"88fc456a5a","data/towns.geojson":"031724229f","data/tracks.geojson":"ac437ca6d3","data/water.geojson":"c3958c6c6b","icons/icon-180.png":"a30e4efe57","icons/icon-192.png":"2aae4123cb","icons/icon-512.png":"2347670111","js/version.js":"8c2a699060"};
+const NAME = 'siebengebirge-' + VERSION, LIST = 'files.json', mine = k => k.startsWith('siebengebirge-') && k !== NAME;
+const sum = async b => [...new Uint8Array(await crypto.subtle.digest('SHA-256', b))].slice(0, 5).map(x => x.toString(16).padStart(2, '0')).join('');
+
+/** Take over what has not changed from the copy that is here, and download the rest. Every file is checked, so a copy is never a mix of versions. */
+async function install() {
+  const cache = await caches.open(NAME), olds = [], todo = Object.entries(FILES); let done = 0;
+  for (const k of (await caches.keys()).filter(mine)) { const c = await caches.open(k), l = await c.match(LIST); if (l) olds.push({ c, l: await l.json() }); }
+  const get = async (f, h) => {
+    if (await cache.match(f)) return; // from an attempt that was cut off
+    for (const o of olds) if (o.l[f] === h) { const r = await o.c.match(f); if (r) return cache.put(f, r); }
+    const r = await fetch(`${f}?v=${h}`, { cache: 'no-store' }), b = await r.arrayBuffer(); if (!r.ok || await sum(b) !== h) throw new Error(`${f} is not there yet`); // the next check tries again
+    await cache.put(f, new Response(b, { headers: { 'content-type': r.headers.get('content-type') || 'application/octet-stream' } }));
+  };
+  const tell = async () => { for (const c of await self.clients.matchAll({ includeUncontrolled: true })) c.postMessage({ share: done / Object.keys(FILES).length }); };
+  await Promise.all(Array.from({ length: 6 }, async () => { while (todo.length) { await get(...todo.shift()); done++; tell(); } }));
+  await cache.put(LIST, new Response(JSON.stringify(FILES))); await self.skipWaiting();
+}
+async function activate() {
+  const olds = (await caches.keys()).filter(mine); let early = false; for (const k of olds) if (!await (await caches.open(k)).match(LIST)) early = true;
+  await Promise.all(olds.map(k => caches.delete(k))); await self.clients.claim();
+  // Versions before 27 December 2026 cannot tell that a new one is here, so they are reloaded once.
+  if (early) for (const c of await self.clients.matchAll({ type: 'window' })) c.navigate?.(c.url)?.catch(() => {});
+}
+self.addEventListener('install', e => e.waitUntil(install()));
+self.addEventListener('activate', e => e.waitUntil(activate()));
 self.addEventListener('fetch', e => {
-  const u = new URL(e.request.url); if (e.request.method !== 'GET' || u.origin !== location.origin || !u.href.startsWith(self.registration.scope)) return;
+  const u = new URL(e.request.url); if (e.request.method !== 'GET' || ['no-store', 'reload'].includes(e.request.cache) || u.origin !== location.origin || !u.href.startsWith(self.registration.scope)) return;
   e.respondWith(caches.open(NAME).then(c => c.match(e.request, { ignoreSearch: true }).then(r => r || fetch(e.request))));
 });

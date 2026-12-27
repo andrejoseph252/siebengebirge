@@ -5,6 +5,8 @@ import { HILLS, SPOTS, STARTS, ROCKS, THEMES, RULES } from './content.js';
 import { sunset } from './sun.js';
 import { germanDay, germanTime, moment, toMin, toTime, weekday, plusDays, startAt, fromStop, minutesTo, toIcs } from './plan.js';
 import { makeTimes } from './times.js';
+import { watch as stayCurrent, bring, reload } from './update.js';
+import { BUILT } from './version.js';
 import { createMap, line, point, C } from './map.js';
 import { PALETTE, ROCK_COLOR } from './colors.js';
 import { createSheet, morph } from './sheet.js';
@@ -49,7 +51,7 @@ const nat = (kind, title, text, look) => { const [i, bg, fg] = look ? [look[0], 
 // ---------- state
 let M, dem, official = [], lines = {}, net = null, walked = new Set(), climbed = new Set(), version = 0, blocked = new Set();
 let STOPS = { stops: [], routes: {}, net: {} }, stopById = new Map();
-const ui = { view: 'map', arg: null, draw: null, seed: 1, loop: null, home: null, walk: null, follow: false, me: null, free: false, group: 'all', topic: 'hills', legs: null };
+const ui = { view: 'map', arg: null, draw: null, seed: 1, loop: null, home: null, walk: null, follow: false, me: null, free: false, group: 'all', topic: 'hills', legs: null, busy: null, newer: false };
 
 function recompute() {
   version++; ui.home = null;
@@ -314,7 +316,9 @@ const views = {
   },
   settings() {
     const st = data.settings, items = data.tracks.length + data.routes.length + data.notes.length + data.plans.length;
-    return { head: title('Settings', ''), body: `<h2 class="first">Getting here</h2><div class="group">${row('go', 'home', sign(spot(st.home) || { m: 'train' }), stopName(st.home) || 'Choose a station', 'Rides start and end here')}</div>
+    return { head: title('Settings', ''), body: `<h2 class="first">App version</h2><p class="sub">${ui.newer ? 'A newer version is ready.' : `You have the version of ${new Date(BUILT).toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })}.`}</p>
+    <div class="btns" style="margin-top:12px"><button class="btn main" data-act="update" ${ui.busy ? 'disabled' : ''}>${ico('again', 20, 2.2)}${ui.busy || 'Get the newest version'}</button></div>
+    <h2>Getting here</h2><div class="group">${row('go', 'home', sign(spot(st.home) || { m: 'train' }), stopName(st.home) || 'Choose a station', 'Rides start and end here')}</div>
     ${T ? `<p class="note">The timetable is in the app and works without a signal. It covers ${day(T.from)} to ${day(T.to)}. Late changes and delays are only in the live times.</p>` : ''}
     <h2>Backup</h2><p class="sub">${items ? `Your walks, routes and notes exist only on this device, and the phone can clear them when space runs low. ${st.saved ? `Last saved on ${day(st.saved)}.` : 'You have not saved a backup yet.'}` : 'Your walks, routes and notes will exist only on this device. Once there are some, save a copy now and then.'}</p>
     <div class="btns"><button class="btn${items ? ' main' : ''}" data-act="backup">Save backup</button><button class="btn" data-act="import">Restore</button></div>
@@ -548,7 +552,7 @@ function home(d) { const q = room(), low = !drawer.wide && drawer.snap === 'peek
 /** Show and hide small panels with a short animation both ways. */
 function show(el) { clearTimeout(el.off); el.hidden = false; el.classList.remove('out'); }
 function hide(el) { if (el.hidden || el.classList.contains('out')) return; el.classList.add('out'); el.off = setTimeout(() => { el.hidden = true; el.classList.remove('out'); }, 180); }
-let toastTimer; function toast(t, undo) { const el = $('#toast'); show(el); el.innerHTML = `<span>${esc(t)}</span>${undo ? '<button>Undo</button>' : ''}`; if (undo) el.querySelector('button').onclick = () => { hide(el); undo(); }; clearTimeout(toastTimer); toastTimer = setTimeout(() => hide(el), undo ? 6000 : 3500); }
+let toastTimer; function toast(t, undo, say = 'Undo', ms = 6000) { const el = $('#toast'); show(el); el.innerHTML = `<span>${esc(t)}</span>${undo ? `<button>${say}</button>` : ''}`; if (undo) el.querySelector('button').onclick = () => { hide(el); undo(); }; clearTimeout(toastTimer); toastTimer = setTimeout(() => hide(el), undo ? ms : 3500); }
 function ask({ title, text = '', input, value = '', buttons }) {
   return new Promise(ok => {
     const d = $('#dialog'), prev = document.activeElement, view = window.visualViewport;
@@ -649,6 +653,10 @@ const act = {
   tab: a => a === stack[0].path && stack.length === 1 ? again(a) : go(a),
   import: a => { const f = $('#file'); f.value = ''; f.onchange = () => importFiles([...f.files], a); f.click(); },
   backup: async () => { if (await share(`siebengebirge-backup-${new Date().toISOString().slice(0, 10)}.json`, backup(), 'application/json')) { data.settings.saved = new Date().toISOString(); await save('settings'); render(); toast('Backup ready'); } },
+  update: async () => {
+    ui.busy = 'Looking'; render(); const said = await bring(x => { ui.busy = `Downloading ${Math.round(x * 100)}%`; if (ui.view === 'settings') render(); });
+    if (said === 'reload') return; ui.busy = null; render(); toast(said === 'same' ? 'You already have the newest version.' : said === 'soon' ? 'A new version is being published. Try again in a few minutes.' : 'The new version could not be reached. Check your connection and try again.');
+  },
   layers: () => { const l = $('#layers'); if (!l.hidden) return hide(l); show(l); l.innerHTML = layerRows() + '<small>Other tracks may not be permitted. Only walk where you see a red triangle.</small>'; },
   locate: () => locate(watch == null || !ui.follow),
   mark: async () => { const e = net.edges[ui.arg], was = data.marks[e.id], on = !walked.has(e.id); data.marks[e.id] = on; await save('marks'); recompute(); back(); toast(on ? `${km(e.len)} marked as walked` : 'Marked as not walked', async () => { if (was === undefined) delete data.marks[e.id]; else data.marks[e.id] = was; await save('marks'); recompute(); render(); }); },
@@ -742,9 +750,4 @@ async function start() {
   if (new URLSearchParams(location.search).has('test')) window.app = { M, ui, data, go, drawer, stack, importFiles, get net() { return net; }, get T() { return T; } };
 }
 start().catch(e => { console.error(e); drawer.show({ head: title('The map could not start', 'Check your connection and reload the page.', ''), body: '', bar: '' }, { to: 'peek' }); });
-if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.search.includes('offline'))) {
-  const old = navigator.serviceWorker.controller; let touched = false, due = false; addEventListener('pointerdown', () => { touched = true; }, { once: true });
-  // A new version takes over right away on opening, or else the next time the app is put aside.
-  navigator.serviceWorker.addEventListener('controllerchange', () => { if (!old) return; if (!touched) location.reload(); else due = true; });
-  navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(r => document.addEventListener('visibilitychange', () => { if (!document.hidden) r.update().catch(() => {}); else if (due && !ui.draw?.stops.length) location.reload(); }));
-}
+stayCurrent({ busy: () => !!(ui.draw?.stops.length || ui.plan || !$('#dialog').hidden), found: () => { ui.newer = true; toast('A new version is ready.', reload, 'Update', 12000); if (ui.view === 'settings') render(); } });

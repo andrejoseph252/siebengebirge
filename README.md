@@ -22,6 +22,7 @@ Walks, saved routes and notes stay in your browser and are never sent anywhere. 
 | `js/app.js` | Screens and actions |
 | `js/sheet.js` | The drawer: a head that stays, a body that scrolls, three heights, gestures |
 | `js/colors.js` | Route and rock colors. `node tools/color_routes.js` hands them out so that neighboring routes differ |
+| `sw.js`, `js/update.js` | The offline copy, and how a phone gets a newer one: by itself, by the notice, or with the button in settings. Only changed files are downloaded, and each is checked |
 | `js/plan.js` | Walks from stop to stop, German time, calendar entries |
 | `js/times.js` | The timetable: departures at a stop, and rides with changes, worked out on the phone |
 | `tools/timetable.py` | Packs the open VRS timetable into `data/times.json`. **It ends on 31 August 2027**; run it again with a fresh file before then |
