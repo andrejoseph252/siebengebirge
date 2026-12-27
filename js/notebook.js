@@ -11,7 +11,7 @@ import { point } from './map.js';
 
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'], ROCKY = { trachyte: '#A97B28', basalt: '#343F56', latite: '#96456A' };
 export function createNotebook(x) {
-  const { data, save, ui, esc, ico, row, title, chips, km, day, clock, uid, ask, toast, go, back, render, facts, walkLine, nextIdea, inWalk } = x, sheet = document.querySelector('#sheet');
+  const { data, save, ui, esc, ico, row, title, km, day, clock, uid, ask, toast, go, back, render, facts, walkLine, nextIdea, inWalk } = x, sheet = document.querySelector('#sheet');
   Object.assign(ui, { nb: 'map', from: 1, till: 12, sort: null, slice: null, at: null, q: null, move: 50, then: {} });
   const note = id => data.notes.find(n => n.id === id), quest = id => data.questions.find(q => q.id === id), chrono = l => [...l].sort((a, b) => a.date < b.date ? 1 : -1);
   const when = n => { const d = new Date(n.date); return `${d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Europe/Berlin' })}, ${clock(d)}`; };

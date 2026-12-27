@@ -2,6 +2,7 @@ import * as ml from '../vendor/maplibre-gl.mjs';
 import { AREA, WIDE } from './geo.js';
 import { PALETTE, ROCK_COLOR } from './colors.js';
 import { HILLS, SPOTS, STARTS } from './content.js';
+const SPOT_SIZE = ['interpolate', ['linear'], ['zoom'], 12.9, .75, 15.5, 1];
 ml.setWorkerUrl(new URL('../vendor/maplibre-gl-worker.mjs', import.meta.url).href);
 
 export const H = { green: '#00713A', yellow: '#FFD93B' };
@@ -113,7 +114,7 @@ const style = {
     { id: 'stops', type: 'circle', source: 'stops', paint: { 'circle-radius': 6, 'circle-color': C.ink, 'circle-stroke-color': '#fff', 'circle-stroke-width': 3 } },
     { id: 'bench', type: 'circle', source: 'places', filter: ['==', ['get', 'k'], 'bench'], minzoom: 15.2, paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 15.2, 1.8, 17, 3.6], 'circle-color': '#8A5A2B', 'circle-stroke-color': '#fff', 'circle-stroke-width': 1.2 } },
     label('places', 'places', ['step', ['zoom'], '', 14.6, ['get', 'n']], 11.5, '#3F5146', { filter: ['!=', ['get', 'k'], 'bench'], minzoom: 13.8, layout: { 'text-offset': [0, .95], 'text-anchor': 'top', 'icon-image': ['concat', 'p-', ['get', 'k']], 'icon-size': ['interpolate', ['linear'], ['zoom'], 13.8, .75, 15.5, 1], 'icon-padding': 0, 'text-optional': true, 'symbol-sort-key': ['+', 41, ['case', ['==', ['get', 'n'], ''], 1, 0]] } }),
-    { ...label('spots', 'spots', ['get', 'name'], 11.5, '#3F5146', { minzoom: 12.9, layout: { 'text-field': ['step', ['zoom'], '', 13.5, ['get', 'name']], 'text-offset': [0, .95], 'text-anchor': 'top', 'icon-image': ['concat', 'p-', ['get', 'k']], 'icon-size': ['interpolate', ['linear'], ['zoom'], 12.9, .75, 15.5, 1], 'icon-padding': 0, 'text-optional': true, 'symbol-sort-key': 40 } }) },
+    { ...label('spots', 'spots', ['get', 'name'], 11.5, '#3F5146', { minzoom: 12.9, layout: { 'text-field': ['step', ['zoom'], '', 13.5, ['get', 'name']], 'text-offset': [0, .95], 'text-anchor': 'top', 'icon-image': ['concat', 'p-', ['get', 'k']], 'icon-size': SPOT_SIZE, 'icon-padding': 0, 'text-optional': true, 'symbol-sort-key': 40 } }) },
     label('halts', 'halts', ['step', ['zoom'], ['case', ['<', ['get', 'rank'], 0], ['get', 'n'], ''], 14.2, ['get', 'n']], 11.5, '#1E5A3A', { minzoom: 11.9, filter: ['any', ['<', ['get', 'rank'], 1], ['>=', ['zoom'], 12.9]], layout: { 'icon-image': ['get', 'icon'], 'icon-size': ['interpolate', ['linear'], ['zoom'], 12, .62, 13, .7, 15, 1], 'text-offset': [0, .9], 'text-anchor': 'top', 'text-optional': true, 'icon-padding': 0, 'symbol-sort-key': ['get', 'rank'] } }),
     ...[false, true].map(minor => label(minor ? 'hills-minor' : 'hills', 'hills', ['format', ['get', 'name'], {}, ' ', {}, ['get', 'h'], { 'text-color': '#3F5146', 'text-font': ['literal', FONT] }], ['interpolate', ['linear'], ['zoom'], 11, 11.5, 14, 14], C.ink, {
       bold: true, filter: ['==', ['get', 'minor'], minor], minzoom: minor ? 12.7 : undefined,
@@ -151,13 +152,13 @@ export async function createMap(el) {
     map, set,
     fit(b, pad, opt = {}) { map.fitBounds(b, { padding: pad, maxZoom: 15, duration: 700, ...opt }); },
     hills(done, sel, rocks) { set('hills', HILLS.map((h, i) => point(h.p, { id: h.id, name: h.name, h: String(h.h), minor: !h.seven, icon: rocks ? (h.rock ? 'hill-' + h.rock : 'hill') : done.has(h.id) ? 'hill-done' : 'hill', sel: h.id === sel || !!sel?.includes?.(h.id) && Array.isArray(sel), rank: i }))); },
-    spots() { set('spots', SPOTS.map(s => point(s.p, { id: s.id, name: s.name, k: SPOT_SIGN[s.kind] }))); },
+    spots() { set('spots', SPOTS.map(s => point(s.p, { id: s.id, name: s.name, k: SPOT_SIGN[s.kind], kind: s.kind }))); },
     halts(all, sel) {
       set('stations', all.filter(s => s.m !== 'bus').map(s => point(s.p, { id: s.id, n: s.n, s: MAIN[s.id] || s.n, main: s.id in MAIN, sel: s.id === sel, icon: s.m, rank: s.id === sel ? -1 : s.id in MAIN ? 0 : 1 })));
       set('halts', all.filter(s => s.m === 'bus').map(s => point(s.p, { id: s.id, n: s.n, icon: 'halt' + (s.id === sel ? '-big' : ''), rank: s.id === sel ? -1 : STARTS.includes(s.id) ? 0 : 2 })));
     },
     /** Bring out what the open list is about, also from far away. */
-    focus(k) { if (k === this.kind) return; this.kind = k; map.setLayerZoomRange('spots', k === 'places' ? 0 : 12.9, 24); map.setLayerZoomRange('halts', k === 'stops' ? 0 : 11.9, 24); },
+    focus(k, kinds) { if (k === this.kind) return; this.kind = k; map.setLayerZoomRange('spots', kinds ? 0 : 12.9, 24); map.setLayoutProperty('spots', 'icon-size', kinds ? 1.15 : SPOT_SIZE); map.setLayoutProperty('spots', 'icon-allow-overlap', !!kinds); map.setFilter('spots', kinds ? ['in', ['get', 'kind'], ['literal', kinds]] : null); map.setLayerZoomRange('halts', k === 'stops' ? 0 : 11.9, 24); },
     show(id, on) { map.setLayoutProperty(id, 'visibility', on ? 'visible' : 'none'); if (id === 'stations') map.setFilter('town', townFilter(on)); },
     /** Many routes at once are drawn thinner. */
     busy(on) {
