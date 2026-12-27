@@ -40,6 +40,7 @@ Walks, saved routes, notes and photos stay in your browser and are never sent an
 | `js/pins.js` | Photos on the map, stacked when they are close |
 | `js/photos.js`, `js/zip.js`, `js/camera.js` | Storing photos and reading when and where they were taken, backups with photos, and taking a photo again over the old one |
 | `js/ground.js` | The colorings of the map (forest, rock, steepness, bare ground): what each color means, its source, and how far to trust it |
+| `icons/look-*.webp`, `tools/build_looks.cjs` | The pictures in the layers menu, taken from the app itself. Run it again when the map style changes |
 | `js/near.js` | What the rock map says at a spot, and which rocks a close border leaves open |
 | `js/steep.js` | Steepness of a path from the heights along it |
 | `tools/build_ground.py` | Makes the data for those three. Run it with `heights` after changing `paths.json` or `route-lines.json` |

@@ -5,7 +5,7 @@ export const LIMITS = [10, 15, 25]; // percent, the lower ends of the steepness 
 const link = (url, t) => `<a href="${url}" target="_blank" rel="noopener">${t}</a>`;
 export const GROUND = {
   forest: {
-    name: 'Forest', icon: 'tree', sub: 'Which trees lead, seen from space in 2022', none: 'No forest here, or too little to tell.',
+    name: 'Forest', icon: 'tree', sub: 'Which trees lead, seen from space in 2022', more: 'Colors, source and how sure it is', none: 'No forest here, or too little to tell.',
     classes: {
       beech: ['#5FA644', 'Beech and oak', 'The natural forest of these hills, and more than half of the woods. Beech leads almost everywhere. Oak joins in on dry, warm slopes and tops.'],
       broad: ['#D3CB45', 'Other broadleaf', 'Ash, maple, alder, birch, cherry, lime and others. Most common right beside the streams.'],
@@ -21,7 +21,7 @@ export const GROUND = {
     source: `Source: ${link('https://doi.org/10.15489/smh8w3j8i962', 'Tree Species Germany 2022')}, German Aerospace Center (DLR), ${link('https://creativecommons.org/licenses/by/4.0/', 'CC BY 4.0')}. Species were grouped and edges smoothed for this map.`,
   },
   rock: {
-    name: 'Rock', icon: 'rock', sub: 'What lies under your feet, down to 2 m', none: 'Filled or quarried ground, or water.',
+    name: 'Rock', icon: 'rock', sub: 'What lies under your feet, down to 2 m', more: 'Colors, source and how exact it is', none: 'Filled or quarried ground, or water.',
     classes: {
       basalt: [ROCK_COLOR.basalt, 'Basalt', 'Dark and hard, often in columns. It makes many of the steep, round tops.'],
       latite: [ROCK_COLOR.latite, 'Latite', 'Gray, between trachyte and basalt. Wolkenburg, Stenzelberg and Hirschberg.'],
@@ -37,7 +37,7 @@ export const GROUND = {
     source: `Source: ${link('https://www.bgr.bund.de/EN/Themen/Sammlungen-Grundlagen/GG_geol_Info/Karten/Deutschland/GUEK200/guek200_node_en.html', 'GÜK200')}, © BGR, Hannover, 2015, sheet CC 5502 Köln. Units were grouped for this map.`,
   },
   steep: {
-    name: 'Steepness', icon: 'hill', sub: 'How steep the permitted paths are',
+    name: 'Steepness', icon: 'hill', sub: 'How steep the permitted paths are', more: 'Colors, source and how exact it is',
     classes: {
       1: ['#E5A3D3', '10 to 15%', 'A climb you notice.'],
       2: ['#B0489F', '15 to 25%', 'Steep. You slow down, and wet leaves get slippery.'],
@@ -50,7 +50,7 @@ export const GROUND = {
     source: `Source: 1 m terrain models of ${link('https://www.opengeodata.nrw.de/produkte/geobasis/hm/dgm1_tiff/dgm1_tiff/', 'Geobasis NRW')} (Datenlizenz Deutschland Zero 2.0) and © GeoBasis-DE / LVermGeoRP 2025 (dl-de/by-2-0), by way of ${link('https://mapterhorn.com/attribution', 'Mapterhorn')}.`,
   },
   bare: {
-    name: 'Bare ground', icon: 'traces', sub: 'The land without its trees, measured by laser',
+    name: 'Bare ground', icon: 'traces', sub: 'The land without trees, seen by laser', more: 'How to read it, sources, offline use',
     classes: {
       quarry: ['#8A5A2B', 'Quarry, mine', 'Pits with steep walls, and heaps of waste rock beside them.'],
       way: ['#1F6F8B', 'Old road, railway', 'Sunken lanes worn down by carts, and the straight lines of old quarry railways.'],

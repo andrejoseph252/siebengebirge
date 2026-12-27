@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -29,3 +30,8 @@ test('close to a border the rock map names both sides, well inside a rock only o
   const at = x => readRock(f, [x, 50.65]); assert.deepEqual(at(7.2 - 40 * m).near, ['basalt', 'tuff']); assert.equal(at(7.2 - 40 * m).at.properties.k, 'basalt'); assert.deepEqual(at(7.2 - 200 * m).near, ['basalt']); assert.deepEqual(at(7.5), { at: null, near: [] });
 });
 test('the forest map uses known classes and leaves the Rhine empty', () => { const g = read('forest.geojson'); for (const f of g.features) assert.ok(GROUND.forest.classes[f.properties.k]); assert.equal(at(g, [7.2225, 50.68545]), 'beech'); assert.equal(at(g, [7.1905, 50.668]), undefined); });
+
+test('every look of the map has its picture in the layers menu', () => {
+  for (const k of ['plain', ...Object.keys(GROUND)]) assert.ok(existsSync(new URL(`../icons/look-${k}.webp`, import.meta.url)), k);
+  for (const [k, g] of Object.entries(GROUND)) assert.ok(g.sub && g.more, k);
+});

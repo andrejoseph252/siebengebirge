@@ -2,6 +2,7 @@
  * The drawer. One panel stays on screen for the whole app and only its content changes. It has three parts that never
  * trade places: a head that stays in view, a body that scrolls, and the bar at the bottom of the screen (tabs or actions).
  * Three heights: peek shows head and bar, half is the same height on every screen, full leaves a strip of map.
+ * A view with `whole` is short and shows all of itself at half height.
  * Gestures follow OnTrack and CFB Board: below full height any vertical drag moves the drawer; at full height the body
  * scrolls, and pulling down from its top moves the drawer. At peek it floats as a card; as it rises it joins the edges.
  */
@@ -41,7 +42,7 @@ export function createSheet(el, bar, { onSnap, onBack, onDrop, onMove, canGoBack
     const top = GRAB + head.offsetHeight, rest = inner.childElementCount ? inner.offsetHeight : 0;
     if (wide()) { body.style.height = ''; return; }
     const peek = Math.min(max, top + barTop), full = Math.min(max, peek + rest); let half = clamp(Math.max(Math.round(vh * .5), Math.min(400, vh * .62)), peek, full);
-    if (full - half < 60) half = full; H = { peek, half, full }; body.style.height = `${full - peek}px`;
+    if (full - half < 60 || (opt.whole && full < vh * .72)) half = full; H = { peek, half, full }; body.style.height = `${full - peek}px`;
   }
   /** 0 = floating card, 1 = joined to the edges of the screen. */
   const joined = () => clamp((h - H.peek) / 90);
@@ -73,7 +74,8 @@ export function createSheet(el, bar, { onSnap, onBack, onDrop, onMove, canGoBack
   function release(speed) {
     if (opt.drop && (speed < -.45 || h < H.peek - 50)) return onDrop();
     if (Math.abs(speed) > .45) return set(speed < 0 ? ORDER.filter(s => H[s] < h - 4).at(-1) ?? 'peek' : ORDER.find(s => H[s] > h + 4) ?? 'full', speed);
-    set(ORDER.reduce((a, b) => Math.abs(H[b] - h) < Math.abs(H[a] - h) ? b : a), speed);
+    const s = ORDER.reduce((a, b) => Math.abs(H[b] - h) < Math.abs(H[a] - h) ? b : a); if (opt.whole && opt.drop && s === 'peek') return onDrop(); // of use only when all of it shows
+    set(s, speed);
   }
   const drag = raw => { from = null; h = raw > H.full ? H.full + (raw - H.full) * .22 : raw < H.peek ? H.peek - (H.peek - raw) * (opt.drop ? .8 : .22) : raw; paint(); };
 

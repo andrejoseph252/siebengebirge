@@ -56,6 +56,8 @@ const I = {
   traces: '<path d="M2.500 7h3.500c3 0 2.500 9.500 6 9.500S15 7 18 7h3.500 M7.500 20.500h9"/>', way: '<path d="M5 20.500C5 14 9 10 9 3.500 M15 20.500c0-6.500 4-10.500 4-17"/>', house: '<path d="M3.500 11.500 12 4.500l8.500 7 M6 10v9.500h12V10"/>',
   chapel: '<path d="M12 2.800v5 M10 4.600h4 M6 20v-7.500l6-4.700 6 4.700V20z M10.300 20v-3.600a1.700 1.700 0 0 1 3.400 0V20"/>', flag: '<path d="M6 21V4 M6 4.800c4-2 8 2 12.500 0v8.400c-4.500 2-8.500-2-12.500 0"/>',
   left: '<path d="M18.500 20v-6.500a4.500 4.500 0 0 0-4.500-4.500H5 M10 4 5 9l5 5"/>', right: '<path d="M5.500 20v-6.500A4.500 4.500 0 0 1 10 9h9 M14 4l5 5-5 5"/>', 'keep-left': '<path d="M14.500 20.500v-4.500c0-4-5.500-5-7-10.500 M4 9.500l3-5 5 3"/>', 'keep-right': '<path d="M9.500 20.500v-4.500c0-4 5.500-5 7-10.500 M20 9.500l-3-5-5 3"/>', turn: '<path d="M6.500 20V9.500a5 5 0 0 1 10 0V16 M12 12l4.500 4.500L21 12"/>',
+  lines: '<path d="M12 4.500c5 0 8.500 3 8.500 7.200S17 19.500 12 19.500s-8.500-3.300-8.500-7.800S7 4.500 12 4.500z M12.300 8.500c2.400 0 4 1.300 4 3.200s-1.700 3.500-4.200 3.500-4.300-1.500-4.300-3.500 2-3.200 4.500-3.200z"/>', edge: '<path d="M6.500 4.500l7-1 6 5-1 7.500-6.500 4.500-7-3.500-.5-7z" stroke-dasharray="3.400 3.200"/>',
+  trail: '<path d="M6 20.500c0-5.500 12-5 12-11 0-3-3.500-3.500-3.500-6.500" stroke-dasharray="3 3.400"/>', pic: '<rect x="3.500" y="5" width="17" height="14" rx="3"/><circle cx="9" cy="10" r="1.600"/><path d="M4 17.500l5-4 3 2 4-4 4.500 4"/>',
   grass: '<path d="M12 21C12 14 12.500 9 15 4 M12 21c-.5-5-2-9-5.500-12 M12 21c.8-4 3-7 7.500-8.500 M12 21c-1.500-3-4-4.500-7.500-5"/>', info: '<circle cx="12" cy="12" r="8.500"/><path d="M12 11v5 M12 8v.01"/>',
 };
 const chev = `<span class="chev">${ico('chev', 18, 2.4)}</span>`;
@@ -378,9 +380,15 @@ const traceRow = t => row('go', 'trace/' + t.id, traceTile(t), t.name, t.x ? `${
 const tracesNear = (p, reach) => TRACES.map(t => ({ t, d: dist(t.p, p) - t.r })).filter(x => x.d < reach).sort((a, b) => a.d - b.d).map(x => x.t);
 /** The bare ground shows while its places are open, and otherwise when it was chosen. */
 const tracing = () => ui.view === 'trace' || topic() === 'traces', wanted = () => tracing() ? 'bare' : GROUND[data.settings.paint] ? data.settings.paint : '';
-/** What the ground is colored by. One at a time, because two would hide each other. */
-const paints = () => `<div class="paints" role="group" aria-label="Color the map by">${Object.entries(GROUND).map(([k, g]) => `<button data-act="paint" data-arg="${k}" aria-pressed="${data.settings.paint === k}">${ico(g.icon, 22, 1.9)}${g.name}</button>`).join('')}</div>`;
-const layerRows = () => LAYERS.map(([k, t]) => `<label>${t}<input type="checkbox" data-layer="${k}" ${data.settings.layers[k] !== false ? 'checked' : ''}></label>`).join('');
+/** The menu of the map. It opens in the drawer over any screen, so what is on the map stays there and changes as you choose.
+    One look at a time, because two would hide each other. The pictures show the same hills in every look (tools/build_looks.cjs). */
+function menu() {
+  const on = wanted(), g = GROUND[on], look = (k, name) => `<button data-act="look" data-arg="${k}" aria-pressed="${on === k}"><i style="background-image:url(icons/look-${k || 'plain'}.webp)"></i>${name}</button>`;
+  return { drop: true, whole: true, head: title('Map layers', ''), body: `<div class="looks" role="group" aria-label="What the map shows">${look('', 'Plain')}${Object.entries(GROUND).map(([k, g]) => look(k, g.name)).join('')}</div>
+    <${g ? `button data-act="go" data-arg="ground/${on}"` : 'div'} class="look"><span class="grow"><strong>${g ? g.sub : 'Woods, hills, streams and paths'}</strong><span class="s">${g ? g.more : 'No extra colors'}</span></span>${g ? chev : ''}</${g ? 'button' : 'div'}>
+    <div class="shows" role="group" aria-label="Also show">${LAYERS.map(([k, name, icon]) => `<button data-act="extra" data-arg="${k}" aria-pressed="${data.settings.layers[k] !== false && !aside(k)}" ${aside(k) ? 'disabled' : ''}><i>${ico(icon, 23, 1.9)}</i>${name}</button>`).join('')}</div>
+    <p class="note">${on === 'bare' ? 'The gray ones step aside to keep the ground clear.' : 'Other tracks may be off limits. Follow the red triangles.'}</p>` };
+}
 /** Official routes that come by a place, the numbered loops first. */
 const passing = (p, reach = 90) => official.filter(o => { const l = lines[o.id]; if (!l) return false; const [[w, s], [e, n]] = bounds(l); return p[0] > w - .002 && p[0] < e + .002 && p[1] > s - .002 && p[1] < n + .002 && nearestOnLine(l, cumulative(l), p).d < reach; }).sort((a, b) => !a.no - !b.no);
 /** New path a walk added at its time: what it covers that no earlier walk did. */
@@ -437,7 +445,7 @@ const views = {
     ${T ? `<p class="note">The timetable is in the app and works without a signal. It covers ${day(T.from)} to ${day(T.to)}. Late changes and delays are only in the live times.</p>` : ''}
     <h2>Backup</h2><p class="sub">${items ? `Your walks, routes, notes${shots ? ` and ${shots} photo${shots > 1 ? 's' : ''}` : ''} exist only on this device, and the phone can clear them when space runs low. ${st.saved ? `Last saved on ${day(st.saved)}.` : 'You have not saved a backup yet.'}` : 'Your walks, routes, notes and photos will exist only on this device. Once there are some, save a copy now and then.'}</p>
     <div class="btns"><button class="btn${items ? ' main' : ''}" data-act="backup" ${ui.busy ? 'disabled' : ''}>${ui.busy === 'Getting ready' ? ui.busy : 'Save backup'}</button><button class="btn" data-act="import">Restore</button></div>
-    <h2>On the map</h2><p class="sub" style="margin-bottom:10px">Color the map by</p>${paints()}<div class="group checks" style="margin-top:14px">${layerRows()}</div><p class="note">Other tracks may not be permitted. Only walk where you see a red triangle.</p>
+    <h2>On the map</h2><div class="group">${row('layers', '', dot('layers'), 'Map layers', 'Forest, rock, steepness, bare ground and more')}</div>
     <h2>Sources</h2><p class="fine first">Permitted paths: ${link('https://naturpark-rheinland.de/wp-content/uploads/Faltblatt_Wanderwege.pdf', 'official reserve trail map')}, © mr-kartographie, drawn along the same paths in OpenStreetMap. Where OpenStreetMap has none, lines can be 20 m off. The signs on the ground always win.<br><br>Base map and places © ${link('https://www.openstreetmap.org/copyright', 'OpenStreetMap contributors')} and ${link('https://docs.overturemaps.org/attribution/', 'Overture Maps')}.<br><br>Terrain: ${link('https://github.com/tilezen/joerd/blob/master/docs/attribution.md', 'Mapzen terrain tiles')}, heights within about 20 m. The steepness layer uses a finer survey.<br><br>Forest, rock, steepness and bare ground: tap the i beside the name of the layer on the map.<br><br>Rock of the hills: ${link('https://www.wald-und-holz.nrw.de/fileadmin/Naturschutz/Dokumente/Naturwaldzellen/Exkursionsfuehrer_Siebengebirge_50_Jahre_NWZ_in_NRW_red.pdf', 'Wald und Holz NRW')} and the ${link('https://www.gd.nrw.de/wms_html/geotope/GK-5209-005.pdf', 'Geological Survey of NRW')}.<br><br>Route descriptions: written for this app from the facts on the official pages, which each route links to.${PICS.length ? '<br><br>Photos: Wikimedia Commons. Tap a photo for its photographer and licence.' : ''}<br><br>Timetable: ${link('https://www.vrs.de/fahren/fahrplanauskunft/opendata-/-openservice', 'Verkehrsverbund Rhein-Sieg')}${T ? `, as of ${day(T.made)}` : ''}.</p>` };
   },
   /** Where rides begin and end. */
@@ -626,7 +634,7 @@ const TAB = { map: 'map', routes: 'routes', explore: 'explore', notebook: 'noteb
 const drawer = createSheet(sheet, $('#bar'), {
   canGoBack: () => stack.length > 1, onBack: () => back(), onDrop: () => back(), onSnap: () => { if (!ui.free) frame(); },
   /** The buttons over the map fade out as the drawer covers it. */
-  onMove: (h, cover = 0) => { const t = $('#tools'); t.style.opacity = 1 - cover; t.style.visibility = cover > .97 ? 'hidden' : ''; const l = $('#legend'); l.style.opacity = cover ? 1 - cover : ''; l.style.pointerEvents = cover > .5 ? 'none' : ''; if (cover > .5) hide($('#layers')); },
+  onMove: (h, cover = 0) => { const t = $('#tools'); t.style.opacity = 1 - cover; t.style.visibility = cover > .97 ? 'hidden' : ''; const l = $('#legend'); l.style.opacity = cover ? 1 - cover : ''; l.style.pointerEvents = cover > .5 ? 'none' : ''; },
 });
 
 sheet.insertAdjacentHTML('afterbegin', '<a class="credit" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a><i class="scale" aria-hidden="true"><span></span></i>');
@@ -645,7 +653,7 @@ const remember = () => { const e = stack.at(-1); if (e) Object.assign(e, { snap:
 const go = (path, replace, tapped) => open(path === 'progress' ? 'map' : path, TAB[path] ? 'root' : replace ? 'replace' : 'push', tapped);
 /** tapped: chosen on the map. Then the drawer stays low and the map stays where it is. */
 function open(path, how, tapped) {
-  const was = stack.at(-1), from = stack[0]?.path; if (how === 'push' && was?.path === path) return render(); remember();
+  const was = stack.at(-1), from = stack[0]?.path; if (was?.menu && how === 'push' && !path.startsWith('ground/')) { if (was.path === path) return back(); how = 'replace'; } if (how === 'push' && was?.path === path) return render(); remember();
   let e = { path, key: ++keys, tapped, snap: how === 'push' && LISTS.has(path.split('/')[0]) && drawer.snap === 'full' ? 'full' : path === 'map' || path === 'walk' || path === 'draw' || path.startsWith('step/') || (tapped && !path.startsWith('pic/')) ? 'peek' : 'half' }, dir = how === 'push' ? 1 : 0;
   if (how === 'root') {
     if (from) kept[from] = stack[0]; if (stack.length > 1) dir = -1;
@@ -657,15 +665,20 @@ function open(path, how, tapped) {
   parse(path); enter(e, dir);
 }
 function back() { if (stack.length < 2) return TAB[ui.view] ? undefined : go('map'); if (mouse) history.back(); else backTo(stack.length - 2); }
-function backTo(i) { stack.length = i + 1; const e = stack[i]; parse(e.path); if (ui.view === 'walk' && !ui.walk) return go('map'); enter(e, -1); }
+function backTo(i) { const m = stack.at(-1), e = stack[i]; if (m.menu && m.moved) { e.free = e.stay = ui.free; } stack.length = i + 1;  parse(e.path); if (ui.view === 'walk' && !ui.walk) return go('map'); enter(e, -1); }
 addEventListener('popstate', e => { const i = stack.findIndex(q => q.key === e.state?.key); if (i >= 0 && i < stack.length - 1) backTo(i); else if (i < 0) { const path = e.state?.path; if (!path || TAB[path]) return go(path || 'map'); remember(); const q = { path, key: e.state.key, snap: 'half' }; stack.push(q); parse(path); enter(q, 1); } });
+/** The menu of the map is one more step on the same screen: only the drawer changes. What was in the middle of the free map stays there. */
+function openMenu() {
+  remember(); const e = stack.at(-1), q = room(), mid = M.map.unproject([(innerWidth + q.left - q.right) / 2, (innerHeight + q.top - q.bottom) / 2]).toArray(), m = { path: e.path, key: ++keys, menu: true, snap: 'half', free: ui.free };
+  stack.push(m); if (mouse) history.pushState({ path: m.path, key: m.key }, ''); enter(m, 1); if (ui.free && !ui.follow && !drawer.wide) look(mid, M.map.getZoom(), 450);
+}
 /** Pressing the tab you are on: back to the top, then to the start position with the whole area in view. */
 function again(a) { if (drawer.body.scrollTop > 0 && !drawer.wide) return drawer.body.scrollTo({ top: 0, behavior: 'smooth' }); ui.free = false; const to = a === 'map' ? 'peek' : 'half'; if (drawer.snap === to || drawer.wide) frame(); else drawer.set(to); }
 
 // ---------- drawing the current screen
-const now = () => { const v = views[ui.view](ui.arg), e = stack.at(-1); v.drop = !!e?.tapped; return v; };
+const now = () => { const e = stack.at(-1); if (e?.menu) return menu(); const v = views[ui.view](ui.arg); v.drop = !!e?.tapped; return v; };
 function enter(e, dir) {
-  hide($('#layers')); const v = now(); e.r = WITH_ROUTE.has(ui.view) ? findRoute(ui.arg) : null; if (ui.view !== 'plan' && ui.view !== 'stops') ui.plan = null; ui.free = !!e.free; if (ui.view === 'walk' && ui.follow) ui.free = true;
+  const v = now(); e.r = WITH_ROUTE.has(ui.view) ? findRoute(ui.arg) : null; if (ui.view !== 'plan' && ui.view !== 'stops') ui.plan = null; ui.free = !!e.free; if (ui.view === 'walk' && ui.follow) ui.free = true;
   bars(v, true); drawer.show(v, { dir, to: e.snap, scroll: e.scroll }); overlay();
   const chip = document.querySelector('.page:last-child .chip[aria-pressed=true]'); if (chip) chip.parentElement.scrollLeft = chip.offsetLeft - chip.parentElement.offsetLeft - 60; // the chosen chip is never out of sight
   if (e.stay) delete e.stay; else if (e.free && e.cam) M.map.easeTo({ ...e.cam, duration: 600 }); else if (!ui.free) frame();
@@ -690,7 +703,7 @@ function overlay() {
 }
 /** The bar at the bottom always has the same place and size. It holds the tabs, or the main actions of what is open. */
 function bars(v, moved) {
-  const tabs = v.bar === 'tabs', n = $('#tabs'), acts = $('#acts'), i = TABS.indexOf(TAB[ui.view] || TAB[stack[0]?.path] || 'map');
+  $('#layersBtn').setAttribute('aria-expanded', !!stack.at(-1).menu); const tabs = v.bar === 'tabs', n = $('#tabs'), acts = $('#acts'), i = TABS.indexOf(TAB[ui.view] || TAB[stack[0]?.path] || 'map');
   if (!n.firstChild) n.innerHTML = '<i class="ind"></i>' + [['map', 'Map', 'map'], ['routes', 'Routes', 'route'], ['explore', 'Explore', 'compass'], ['notebook', 'Notebook', 'book']].map(([v, t, i]) => `<button data-act="tab" data-arg="${v}">${ico(i, 24, 1.9)}${t}</button>`).join('');
   n.classList.toggle('away', !tabs); n.inert = !tabs; n.style.setProperty('--i', i); n.querySelectorAll('button').forEach((b, k) => k === i ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
   sheet.style.setProperty('--own', v.tint || C.green); $('#bar').classList.toggle('none', !v.bar); acts.classList.toggle('away', tabs || !v.bar); acts.inert = tabs;
@@ -845,7 +858,9 @@ const awake = async () => { try { if (ui.walk && !document.hidden) lock = await 
 document.addEventListener('visibilitychange', awake);
 
 function redraw() { const d = ui.draw; d.r = null; if (d.stops.length > 1) { const l = routeThrough(net, d.stops, { blocked }); if (l?.length) { const pts = legsToLine(net, l); d.r = { id: 'draw-' + uid(), pts, name: nameFor(pts) }; } else { d.stops.pop(); toast('No permitted path leads there.'); return redraw(); } } render(); }
-const LAYERS = [['contours', 'Contour lines', ['contour-10', 'contour-20', 'contour-100', 'contour-label']], ['reserve', 'Reserve boundary', ['reserve']], ['tracks', 'Other tracks', ['tracks']], ['spots', 'Inns, views and benches', ['spots', 'places', 'bench']], ['pics', 'Photos of places', []], ['finds', 'My photos and notes', []], ['halts', 'Stations and bus stops', ['halts', 'stations', 'stations-minor', 'rail-case', 'rail-train', 'rail-tram']]];
+// Key, name, icon, map layers, and the zoom from which they show. First places, then lines.
+const LAYERS = [['halts', 'Stops', 'train', ['halts', 'stations', 'stations-minor', 'rail-case', 'rail-train', 'rail-tram']], ['spots', 'Inns, views', 'cup', ['spots', 'places', 'bench'], 12.9], ['pics', 'Photos', 'pic', [], PICS_FROM], ['finds', 'My finds', 'note', []],
+  ['contours', 'Contours', 'lines', ['contour-10', 'contour-20', 'contour-100', 'contour-label']], ['reserve', 'Reserve edge', 'edge', ['reserve']], ['tracks', 'Other tracks', 'trail', ['tracks'], 13]];
 // ---------- forest, rock and steepness
 let ground = '', here = null, HEIGHTS = null, ROCK_MAP = null;
 /** Heights along the paths and the official routes, measured on the 1 m terrain model. */
@@ -867,7 +882,7 @@ function drawSteep(r) {
 async function applyGround() {
   const k = overlay.ground = ground = wanted(); here = null; applyLayers(); M.set('here', []);
   try { if (k === 'steep' && !applyGround.steep) { const h = await heights(); M.set('steep', net.edges.flatMap(e => h.paths[e.id] ? steepLines(e.pts, h.paths[e.id]) : [])); applyGround.steep = true; } if (k === 'rock') ROCK_MAP ||= await fetch('data/rock.geojson').then(r => { if (!r.ok) throw 0; return r.json(); }); if (await M.ground(k) === false) throw 0; }
-  catch { if (ground !== k) return; ground = ''; if (data.settings.paint === k) data.settings.paint = ''; M.ground(''); applyLayers(); toast('This layer could not be loaded. Check your connection and try again.'); }
+  catch { if (ground !== k) return; ground = ''; if (data.settings.paint === k) data.settings.paint = ''; M.ground(''); applyLayers(); toast('This layer could not be loaded. Check your connection and try again.'); if (stack.at(-1)?.menu) render(); }
   legend(); drawSteep(routeOf()); steepMode(routeOf());
 }
 function legend() {
@@ -887,8 +902,8 @@ function readGround(e) {
   M.set('here', [point(p, { c: GROUND[k].classes[c]?.[0] || '#9AA59C' })]); legend(); return true;
 }
 /** Contour lines, other tracks and small signs step aside for the bare ground, unless an open list is about them. */
-const aside = k => ground === 'bare' && (k === 'contours' || k === 'tracks' || k === 'spots' && !TOPIC_SPOTS[topic()]);
-function applyLayers() { for (const [k, , ids] of LAYERS) for (const id of ids) M.show(id, data.settings.layers[k] !== false && !aside(k)); drawPins(); }
+const aside = k => ground === 'bare' && (k === 'contours' || k === 'tracks' || k === 'pics' || k === 'spots' && !TOPIC_SPOTS[topic()]);
+function applyLayers() { for (const [k, , , ids] of LAYERS) for (const id of ids) M.show(id, data.settings.layers[k] !== false && !aside(k)); drawPins(); }
 /** Keeping the bare ground on the phone. */
 let stored = null;
 function keepPart() {
@@ -911,18 +926,21 @@ const act = {
     ui.busy = 'Looking'; render(); const said = await bring(x => { ui.busy = `Downloading ${Math.round(x * 100)}%`; if (ui.view === 'settings') render(); });
     if (said === 'reload') return; ui.busy = null; render(); toast(said === 'same' ? 'You already have the newest version.' : said === 'soon' ? 'A new version is being published. Try again in a few minutes.' : 'The new version could not be reached. Check your connection and try again.');
   },
-  layers: () => { const l = $('#layers'); if (!l.hidden) return hide(l); show(l); l.innerHTML = '<b class="over">Color the map by</b>' + paints() + layerRows() + '<small>Other tracks may not be permitted. Only walk where you see a red triangle.</small>'; },
-  paint: async k => { data.settings.paint = data.settings.paint === k ? '' : k; hide($('#layers')); await applyGround(); await save('settings'); render(); },
+  layers: () => stack.at(-1).menu ? back() : openMenu(),
+  /** Choose what the map shows. The ring moves at once, the map follows when the data is there. */
+  look: async k => { if (tracing()) return k === 'bare' || toast('The bare ground stays on while its places are open.'); data.settings.paint = k; const done = applyGround(); render(); await done; await save('settings'); render(); },
+  paint: k => act.look(data.settings.paint === k ? '' : k),
+  extra: async k => { const l = data.settings.layers, on = l[k] = l[k] === false, [, name, , , from = 0] = LAYERS.find(q => q[0] === k); applyLayers(); render(); await save('settings'); if (on && M.map.getZoom() < from) toast(`${name} will show when you zoom in.`); },
   keepBare: async () => {
     if (stored.busy) return; const show = () => { if (ui.view === 'ground') drawer.update(now()); }; stored.busy = 'Fetching 0%'; show();
     try { await keepAll(x => { const s = `Fetching ${Math.round(x * 100)}%`; if (s !== stored.busy) { stored.busy = s; show(); } }); stored = { ...stored, on: 'all', busy: null }; toast('The bare ground is on this phone'); }
     catch { stored.busy = null; toast('Not everything could be fetched. Check your connection and try again.'); } show();
   },
-  locate: () => locate(watch == null || !ui.follow),
+  locate: () => { stack.at(-1).moved = true; locate(watch == null || !ui.follow); },
   mark: async () => { const e = net.edges[ui.arg], was = data.marks[e.id], on = !walked.has(e.id); data.marks[e.id] = on; await save('marks'); recompute(); back(); toast(on ? `${km(e.len)} marked as walked` : 'Marked as not walked', async () => { if (was === undefined) delete data.marks[e.id]; else data.marks[e.id] = was; await save('marks'); recompute(); render(); }); },
   close: async () => { const e = net.edges[ui.arg]; if (data.closed[e.id]) delete data.closed[e.id]; else data.closed[e.id] = new Date().toISOString(); await save('closed'); recompute(); render(); },
   raise: () => drawer.set(drawer.snap === 'peek' ? 'half' : 'peek'),
-  whole: () => { ui.free = false; locate(false); frame(); wholeBtn(); },
+  whole: () => { ui.free = false; stack.at(-1).moved = true; locate(false); frame(); wholeBtn(); },
   from: async a => { const [id, k, s] = a.split('|'), f = data.settings.from; f[id] = { ...f[id], [k]: s }; await save('settings'); render(true); },
   loopFrom: async id => { data.settings.start = id; ui.seed = 1; ui.home = null; await save('settings'); go('suggest'); },
   savePlan: async () => {
@@ -976,12 +994,12 @@ async function keep(r, after) { const { v, text } = await ask({ title: 'Name thi
 Object.assign(act, nb.act);
 let pinned = null, pictured = null; const drawPins = () => { if (!pinned) return; pictured.set(picPins(ui.view === 'pic' ? [...picsNow()].sort((a, b) => (b.id === ui.arg) - (a.id === ui.arg)) : picsNow()), ui.view === 'pic' ? ui.arg : null); pinned.quiet(ui.view === 'put'); pinned.set(nb.pins(nb.onMap(stack[0]?.path, ui.view, ui.arg)), ['find', 'put', 'what', 'evidence'].includes(ui.view) ? ui.arg : null); };
 
-document.addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (b) act[b.dataset.act]?.(b.dataset.arg, b); if (!b?.matches('#layersBtn') && !e.target.closest('#layers')) hide($('#layers')); });
+document.addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (b) act[b.dataset.act]?.(b.dataset.arg, b); });
 document.addEventListener('input', e => { if (e.target.id === 'km') $('#kmOut').textContent = e.target.value + ' km'; });
-document.addEventListener('change', async e => {   if (/^plan(Date|Time)$/.test(e.target.id) && ui.plan) { if (e.target.value) { if (e.target.id === 'planTime') { ui.plan.time = e.target.value; ui.plan.own = true; } else { ui.plan.date = e.target.value; if (!ui.plan.own) onArrival(findRoute(ui.plan.route)); } } return render(); } if (e.target.id === 'km') { data.settings.km = +e.target.value; ui.seed = 1; ui.home = null; await save('settings'); render(true); } if (e.target.dataset?.layer) { data.settings.layers[e.target.dataset.layer] = e.target.checked; applyLayers(); await save('settings'); } });
+document.addEventListener('change', async e => {   if (/^plan(Date|Time)$/.test(e.target.id) && ui.plan) { if (e.target.value) { if (e.target.id === 'planTime') { ui.plan.time = e.target.value; ui.plan.own = true; } else { ui.plan.date = e.target.value; if (!ui.plan.own) onArrival(findRoute(ui.plan.route)); } } return render(); } if (e.target.id === 'km') { data.settings.km = +e.target.value; ui.seed = 1; ui.home = null; await save('settings'); render(true); } });
 
 function tap(e) {
-  if (!$('#layers').hidden || e.originalEvent?.target.closest?.('.pins')) return; if (ui.view === 'put') return nb.putAt(e.lngLat.toArray());
+  if (e.originalEvent?.target.closest?.('.pins')) return; if (stack.at(-1).menu) return back(); if (ui.view === 'put') return nb.putAt(e.lngLat.toArray());
   if (ui.view === 'draw') { if (!net) return; const s = snap(net, e.lngLat.toArray(), 250); if (!s) return toast('No permitted path near there.'); ui.draw.stops.push(s); return redraw(); }
   if (ui.view === 'walk') return;
   if (ui.view === 'begin') { const id = M.hit(e, ['stations', 'stations-minor', 'halts'], 12)[0]?.properties.id; if (id) STOPS.net[id] ? act.start(id) : toast('No permitted paths start close to this stop.'); return; }
@@ -1013,7 +1031,7 @@ async function start() {
   net = buildNetwork(paths.lines, paths.ids); recompute(); M.spots(); M.halts(STOPS.stops); pictured = createPins(M.map, openPics, 40); pinned = createPins(M.map, nb.openStack); let close = false; M.map.on('zoom', () => { const c = M.map.getZoom() >= PICS_FROM; if (c !== close) { close = c; if (ui.view === 'map') drawPins(); } }); applyLayers(); applyGround();
   try { const w = JSON.parse(localStorage.walk || 'null'); if (w && Date.now() - w.t < 432e5) { ui.walk = w; locate(true); awake(); } } catch { /* nothing to resume */ }
   open('map', 'root'); home(0); if (ui.walk) go('walk'); document.body.classList.add('ready');
-  scaleBar(); M.map.on('zoom', scaleBar); M.map.on('click', tap); M.map.on('movestart', e => { if (e.originalEvent) { ui.free = true; wholeBtn(); } }); M.map.on('dragstart', () => { ui.follow = false; $('#locateBtn').setAttribute('aria-pressed', 'false'); });
+  scaleBar(); M.map.on('zoom', scaleBar); M.map.on('click', tap); M.map.on('movestart', e => { if (e.originalEvent) { ui.free = stack.at(-1).moved = true; wholeBtn(); } }); M.map.on('dragstart', () => { ui.follow = false; $('#locateBtn').setAttribute('aria-pressed', 'false'); });
   if (new URLSearchParams(location.search).has('test')) window.app = { M, ui, data, nb, pack, bringBack, go, drawer, stack, importFiles, get net() { return net; }, get T() { return T; } };
 }
 start().catch(e => { console.error(e); drawer.show({ head: title('The map could not start', 'Check your connection and reload the page.', ''), body: '', bar: '' }, { to: 'peek' }); });
