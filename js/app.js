@@ -9,6 +9,8 @@ import { watch as stayCurrent, bring, reload } from './update.js';
 import { BUILT } from './version.js';
 import { createMap, line, point, C } from './map.js';
 import { PALETTE, ROCK_COLOR } from './colors.js';
+import { GROUND, LIMITS } from './ground.js';
+import { stretches, unpack } from './steep.js';
 import { readJunctions, directions, sayTurn, towards, stages } from './ways.js';
 import { createSheet, morph } from './sheet.js';
 import { createNotebook } from './notebook.js';
@@ -365,6 +367,8 @@ const pinIcon = rock => `<svg class="pin ${rock ? 'on' : ''}" style="--c:${ROCK_
 
 const KIND_ICON = { Inn: ['cup', '#A8571A'], Viewpoint: ['view', '#7A4B9E'], Ruin: ['castle', '#5B6470'], Building: ['castle', '#5B6470'], Tree: ['tree', '#2E7D3A'], Rock: ['rock', '#6E5C46'], Spring: ['drop', '#2178A8'], Valley: ['leaf', '#0F6B45'], Water: ['drop', '#2178A8'], Chapel: ['chapel', '#5B6470'], Landmark: ['flag', '#5B6470'] };
 const look1 = kind => { const [i, c] = KIND_ICON[kind], [bg, fg] = tint(c); return `<span class="tile" style="background:${bg};color:${fg};align-self:center">${ico(i, 22, 1.9)}</span>`; };
+/** What the ground is colored by. One at a time, because two would hide each other. */
+const paints = () => `<div class="paints" role="group" aria-label="Color the map by">${Object.entries(GROUND).map(([k, g]) => `<button data-act="paint" data-arg="${k}" aria-pressed="${data.settings.paint === k}">${ico(g.icon, 22, 1.9)}${g.name}</button>`).join('')}</div>`;
 const layerRows = () => LAYERS.map(([k, t]) => `<label>${t}<input type="checkbox" data-layer="${k}" ${data.settings.layers[k] !== false ? 'checked' : ''}></label>`).join('');
 /** Official routes that come by a place, the numbered loops first. */
 const passing = (p, reach = 90) => official.filter(o => { const l = lines[o.id]; if (!l) return false; const [[w, s], [e, n]] = bounds(l); return p[0] > w - .002 && p[0] < e + .002 && p[1] > s - .002 && p[1] < n + .002 && nearestOnLine(l, cumulative(l), p).d < reach; }).sort((a, b) => !a.no - !b.no);
@@ -422,8 +426,8 @@ const views = {
     ${T ? `<p class="note">The timetable is in the app and works without a signal. It covers ${day(T.from)} to ${day(T.to)}. Late changes and delays are only in the live times.</p>` : ''}
     <h2>Backup</h2><p class="sub">${items ? `Your walks, routes, notes${shots ? ` and ${shots} photo${shots > 1 ? 's' : ''}` : ''} exist only on this device, and the phone can clear them when space runs low. ${st.saved ? `Last saved on ${day(st.saved)}.` : 'You have not saved a backup yet.'}` : 'Your walks, routes, notes and photos will exist only on this device. Once there are some, save a copy now and then.'}</p>
     <div class="btns"><button class="btn${items ? ' main' : ''}" data-act="backup" ${ui.busy ? 'disabled' : ''}>${ui.busy === 'Getting ready' ? ui.busy : 'Save backup'}</button><button class="btn" data-act="import">Restore</button></div>
-    <h2>On the map</h2><div class="group checks">${layerRows()}</div><p class="note">Other tracks may not be permitted. Only walk where you see a red triangle.</p>
-    <h2>Sources</h2><p class="fine first">Permitted paths: ${link('https://naturpark-rheinland.de/wp-content/uploads/Faltblatt_Wanderwege.pdf', 'official reserve trail map')}, © mr-kartographie, drawn along the same paths in OpenStreetMap. Where OpenStreetMap has none, lines can be 20 m off. The signs on the ground always win.<br><br>Base map and places © ${link('https://www.openstreetmap.org/copyright', 'OpenStreetMap contributors')} and ${link('https://docs.overturemaps.org/attribution/', 'Overture Maps')}.<br><br>Terrain: ${link('https://github.com/tilezen/joerd/blob/master/docs/attribution.md', 'Mapzen terrain tiles')}, heights within about 20 m.<br><br>Rock of the hills: ${link('https://www.wald-und-holz.nrw.de/fileadmin/Naturschutz/Dokumente/Naturwaldzellen/Exkursionsfuehrer_Siebengebirge_50_Jahre_NWZ_in_NRW_red.pdf', 'Wald und Holz NRW')} and the ${link('https://www.gd.nrw.de/wms_html/geotope/GK-5209-005.pdf', 'Geological Survey of NRW')}.<br><br>Route descriptions: written for this app from the facts on the official pages, which each route links to.${PICS.length ? '<br><br>Photos: Wikimedia Commons. Tap a photo for its photographer and licence.' : ''}<br><br>Timetable: ${link('https://www.vrs.de/fahren/fahrplanauskunft/opendata-/-openservice', 'Verkehrsverbund Rhein-Sieg')}${T ? `, as of ${day(T.made)}` : ''}.</p>` };
+    <h2>On the map</h2><p class="sub" style="margin-bottom:10px">Color the map by</p>${paints()}<div class="group checks" style="margin-top:14px">${layerRows()}</div><p class="note">Other tracks may not be permitted. Only walk where you see a red triangle.</p>
+    <h2>Sources</h2><p class="fine first">Permitted paths: ${link('https://naturpark-rheinland.de/wp-content/uploads/Faltblatt_Wanderwege.pdf', 'official reserve trail map')}, © mr-kartographie, drawn along the same paths in OpenStreetMap. Where OpenStreetMap has none, lines can be 20 m off. The signs on the ground always win.<br><br>Base map and places © ${link('https://www.openstreetmap.org/copyright', 'OpenStreetMap contributors')} and ${link('https://docs.overturemaps.org/attribution/', 'Overture Maps')}.<br><br>Terrain: ${link('https://github.com/tilezen/joerd/blob/master/docs/attribution.md', 'Mapzen terrain tiles')}, heights within about 20 m. The steepness layer uses a finer survey.<br><br>Forest, rock and steepness: tap the i beside the name of the layer on the map.<br><br>Rock of the hills: ${link('https://www.wald-und-holz.nrw.de/fileadmin/Naturschutz/Dokumente/Naturwaldzellen/Exkursionsfuehrer_Siebengebirge_50_Jahre_NWZ_in_NRW_red.pdf', 'Wald und Holz NRW')} and the ${link('https://www.gd.nrw.de/wms_html/geotope/GK-5209-005.pdf', 'Geological Survey of NRW')}.<br><br>Route descriptions: written for this app from the facts on the official pages, which each route links to.${PICS.length ? '<br><br>Photos: Wikimedia Commons. Tap a photo for its photographer and licence.' : ''}<br><br>Timetable: ${link('https://www.vrs.de/fahren/fahrplanauskunft/opendata-/-openservice', 'Verkehrsverbund Rhein-Sieg')}${T ? `, as of ${day(T.made)}` : ''}.</p>` };
   },
   /** Where rides begin and end. */
   home() {
@@ -577,6 +581,11 @@ const views = {
       body: `${comingUp(w)}${chart(r, at, true)}${nb.lookOut(w)}${rideHome(w, min)}${near ? `<button class="row" data-act="go" data-arg="place/${near.p.id}" style="min-height:52px;gap:12px;margin-top:8px"><span style="color:${C.green}">${ico('compass')}</span><span class="grow"><b style="font-weight:600">Nearby</b> <span class="sub">${esc(near.p.name)}, ${km(near.d)}</span></span>${chev}</button>` : ''}`,
       bar: `<button class="btn" data-act="endWalk">${ico('stop', 20, 2.4)}Finish</button><button class="btn main" data-act="add">${ico('plus', 21, 2.4)}Add a find</button>` };
   },
+  /** What one of the map's colorings shows, where it comes from and how far to trust it. */
+  ground(k) {
+    const g = GROUND[k]; if (!g) return views.map();
+    return { head: title(g.name, g.sub), body: `<div class="group">${Object.values(g.classes).map(([c, name, text]) => `<div class="gr"><i style="background:${c}"></i><span><b>${name}</b>${text ? `<p>${text}</p>` : ''}</span></div>`).join('')}</div>${g.trust.map(([h, t]) => `<h2>${h}</h2><p class="about">${t}</p>`).join('')}<p class="fine">${g.source}</p>` };
+  },
   path(i) {
     const e = net?.edges[i]; if (!e) return views.map(); const w = walked.has(e.id), c = data.closed[e.id], pr = profile(e.pts, dem);
     return { head: title(`${km(e.len)} of path`, `${c ? `Marked closed on ${day(c)}` : w ? 'Walked' : 'Not walked yet'}, ${Math.round(pr.up)} m up, ${Math.round(pr.down)} m down`), body: '',
@@ -594,7 +603,7 @@ const TAB = { map: 'map', routes: 'routes', explore: 'explore', notebook: 'noteb
 const drawer = createSheet(sheet, $('#bar'), {
   canGoBack: () => stack.length > 1, onBack: () => back(), onDrop: () => back(), onSnap: () => { if (!ui.free) frame(); },
   /** The buttons over the map fade out as the drawer covers it. */
-  onMove: (h, cover = 0) => { const t = $('#tools'); t.style.opacity = 1 - cover; t.style.visibility = cover > .97 ? 'hidden' : ''; if (cover > .5) hide($('#layers')); },
+  onMove: (h, cover = 0) => { const t = $('#tools'); t.style.opacity = 1 - cover; t.style.visibility = cover > .97 ? 'hidden' : ''; const l = $('#legend'); l.style.opacity = cover ? 1 - cover : ''; l.style.pointerEvents = cover > .5 ? 'none' : ''; if (cover > .5) hide($('#layers')); },
 });
 
 sheet.insertAdjacentHTML('afterbegin', '<a class="credit" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a><i class="scale" aria-hidden="true"><span></span></i>');
@@ -641,7 +650,7 @@ function enter(e, dir) {
 /** Refresh in place. Only what changed is touched, so nothing jumps. */
 function render(reframe) { const v = now(); bars(v); drawer.update(v); overlay(); if (reframe) { ui.free = false; frame(); } }
 function overlay() {
-  const r = routeOf(), all = ui.view === 'routes' || ui.view === 'group', only = group(); drawRoute(r, ui.view === 'walk' ? ui.walk?.at : null); drawHills(); const sel = ui.view === 'stop' ? ui.arg : null; if (sel !== overlay.stop) { overlay.stop = sel; M.halts(STOPS.stops, sel); }
+  const r = routeOf(), all = ui.view === 'routes' || ui.view === 'group', only = group(); drawRoute(r, ui.view === 'walk' ? ui.walk?.at : null); drawSteep(r); steepMode(r); drawHills(); const sel = ui.view === 'stop' ? ui.arg : null; if (sel !== overlay.stop) { overlay.stop = sel; M.halts(STOPS.stops, sel); }
   if (r || ui.view === 'draw') M.set('stops', ui.view === 'draw' ? ui.draw?.stops.map(s => point(s.p)) || [] : ui.view === 'track' || ui.view === 'notebook' || r.stop || picked(r).a ? [] : [point(r.pts[0])]); drawWay(ui.view === 'walk' || ui.view === 'draw' || ui.view === 'track' || ui.view === 'notebook' ? null : r);
   M.set('pick', ui.view === 'path' && net?.edges[ui.arg] ? [line(net.edges[ui.arg].pts)] : []); { const x = ui.view === 'step' && stepAt(ui.arg); M.set('cursor', x ? [point(x.p)] : []); }
   for (const l of ['walked', 'walked-case']) M.map.setPaintProperty(l, 'line-opacity', r && ui.view !== 'notebook' ? .4 : 1);
@@ -812,6 +821,41 @@ document.addEventListener('visibilitychange', awake);
 
 function redraw() { const d = ui.draw; d.r = null; if (d.stops.length > 1) { const l = routeThrough(net, d.stops, { blocked }); if (l?.length) { const pts = legsToLine(net, l); d.r = { id: 'draw-' + uid(), pts, name: nameFor(pts) }; } else { d.stops.pop(); toast('No permitted path leads there.'); return redraw(); } } render(); }
 const LAYERS = [['contours', 'Contour lines', ['contour-10', 'contour-20', 'contour-100', 'contour-label']], ['reserve', 'Reserve boundary', ['reserve']], ['tracks', 'Other tracks', ['tracks']], ['spots', 'Inns, views and benches', ['spots', 'places', 'bench']], ['pics', 'Photos of places', []], ['finds', 'My photos and notes', []], ['halts', 'Stations and bus stops', ['halts', 'stations', 'stations-minor', 'rail-case', 'rail-train', 'rail-tram']]];
+// ---------- forest, rock and steepness
+let here = null, HEIGHTS = null;
+/** Heights along the paths and the official routes, measured on the 1 m terrain model. */
+const heights = async () => HEIGHTS ||= await fetch('data/heights.json').then(r => { if (!r.ok) throw 0; return r.json(); });
+const steepLines = (pts, d) => { const cum = cumulative(pts), z = unpack(d), k = cum.at(-1) / ((z.length - 1) * 10); return stretches(z, LIMITS).filter(s => s.k > 0).map(s => line(slice(pts, cum, s.a * k, s.b * k), { k: s.k })); };
+/** Heights along any route: measured ones for official routes, those of the paths it follows for all others. */
+function heightsOf(r) {
+  if (HEIGHTS.routes[r.id] && r.pts === lines[r.id]) return HEIGHTS.routes[r.id];
+  const own = new Map();
+  return resample(r.pts, 10).map(p => { const s = snap(net, p, 12), e = s && net.edges[s.e]; if (!e || !HEIGHTS.paths[e.id]) return NaN; if (!own.has(e.i)) own.set(e.i, unpack(HEIGHTS.paths[e.id])); const z = own.get(e.i), x = s.at / e.len * (z.length - 1), i = Math.min(z.length - 2, x | 0); return z[i] + (z[i + 1] - z[i]) * (x - i); });
+}
+let steepOf = null, modeNow = '';
+function steepMode(r) { const on = data.settings.paint === 'steep', mode = !on ? '' : r && ui.view !== 'walk' ? 'route' : ui.view === 'routes' || ui.view === 'group' ? 'list' : 'all'; if (mode !== modeNow) { modeNow = mode; M.steepness(on, mode); } }
+function drawSteep(r) {
+  const id = data.settings.paint === 'steep' && HEIGHTS && r ? r.id : null; if (id === (steepOf?.id ?? null)) return;
+  if (!id) steepOf = null; else { const z = heightsOf(r), h = z === HEIGHTS.routes[r.id] ? unpack(z) : z, f = facts(r), k = f.len / ((h.length - 1) * 10), s = stretches(h, LIMITS); steepOf = { id, steep: s.filter(x => x.k > 1).reduce((n, x) => n + (x.b - x.a) * k, 0), lines: s.filter(x => x.k > 0).map(x => line(slice(r.pts, f.cum, x.a * k, x.b * k), { k: x.k })) }; }
+  M.set('steeproute', steepOf?.lines || []); if (GROUND[data.settings.paint]) legend();
+}
+async function applyGround() {
+  const k = GROUND[data.settings.paint] ? data.settings.paint : ''; here = null; M.set('here', []);
+  try { if (k === 'steep' && !applyGround.steep) { const h = await heights(); M.set('steep', net.edges.flatMap(e => h.paths[e.id] ? steepLines(e.pts, h.paths[e.id]) : [])); applyGround.steep = true; } if (await M.ground(k) === false) throw 0; }
+  catch { data.settings.paint = ''; M.ground(''); toast('This layer could not be loaded. Check your connection and try again.'); }
+  legend(); drawSteep(routeOf()); steepMode(routeOf());
+}
+function legend() {
+  const k = data.settings.paint, g = GROUND[k], el = $('#legend'); if (!g) { el.classList.add('away'); return; }
+  el.innerHTML = `<div class="lg"><button data-act="go" data-arg="ground/${k}" aria-label="About this layer"><b>${g.name}</b>${ico('info', 17, 2)}</button><button class="lx" data-act="paint" data-arg="${k}" aria-label="Turn off">${ico('x', 15, 2.6)}</button></div><ul>${Object.entries(g.classes).map(([c, [col, name]]) => `<li${here ? ` class="${here === c ? 'on' : 'off'}"` : ''}><i style="background:${col}"></i>${name}</li>`).join('')}</ul>${here === '-' ? `<p>${g.none}</p>` : here && readGround.more ? `<p>${readGround.more}</p>` : k === 'steep' && steepOf ? `<p>${steepOf.steep > 50 ? `This route: ${km(steepOf.steep)} over 15%` : 'This route: nothing over 15%'}</p>` : ''}`;
+  el.classList.remove('away');
+}
+/** Say what is under a tap. */
+function readGround(e) {
+  const k = data.settings.paint; if (k !== 'forest' && k !== 'rock') return false;
+  const f = M.map.queryRenderedFeatures(e.point, { layers: [k] })[0], c = f?.properties.k; here = c || '-'; readGround.more = f?.properties.n && f.properties.n !== GROUND[k].classes[c][1] ? f.properties.n : '';
+  M.set('here', [point(e.lngLat.toArray(), { c: GROUND[k].classes[c]?.[0] || '#9AA59C' })]); legend(); return true;
+}
 function applyLayers() { for (const [k, , ids] of LAYERS) for (const id of ids) M.show(id, data.settings.layers[k] !== false); drawPins(); }
 
 const act = {
@@ -828,7 +872,8 @@ const act = {
     ui.busy = 'Looking'; render(); const said = await bring(x => { ui.busy = `Downloading ${Math.round(x * 100)}%`; if (ui.view === 'settings') render(); });
     if (said === 'reload') return; ui.busy = null; render(); toast(said === 'same' ? 'You already have the newest version.' : said === 'soon' ? 'A new version is being published. Try again in a few minutes.' : 'The new version could not be reached. Check your connection and try again.');
   },
-  layers: () => { const l = $('#layers'); if (!l.hidden) return hide(l); show(l); l.innerHTML = layerRows() + '<small>Other tracks may not be permitted. Only walk where you see a red triangle.</small>'; },
+  layers: () => { const l = $('#layers'); if (!l.hidden) return hide(l); show(l); l.innerHTML = '<b class="over">Color the map by</b>' + paints() + layerRows() + '<small>Other tracks may not be permitted. Only walk where you see a red triangle.</small>'; },
+  paint: async k => { data.settings.paint = data.settings.paint === k ? '' : k; hide($('#layers')); await applyGround(); await save('settings'); render(); },
   locate: () => locate(watch == null || !ui.follow),
   mark: async () => { const e = net.edges[ui.arg], was = data.marks[e.id], on = !walked.has(e.id); data.marks[e.id] = on; await save('marks'); recompute(); back(); toast(on ? `${km(e.len)} marked as walked` : 'Marked as not walked', async () => { if (was === undefined) delete data.marks[e.id]; else data.marks[e.id] = was; await save('marks'); recompute(); render(); }); },
   close: async () => { const e = net.edges[ui.arg]; if (data.closed[e.id]) delete data.closed[e.id]; else data.closed[e.id] = new Date().toISOString(); await save('closed'); recompute(); render(); },
@@ -902,9 +947,9 @@ function tap(e) {
   if (ui.view === 'plan' || ui.view === 'stops') return;
   if (ui.view === 'routes' || ui.view === 'group') { const a = (M.hit(e, ['badges', 'badge-name'], 10)[0] || M.hit(e, ['all'], 10)[0]); if (a) return go('route/' + a.properties.id, false, true); }
   const root = listing(ui.view) || again, s = net && root && snap(net, e.lngLat.toArray(), 18 * 78271 * Math.cos(50.67 * Math.PI / 180) / 2 ** M.map.getZoom());
-  if (s && M.map.getZoom() > 11.8) return go('path/' + s.e, again, true);
-  if (s && !again) { ui.free = true; wholeBtn(); return look(e.lngLat.toArray(), 13); } // too small to pick a path here, so go closer first
-  if (again) back(); else if (!drawer.wide && drawer.snap !== 'peek') drawer.set('peek');
+  if (s && M.map.getZoom() > (GROUND[data.settings.paint] && data.settings.paint !== 'steep' ? 13.5 : 11.8)) return go('path/' + s.e, again, true);
+  if (s && !again && !['forest', 'rock'].includes(data.settings.paint)) { ui.free = true; wholeBtn(); return look(e.lngLat.toArray(), 13); } // too small to pick a path here, so go closer first
+  if (again) back(); else if (!drawer.wide && drawer.snap !== 'peek') drawer.set('peek'); else readGround(e);
 }
 
 setInterval(() => { if (!document.hidden && ['stop', 'route', 'walk'].includes(ui.view) && drawer.body && !document.querySelector('.dragging')) render(); }, 60000); // departures move on
@@ -919,7 +964,7 @@ async function start() {
   M = await createMap($('#map')); const [m, b, o, paths, l, halts] = await Promise.all(wait); STOPS = halts; stopById = new Map(halts.stops.map(s => [s.id, s])); dem = makeDem(m, b); official = o; lines = l;
   fetch('data/times.json').then(r => r.json()).then(j => { T = makeTimes(j, new Map([...STOPS.stops, ...j.hubs].map(s => [s.id, s.p]))); if (!T.has(data.settings.home)) data.settings.home = '61101'; if (stack.length) render(); }).catch(() => {}); // the app works without it
   Promise.all(['junctions', 'about', 'pics'].map(f => fetch(`data/${f}.json`).then(r => r.json()))).then(([j, a, p]) => { J = readJunctions(j); ABOUT = a; PICS = p; if (stack.length) render(); }).catch(() => {}); // routes can be walked without them
-  net = buildNetwork(paths.lines, paths.ids); recompute(); M.spots(); M.halts(STOPS.stops); pictured = createPins(M.map, openPics, 40); pinned = createPins(M.map, nb.openStack); let close = false; M.map.on('zoom', () => { const c = M.map.getZoom() >= PICS_FROM; if (c !== close) { close = c; if (ui.view === 'map') drawPins(); } }); applyLayers();
+  net = buildNetwork(paths.lines, paths.ids); recompute(); M.spots(); M.halts(STOPS.stops); pictured = createPins(M.map, openPics, 40); pinned = createPins(M.map, nb.openStack); let close = false; M.map.on('zoom', () => { const c = M.map.getZoom() >= PICS_FROM; if (c !== close) { close = c; if (ui.view === 'map') drawPins(); } }); applyLayers(); applyGround();
   try { const w = JSON.parse(localStorage.walk || 'null'); if (w && Date.now() - w.t < 432e5) { ui.walk = w; locate(true); awake(); } } catch { /* nothing to resume */ }
   open('map', 'root'); home(0); if (ui.walk) go('walk'); document.body.classList.add('ready');
   scaleBar(); M.map.on('zoom', scaleBar); M.map.on('click', tap); M.map.on('movestart', e => { if (e.originalEvent) { ui.free = true; wholeBtn(); } }); M.map.on('dragstart', () => { ui.follow = false; $('#locateBtn').setAttribute('aria-pressed', 'false'); });
