@@ -209,12 +209,32 @@ function wayList(r, D) {
     <p class="note">When you press Start walk, the app shows each turn as you come to it and tells you when you leave the route. It works without a signal.</p>`;
 }
 /** Pictures of what a walk passes, in walking order. */
-const strip = list => list.length ? `<div class="strip${list.length === 1 ? ' one' : ''}">${list.map(p => `<button data-act="go" data-arg="pic/${p.id}"><img src="pics/${p.f}.webp" alt="${esc(p.t)}" loading="lazy" width="${p.w}" height="${p.h}"><span>${esc(p.t)}</span></button>`).join('')}</div>` : '';
+const picCard = p => `<button data-act="go" data-arg="pic/${p.id}"><img src="pics/${p.f}.webp" alt="${esc(p.t)}" loading="lazy" width="${p.w}" height="${p.h}"><span>${esc(p.t)}</span></button>`;
+const strip = list => list.length ? `<div class="strip${list.length === 1 ? ' one' : ''}">${list.map(picCard).join('')}</div>` : '';
 /** Pictures along a walk, in walking order: places on the way, hills it passes close by, and the hill it is named after. */
 const picsOn = D => {
   const by = theWay(D).by, cum = facts(D).cum, near = p => { const h = HILLS.find(h => h.id === p.at), n = h && nearestOnLine(D.pts, cum, h.p); return n && (n.d < (h.seven ? 350 : 250) || D.name?.includes(h.name)) ? n.at : null; };
   return PICS.map(p => ({ p, at: by.find(b => b.id === p.at)?.at ?? near(p) })).filter(x => x.at != null).sort((a, b) => a.at - b.at).map(x => x.p);
 };
+/** Pictures of the places on the map. Only those whose spot was recorded get a pin with a point. */
+const picPins = list => list.map(p => ({ id: p.id, p: p.p, name: p.t, about: !p.x, many: 'photos', key: '', art: `<i style="background-image:url(pics/${p.f}-s.webp)"></i>` }));
+const PICS_FROM = 13; // on the plain map they wait until someone looks closer, so that the overview stays calm
+function picsNow() {
+  const v = ui.view, root = stack[0]?.path;
+  if (v === 'map') return data.settings.layers.pics !== false && M.map.getZoom() >= PICS_FROM ? PICS : [];
+  if (v === 'explore') return ui.topic === 'photos' ? PICS : [];
+  if (v === 'route') return picsOn(door(findRoute(ui.arg)));
+  if (v === 'place') return PICS.filter(p => p.at === ui.arg);
+  if (v === 'pic') { const r = stack.findLast(e => e.r)?.r, all = root === 'explore' && ui.topic === 'photos' ? PICS : r ? picsOn(door(r)) : [], own = PICS.find(p => p.id === ui.arg); return own && !all.includes(own) ? [...all, own] : all; }
+  return [];
+}
+const pinRoom = () => { const q = room(); return { ...q, right: q.right + 24, top: q.top + 24 }; }; // pins stand above their place
+/** A stack opens by going closer. Pictures that share one spot open the page of their place. */
+function openPics(g) {
+  const pts = g.map(o => o.p), again = ui.view === 'pic'; if (g.length === 1) return go('pic/' + g[0].id, again, true);
+  if (pts.some(p => dist(p, pts[0]) > 12) && M.map.getZoom() < 16.8) { ui.free = true; M.fit(bounds(pts), pinRoom(), { maxZoom: 17 }); return wholeBtn(); }
+  go('place/' + PICS.find(p => p.id === g[0].id).at, again);
+}
 /** What the banner says while walking: the way to the start, back to the route, or the next turn. */
 function nextMove(w) {
   const f = facts(w.r), me = ui.me, start = w.r.pts[0];
@@ -481,11 +501,12 @@ const views = {
       places: () => `${of('Inns', 'Inn').replace('<h2>', '<h2 class="first">')}${of('Viewpoints', 'Viewpoint')}${of('Castles and history', 'Ruin', 'Building', 'Chapel', 'Landmark')}${of('Trees, rocks and water', 'Tree', 'Rock', 'Valley', 'Spring', 'Water')}<p class="note">Zoom in on the map for more: small viewpoints, rock faces, benches, drinking water and toilets.</p>`,
       stops: () => { const main = STARTS.map(id => stopById.get(id)).filter(Boolean), near = ui.me ? STOPS.stops.filter(t => dist(t.p, ui.me) < 2500).map(t => ({ t, d: dist(t.p, ui.me) })).sort((a, b) => a.d - b.d).slice(0, 4) : [], rest = STOPS.stops.filter(t => STOPS.net[t.id] && !main.includes(t) && t.f?.[2] >= 8).sort((a, b) => a.n.localeCompare(b.n, 'de'));
         return `<div class="group">${row('go', 'home', dot('home'), `From ${stopName(data.settings.home)}`, 'Where your rides start and end')}</div>${near.length ? `<h2>Close to you</h2><div class="group">${near.map(({ t, d }) => halt(t, km(d))).join('')}</div>` : ''}<h2>Good places to start</h2><div class="group">${main.map(t => halt(t)).join('')}</div><h2>More stops near the paths</h2><div class="group">${rest.map(t => halt(t)).join('')}</div>`; },
+      photos: () => `<p class="sub" style="margin-bottom:14px">On the map, a pin with a point marks where the photographer stood. A round one marks the place in the photo, because the exact spot is not recorded.</p><div class="wall">${PICS.map(picCard).join('')}</div>`,
       rock: () => `<p class="sub" style="margin-bottom:14px">Rock shapes soil, soil shapes forest, and forest shapes what lives there. Here that chain changes from hill to hill.</p><div class="group">${Object.entries(ROCKS).map(([k, r]) => nat('Note', r.name, `${r.text} See it at: ${r.at}.`, ['rock', ROCK_COLOR[k]])).join('')}</div>`,
       life: () => `<div class="group">${THEMES.map(([t, x], i) => nat('Note', t, x, [['bird', '#B5124F'], ['bat', '#5B4BA8'], ['tree', '#B0671A'], ['leaf', '#0F6B45']][i])).join('')}</div>`,
       rules: () => `<div class="group">${RULES.map(([t, x], i) => nat('Note', t, x, [['tri', '#D0271D'], ['tri', '#C08600'], ['dog', '#6B3A1F'], ['leaf', '#0F6B45'], ['moon', '#1F3C88'], ['ban', '#B5124F']][i])).join('')}</div>`,
     };
-    return { bar: 'tabs', head: `${title('Explore', '', '')}${chips('topic', ui.topic, [['hills', 'Hills'], ['places', 'Inns and views'], ['stops', 'Stops'], ['rock', 'Rock'], ['life', 'Wildlife'], ['rules', 'Rules']])}`,
+    return { bar: 'tabs', head: `${title('Explore', '', '')}${chips('topic', ui.topic, [['hills', 'Hills'], ['places', 'Inns and views'], ['photos', 'Photos'], ['stops', 'Stops'], ['rock', 'Rock'], ['life', 'Wildlife'], ['rules', 'Rules']])}`,
       body: `${part[ui.topic]()}${ui.topic === 'rock' || ui.topic === 'life' ? `<p class="fine">Rock, forest and plant notes: ${link('https://www.wald-und-holz.nrw.de/fileadmin/Naturschutz/Dokumente/Naturwaldzellen/Exkursionsfuehrer_Siebengebirge_50_Jahre_NWZ_in_NRW_red.pdf', 'Wald und Holz NRW excursion guide')}. Forest types follow the rock in general, so a single slope can differ. History: ${link('https://de.wikipedia.org/wiki/Siebengebirge', 'Wikipedia')}.</p>` : ''}` };
   },
   place(id) {
@@ -510,7 +531,7 @@ const views = {
   /** One picture, with who took it and what may be done with it. */
   pic(id) {
     const p = PICS.find(p => p.id === id); if (!p) return views.map(); const at = allPlaces().find(q => q.id === p.at);
-    return { head: title(esc(p.t), at && at.name !== p.t ? esc(at.name) : ''), body: `<img class="photo" src="pics/${p.f}.webp" alt="${esc(p.t)}" width="${p.w}" height="${p.h}"><p class="note">Photo by ${esc(p.by)}, ${p.lic ? link(p.lic, esc(p.ln)) : esc(p.ln)}, from ${link(esc(p.src), 'Wikimedia Commons')}. Made smaller for the app.</p>`,
+    return { head: title(esc(p.t), at && at.name !== p.t ? esc(at.name) : ''), body: `<img class="photo" src="pics/${p.f}.webp" alt="${esc(p.t)}" width="${p.w}" height="${p.h}"><p class="where">${ico(p.x ? 'pinned' : 'info', 20)}<span>${esc(p.o)}</span></p><p class="note">Photo by ${esc(p.by)}, ${p.lic ? link(p.lic, esc(p.ln)) : esc(p.ln)}, from ${link(esc(p.src), 'Wikimedia Commons')}. Made smaller for the app.</p>`,
       bar: at ? `<button class="btn main" data-act="go" data-arg="place/${at.id}">About the ${esc(at.name)}</button>` : '' };
   },
   walk() {
@@ -557,7 +578,7 @@ const go = (path, replace, tapped) => open(path === 'progress' ? 'map' : path, T
 /** tapped: chosen on the map. Then the drawer stays low and the map stays where it is. */
 function open(path, how, tapped) {
   const was = stack.at(-1), from = stack[0]?.path; if (how === 'push' && was?.path === path) return render(); remember();
-  let e = { path, key: ++keys, tapped, snap: path === 'map' || path === 'walk' || path === 'draw' || path.startsWith('step/') || tapped ? 'peek' : 'half' }, dir = how === 'push' ? 1 : 0;
+  let e = { path, key: ++keys, tapped, snap: path === 'map' || path === 'walk' || path === 'draw' || path.startsWith('step/') || (tapped && !path.startsWith('pic/')) ? 'peek' : 'half' }, dir = how === 'push' ? 1 : 0;
   if (how === 'root') {
     if (from) kept[from] = stack[0]; if (stack.length > 1) dir = -1;
     if (kept[path] && path !== 'map') Object.assign(e, { scroll: kept[path].scroll, snap: kept[path].snap === 'full' ? 'full' : 'half' });
@@ -625,11 +646,13 @@ function frame() {
   const r = routeOf(), e = stack.at(-1); if (ui.view === 'step') { const x = stepAt(ui.arg); return x && look(x.p, x.go ? 16.6 : 15.4); }
   if (r && ui.view !== 'walk') M.fit(bounds(ui.view === 'draw' || ui.view === 'track' || ui.view === 'notebook' ? r.pts : ui.view === 'stops' ? [...r.pts, ...Object.values(stopsOf(r)).flat().flatMap(w => w.w)] : door(r).pts), room(), { duration: 650 });
   else if (ui.view === 'place' || ui.view === 'stop') { const p = placeAt(ui.view, ui.arg); if (p) e.tapped ? reach([p]) : look(p, 14); }
+  else if (ui.view === 'pic') { const p = PICS.find(p => p.id === ui.arg)?.p; if (p) e.tapped ? reach([p]) : look(p, 14.5); }
   else if (ui.view === 'find' || ui.view === 'put') { const p = nb.place(ui.arg); if (p) M.map.getZoom() < 12.6 ? look(p, 13.6) : reach([p]); else home(650); }
   else if (ui.view === 'look' || (ui.view === 'notebook' && ui.nb === 'ask' && nb.lit().length)) { const ps = HILLS.filter(h => nb.lit().includes(h.id)).map(h => h.p); if (ps.length) M.fit(bounds(ps), room(), { maxZoom: 13.4, duration: 650 }); else home(650); }
   else if (ui.view === 'path') reach(net.edges[ui.arg].pts);
   else if (ui.view === 'draw') { if (!ui.draw.r && M.map.getZoom() < 12) M.fit([[7.196, 50.6545], [7.272, 50.6955]], room()); } // close enough to pick paths
   else if (ui.view === 'routes' && ui.group !== 'all' && mapped().length) M.fit(bounds(mapped().flat()), room(), { duration: 650 });
+  else if (ui.view === 'explore' && ui.topic === 'photos') M.fit(bounds(PICS.map(p => p.p)), pinRoom(), { duration: 650 });
   else if (TAB[ui.view]) home(650);
 }
 const stepAt = arg => { const r = findRoute(arg.slice(0, arg.lastIndexOf('/'))); return r && tour(door(r))[+arg.split('/').pop()]; };
@@ -751,7 +774,7 @@ const awake = async () => { try { if (ui.walk && !document.hidden) lock = await 
 document.addEventListener('visibilitychange', awake);
 
 function redraw() { const d = ui.draw; d.r = null; if (d.stops.length > 1) { const l = routeThrough(net, d.stops, { blocked }); if (l?.length) { const pts = legsToLine(net, l); d.r = { id: 'draw-' + uid(), pts, name: nameFor(pts) }; } else { d.stops.pop(); toast('No permitted path leads there.'); return redraw(); } } render(); }
-const LAYERS = [['contours', 'Contour lines', ['contour-10', 'contour-20', 'contour-100', 'contour-label']], ['reserve', 'Reserve boundary', ['reserve']], ['tracks', 'Other tracks', ['tracks']], ['spots', 'Inns, views and benches', ['spots', 'places', 'bench']], ['finds', 'My photos and notes', []], ['halts', 'Stations and bus stops', ['halts', 'stations', 'stations-minor', 'rail-case', 'rail-train', 'rail-tram']]];
+const LAYERS = [['contours', 'Contour lines', ['contour-10', 'contour-20', 'contour-100', 'contour-label']], ['reserve', 'Reserve boundary', ['reserve']], ['tracks', 'Other tracks', ['tracks']], ['spots', 'Inns, views and benches', ['spots', 'places', 'bench']], ['pics', 'Photos of places', []], ['finds', 'My photos and notes', []], ['halts', 'Stations and bus stops', ['halts', 'stations', 'stations-minor', 'rail-case', 'rail-train', 'rail-tram']]];
 function applyLayers() { for (const [k, , ids] of LAYERS) for (const id of ids) M.show(id, data.settings.layers[k] !== false); drawPins(); }
 
 const act = {
@@ -784,7 +807,7 @@ const act = {
   },
   unplan: async () => { const i = data.plans.findIndex(p => p.route === ui.plan.route), [p] = data.plans.splice(i, 1); ui.plan = null; await save('plans'); back(); toast('Plan removed', async () => { data.plans.push(p); await save('plans'); render(); }); },
   ics: () => { const p = ui.plan, r = findRoute(p.route), f = facts(door(r)), t = picked(r).a && stopById.get(picked(r).a.s), from = moment(p.date, p.time); share(r.name.replace(/[^\p{L}\d]+/gu, '-') + '.ics', toIcs({ id: `${p.date}-${r.id}`, title: r.name, where: t ? `${t.n} (stop)` : 'Siebengebirge', text: `${km(f.len)}, ${Math.round(f.up / 10) * 10} m climb, ${hm(f.min)}${rideText(p, r, f)}.`, from, to: new Date(+from + f.min * 6e4) }), 'text/calendar'); },
-  topic: t => { ui.topic = t; render(); drawer.body.scrollTop = 0; },
+  topic: t => { const moves = ui.topic !== t && [ui.topic, t].includes('photos'); ui.topic = t; render(moves); drawer.body.scrollTop = 0; },
   climbed: async id => { data.hills[id] = !climbed.has(id); await save('hills'); recompute(); render(); },
   start: async id => { data.settings.start = id; ui.seed = 1; await save('settings'); ui.home = null; render(true); },
   another: () => { ui.seed++; render(true); },
@@ -827,7 +850,7 @@ const act = {
 };
 async function keep(r, after) { const { v, text } = await ask({ title: 'Name this route', input: 'text', value: r.name, buttons: [{ t: 'Save', v: 1 }, { t: 'Cancel', v: 0 }] }); if (!v) return; const s = { ...r, c: leastUsed(), id: uid(), name: text || r.name, pts: round(r.pts) }; data.routes.unshift(s); await save('routes'); after?.(); go('route/' + s.id, true); toast('Route saved'); }
 Object.assign(act, nb.act);
-let pinned = null; const drawPins = () => { if (!pinned) return; pinned.quiet(ui.view === 'put'); pinned.set(nb.pins(nb.onMap(stack[0]?.path, ui.view, ui.arg)), ['find', 'put', 'what', 'evidence'].includes(ui.view) ? ui.arg : null); };
+let pinned = null, pictured = null; const drawPins = () => { if (!pinned) return; pictured.set(picPins(ui.view === 'pic' ? [...picsNow()].sort((a, b) => (b.id === ui.arg) - (a.id === ui.arg)) : picsNow()), ui.view === 'pic' ? ui.arg : null); pinned.quiet(ui.view === 'put'); pinned.set(nb.pins(nb.onMap(stack[0]?.path, ui.view, ui.arg)), ['find', 'put', 'what', 'evidence'].includes(ui.view) ? ui.arg : null); };
 
 document.addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (b) act[b.dataset.act]?.(b.dataset.arg, b); if (!b?.matches('#layersBtn') && !e.target.closest('#layers')) hide($('#layers')); });
 document.addEventListener('input', e => { if (e.target.id === 'km') $('#kmOut').textContent = e.target.value + ' km'; });
@@ -860,7 +883,7 @@ async function start() {
   M = await createMap($('#map')); const [m, b, o, paths, l, halts] = await Promise.all(wait); STOPS = halts; stopById = new Map(halts.stops.map(s => [s.id, s])); dem = makeDem(m, b); official = o; lines = l;
   fetch('data/times.json').then(r => r.json()).then(j => { T = makeTimes(j, new Map([...STOPS.stops, ...j.hubs].map(s => [s.id, s.p]))); if (!T.has(data.settings.home)) data.settings.home = '61101'; if (stack.length) render(); }).catch(() => {}); // the app works without it
   Promise.all(['junctions', 'about', 'pics'].map(f => fetch(`data/${f}.json`).then(r => r.json()))).then(([j, a, p]) => { J = readJunctions(j); ABOUT = a; PICS = p; if (stack.length) render(); }).catch(() => {}); // routes can be walked without them
-  net = buildNetwork(paths.lines, paths.ids); recompute(); M.spots(); M.halts(STOPS.stops); pinned = createPins(M.map, nb.openStack); applyLayers();
+  net = buildNetwork(paths.lines, paths.ids); recompute(); M.spots(); M.halts(STOPS.stops); pictured = createPins(M.map, openPics, 40); pinned = createPins(M.map, nb.openStack); let close = false; M.map.on('zoom', () => { const c = M.map.getZoom() >= PICS_FROM; if (c !== close) { close = c; if (ui.view === 'map') drawPins(); } }); applyLayers();
   try { const w = JSON.parse(localStorage.walk || 'null'); if (w && Date.now() - w.t < 432e5) { ui.walk = w; locate(true); awake(); } } catch { /* nothing to resume */ }
   open('map', 'root'); home(0); if (ui.walk) go('walk'); document.body.classList.add('ready');
   scaleBar(); M.map.on('zoom', scaleBar); M.map.on('click', tap); M.map.on('movestart', e => { if (e.originalEvent) { ui.free = true; wholeBtn(); } }); M.map.on('dragstart', () => { ui.follow = false; $('#locateBtn').setAttribute('aria-pressed', 'false'); });

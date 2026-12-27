@@ -9,7 +9,12 @@
 "lic": "https://creativecommons.org/licenses/by-sa/4.0",
 "src": "https://commons.wikimedia.org/wiki/File:Burg_Drachenfels_und_Burgruine_Drachenfels_im_Abendlicht.jpg",
 "w": 1000,
-"h": 666
+"h": 666,
+"p": [
+7.21023,
+50.66518
+],
+"o": "Shows the Drachenfels from a distance. Where the photographer stood is not recorded."
 },
 {
 "id": "drachenfels-2",
@@ -21,7 +26,12 @@
 "lic": "https://creativecommons.org/licenses/by-sa/4.0",
 "src": "https://commons.wikimedia.org/wiki/File:Nebelwolken_Siebengebirge.jpg",
 "w": 1000,
-"h": 563
+"h": 563,
+"p": [
+7.21023,
+50.66518
+],
+"o": "Shows the Drachenfels from a distance. Where the photographer stood is not recorded."
 },
 {
 "id": "drachenfels-3",
@@ -33,7 +43,13 @@
 "lic": "https://creativecommons.org/licenses/by/2.0",
 "src": "https://commons.wikimedia.org/wiki/File:Drachenfels_(29065784155).jpg",
 "w": 1000,
-"h": 666
+"h": 666,
+"p": [
+7.20729,
+50.68599
+],
+"x": 1,
+"o": "Taken here. The spot was recorded with the photo."
 },
 {
 "id": "oelberg-1",
@@ -45,7 +61,12 @@
 "lic": "https://creativecommons.org/licenses/by-sa/4.0",
 "src": "https://commons.wikimedia.org/wiki/File:Path_to_the_Oelberg.jpg",
 "w": 1000,
-"h": 635
+"h": 635,
+"p": [
+7.24817,
+50.68207
+],
+"o": "Shows the Großer Ölberg from a distance. Where the photographer stood is not recorded."
 },
 {
 "id": "oelberg-2",
@@ -57,7 +78,13 @@
 "lic": "https://creativecommons.org/licenses/by-sa/4.0",
 "src": "https://commons.wikimedia.org/wiki/File:Grosser_Oelberg_Fels.jpg",
 "w": 1000,
-"h": 666
+"h": 666,
+"p": [
+7.248,
+50.68197
+],
+"x": 1,
+"o": "Taken here. The spot was recorded with the photo."
 },
 {
 "id": "oelberg-3",
@@ -69,7 +96,12 @@
 "lic": "https://creativecommons.org/licenses/by-sa/4.0",
 "src": "https://commons.wikimedia.org/wiki/File:Abendsonne_Siebengebirge.jpg",
 "w": 1000,
-"h": 563
+"h": 563,
+"p": [
+7.24817,
+50.68207
+],
+"o": "Shows the Großer Ölberg from a distance. Where the photographer stood is not recorded."
 },
 {
 "id": "loewenburg-1",
@@ -81,7 +113,12 @@
 "lic": "https://creativecommons.org/licenses/by-sa/3.0",
 "src": "https://commons.wikimedia.org/wiki/File:L%C3%B6wenburg,_Siebengebirge_2014-06-01_23-50.jpg",
 "w": 1000,
-"h": 563
+"h": 563,
+"p": [
+7.25028,
+50.66406
+],
+"o": "Shows the Löwenburg from the air."
 },
 {
 "id": "loewenburg-2",
@@ -93,7 +130,12 @@
 "lic": "https://creativecommons.org/licenses/by-sa/4.0",
 "src": "https://commons.wikimedia.org/wiki/File:Nebliger_Sonnenaufgang_%C3%BCber_dem_Siebengebirge.jpg",
 "w": 1000,
-"h": 563
+"h": 563,
+"p": [
+7.25028,
+50.66406
+],
+"o": "Shows the Löwenburg from a distance. Where the photographer stood is not recorded."
 },
 {
 "id": "loewenburg-3",
@@ -105,7 +147,12 @@
 "lic": "https://creativecommons.org/licenses/by-sa/2.0",
 "src": "https://commons.wikimedia.org/wiki/File:L%C3%B6wenburg_Siebengebirge_DE_2015.jpg",
 "w": 1000,
-"h": 666
+"h": 666,
+"p": [
+7.25028,
+50.66406
+],
+"o": "Shows the Löwenburg from the air."
 },
 {
 "id": "petersberg-1",
@@ -117,7 +164,12 @@
 "lic": "https://creativecommons.org/licenses/by-sa/2.5",
 "src": "https://commons.wikimedia.org/wiki/File:Blick_vom_Petersberg_auf_das_Rheintal.jpg",
 "w": 1000,
-"h": 750
+"h": 750,
+"p": [
+7.20794,
+50.68606
+],
+"o": "Taken from the Petersberg. The exact spot is not recorded."
 },
 {
 "id": "nonnenstromberg-1",
@@ -129,7 +181,13 @@
 "lic": "https://creativecommons.org/licenses/by/4.0",
 "src": "https://commons.wikimedia.org/wiki/File:Naturpark_Siebengebirge_Nonnenstromberg_lub_2024-06-02.jpg",
 "w": 1000,
-"h": 750
+"h": 750,
+"p": [
+7.22173,
+50.68521
+],
+"x": 1,
+"o": "Taken here. The spot was recorded with the photo."
 },
 {
 "id": "wolkenburg-1",
@@ -141,7 +199,13 @@
 "lic": "https://creativecommons.org/licenses/by/4.0",
 "src": "https://commons.wikimedia.org/wiki/File:Naturpark_Siebengebirge_Wolkenburg_lub_2024-06-02_img08.jpg",
 "w": 1000,
-"h": 750
+"h": 750,
+"p": [
+7.21393,
+50.66804
+],
+"x": 1,
+"o": "Taken here. The spot was recorded with the photo."
 },
 {
 "id": "breiberg-1",
@@ -153,7 +217,12 @@
 "lic": "https://creativecommons.org/licenses/by-sa/4.0",
 "src": "https://commons.wikimedia.org/wiki/File:NRW_Nationalpark,_Siebengebirge,_Blick_vom_Gro%C3%9Fen_Breiberg.jpg",
 "w": 1000,
-"h": 651
+"h": 651,
+"p": [
+7.22986,
+50.66341
+],
+"o": "Taken from the Großer Breiberg. The exact spot is not recorded."
 },
 {
 "id": "stenzelberg-1",
@@ -165,7 +234,13 @@
 "lic": "https://creativecommons.org/licenses/by-sa/4.0",
 "src": "https://commons.wikimedia.org/wiki/File:Stenzelberg_Siebengebirge.jpg",
 "w": 1000,
-"h": 666
+"h": 666,
+"p": [
+7.22558,
+50.69114
+],
+"x": 1,
+"o": "Taken here. The spot was recorded with the photo."
 },
 {
 "id": "stenzelberg-2",
@@ -177,7 +252,12 @@
 "lic": "https://creativecommons.org/licenses/by-sa/4.0",
 "src": "https://commons.wikimedia.org/wiki/File:Stenzelberg4.jpg",
 "w": 1000,
-"h": 666
+"h": 666,
+"p": [
+7.22687,
+50.69115
+],
+"o": "Taken in the quarry on the Stenzelberg. The exact spot is not recorded."
 },
 {
 "id": "weilberg-1",
@@ -189,7 +269,13 @@
 "lic": "https://creativecommons.org/licenses/by-sa/4.0",
 "src": "https://commons.wikimedia.org/wiki/File:Stadt_K%C3%B6nigswinter_-_NSG_Siebengebirge_-_Weilberg.jpg",
 "w": 1000,
-"h": 594
+"h": 594,
+"p": [
+7.21861,
+50.6975
+],
+"x": 1,
+"o": "Taken here. The spot was recorded with the photo."
 },
 {
 "id": "leyberg-1",
@@ -201,7 +287,12 @@
 "lic": "https://creativecommons.org/licenses/by-sa/4.0",
 "src": "https://commons.wikimedia.org/wiki/File:Blick_vom_Leyberg_Richtung_Drachenfels.jpg",
 "w": 1000,
-"h": 666
+"h": 666,
+"p": [
+7.26629,
+50.63292
+],
+"o": "Taken from the Leyberg. The exact spot is not recorded."
 },
 {
 "id": "geisberg-1",
@@ -213,7 +304,13 @@
 "lic": "https://creativecommons.org/licenses/by-sa/4.0",
 "src": "https://commons.wikimedia.org/wiki/File:Siebengebirge_Geisberg_Blick_S%C3%BCden.jpg",
 "w": 1000,
-"h": 605
+"h": 605,
+"p": [
+7.23074,
+50.67035
+],
+"x": 1,
+"o": "Taken here. The spot was recorded with the photo."
 },
 {
 "id": "jungfern-1",
@@ -225,7 +322,13 @@
 "lic": "https://creativecommons.org/licenses/by/4.0",
 "src": "https://commons.wikimedia.org/wiki/File:Naturpark_Siebengebirge_Jungfernhardt_lub_2024-06-02_img01.jpg",
 "w": 1000,
-"h": 750
+"h": 750,
+"p": [
+7.23828,
+50.67213
+],
+"x": 1,
+"o": "Taken here. The spot was recorded with the photo."
 },
 {
 "id": "nacht-1",
@@ -237,7 +340,13 @@
 "lic": "https://creativecommons.org/licenses/by/4.0",
 "src": "https://commons.wikimedia.org/wiki/File:Naturpark_Siebengebirge_Nachtigallental_lub_2024-06-02_img01.jpg",
 "w": 825,
-"h": 1100
+"h": 1100,
+"p": [
+7.20595,
+50.67156
+],
+"x": 1,
+"o": "Taken here. The spot was recorded with the photo."
 },
 {
 "id": "milch-1",
@@ -249,7 +358,12 @@
 "lic": "https://creativecommons.org/licenses/by-sa/3.0",
 "src": "https://commons.wikimedia.org/wiki/File:K%C3%B6nigswinter_Milchh%C3%A4uschen_1-.jpg",
 "w": 1000,
-"h": 563
+"h": 563,
+"p": [
+7.22299,
+50.67221
+],
+"o": "Shows the Milchhäuschen from the air."
 },
 {
 "id": "heister-1",
@@ -261,7 +375,12 @@
 "lic": "https://creativecommons.org/licenses/by-sa/4.0",
 "src": "https://commons.wikimedia.org/wiki/File:Kloster_Heisterbach.jpg",
 "w": 1000,
-"h": 750
+"h": 750,
+"p": [
+7.21281,
+50.6953
+],
+"o": "Taken in front of the abbey ruin. The exact spot is not recorded."
 },
 {
 "id": "heister-2",
@@ -273,7 +392,12 @@
 "lic": "https://creativecommons.org/licenses/by-sa/4.0",
 "src": "https://commons.wikimedia.org/wiki/File:K%C3%B6nigswinter_-_Heisterbach_Abbey_-_20211213155406.jpeg",
 "w": 1000,
-"h": 667
+"h": 667,
+"p": [
+7.21281,
+50.6953
+],
+"o": "Taken in front of the abbey ruin. The exact spot is not recorded."
 },
 {
 "id": "drachenburg-1",
@@ -285,7 +409,13 @@
 "lic": "https://creativecommons.org/licenses/by-sa/4.0",
 "src": "https://commons.wikimedia.org/wiki/File:2348_Eselsweg_Aussicht_zur_Drachenburg.jpg",
 "w": 1000,
-"h": 562
+"h": 562,
+"p": [
+7.20797,
+50.66641
+],
+"x": 1,
+"o": "Taken here. The spot was recorded with the photo."
 },
 {
 "id": "drachenburg-2",
@@ -297,7 +427,13 @@
 "lic": "https://creativecommons.org/licenses/by/3.0",
 "src": "https://commons.wikimedia.org/wiki/File:Drachenburg_-_Gothic_Revival_Edifice_-_panoramio.jpg",
 "w": 1000,
-"h": 663
+"h": 663,
+"p": [
+7.2062,
+50.66937
+],
+"x": 1,
+"o": "Taken here. The spot was recorded with the photo."
 },
 {
 "id": "drachenburg-3",
@@ -309,7 +445,12 @@
 "lic": "https://creativecommons.org/licenses/by-sa/4.0",
 "src": "https://commons.wikimedia.org/wiki/File:Fascinating.jpg",
 "w": 1000,
-"h": 563
+"h": 563,
+"p": [
+7.2064,
+50.6687
+],
+"o": "Taken from the Schloss. The exact spot is not recorded."
 },
 {
 "id": "bahn-1",
@@ -321,7 +462,12 @@
 "lic": "https://creativecommons.org/licenses/by-sa/4.0",
 "src": "https://commons.wikimedia.org/wiki/File:Drachenfelsbahn_Bergstation_2018.jpg",
 "w": 1000,
-"h": 750
+"h": 750,
+"p": [
+7.2109,
+50.6645
+],
+"o": "Taken at the summit station. The exact spot is not recorded."
 },
 {
 "id": "bahn-2",
@@ -333,7 +479,12 @@
 "lic": "https://creativecommons.org/licenses/by/2.0",
 "src": "https://commons.wikimedia.org/wiki/File:K%C3%B6nigswinter_Drachenfelsbahn_Winter.jpg",
 "w": 1000,
-"h": 666
+"h": 666,
+"p": [
+7.20826,
+50.6685
+],
+"o": "Taken somewhere along the rack railway. The exact spot is not recorded."
 },
 {
 "id": "nibel-1",
@@ -345,6 +496,11 @@
 "lic": "https://creativecommons.org/licenses/by-sa/4.0",
 "src": "https://commons.wikimedia.org/wiki/File:Nibelungenhalle_2017.jpg",
 "w": 1000,
-"h": 665
+"h": 665,
+"p": [
+7.20396,
+50.67087
+],
+"o": "Taken in front of the Nibelungenhalle. The exact spot is not recorded."
 }
 ]

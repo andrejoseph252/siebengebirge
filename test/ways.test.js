@@ -36,5 +36,5 @@ test('every drawn route has directions in order, on its line, and a description'
 });
 test('every picture has its files, its place and its credits', async () => {
   const { HILLS, SPOTS } = await import('../js/content.js'), at = new Set([...HILLS, ...SPOTS].map(p => p.id));
-  for (const p of read('pics.json')) { assert.ok(at.has(p.at), p.id); for (const k of ['t', 'by', 'ln', 'src', 'w', 'h']) assert.ok(p[k], `${p.id} ${k}`); for (const s of ['', '-s']) assert.ok(readFileSync(new URL(`../pics/${p.f}${s}.webp`, import.meta.url)).length > 500); }
+  for (const p of read('pics.json')) { assert.ok(at.has(p.at), p.id); assert.ok(p.p[0] > 7.17 && p.p[0] < 7.33 && p.p[1] > 50.55 && p.p[1] < 50.74 && (p.x ? /recorded with/ : /not recorded|from the air/).test(p.o), `${p.id} place`); for (const k of ['t', 'by', 'ln', 'src', 'w', 'h']) assert.ok(p[k], `${p.id} ${k}`); for (const s of ['', '-s']) assert.ok(readFileSync(new URL(`../pics/${p.f}${s}.webp`, import.meta.url)).length > 500); }
 });

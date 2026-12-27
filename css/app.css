@@ -283,8 +283,11 @@ button.tl:active { transform: scale(.96); }
 
 /* photos on the map: a stem marks the exact place */
 .pins { position: absolute; inset: 0; pointer-events: none; }
-.pin2 { position: absolute; left: 0; top: 0; width: 48px; height: 48px; pointer-events: auto; will-change: transform; }
+.pin2 { position: absolute; left: 0; top: 0; width: var(--size); height: var(--size); pointer-events: auto; will-change: transform; }
 .pin2::after { content: ''; position: absolute; left: 50%; bottom: -10px; width: 3px; height: 12px; margin-left: -1.5px; border-radius: 2px; background: #fff; box-shadow: 0 1px 3px rgba(20,48,32,.5); }
+/* Its place is only roughly known: round, and no point. */
+.pin2.about::after { display: none; }
+.pin2.about i { border-radius: 50%; }
 .pin2 i { position: absolute; inset: 0; border-radius: 15px; background: #ccc center/cover; border: 2.5px solid #fff; box-shadow: 0 3px 10px rgba(20,48,32,.34); z-index: 1; }
 .pin2 i.paper { background: color-mix(in srgb, var(--c) 14%, #FFFEFA); color: var(--c); display: grid; place-items: center; }
 .pin2 i:nth-last-of-type(3) { transform: rotate(-11deg) translate(-5px, 1px); }
@@ -404,13 +407,18 @@ button.tl:active { transform: scale(.96); }
 /* The way: pictures, stages and turns */
 .strip { display: flex; gap: 10px; overflow: auto hidden; margin: 2px -20px 0; padding: 0 20px; scroll-snap-type: x mandatory; scroll-padding: 0 20px; scrollbar-width: none; overscroll-behavior-x: contain; touch-action: pan-x pan-y; }
 .strip::-webkit-scrollbar { display: none; }
+.wall { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.wall button { position: relative; aspect-ratio: 1.15; border-radius: 20px; overflow: hidden; background: #E4EAE0; }
 .strip button { position: relative; flex: none; width: 236px; height: 158px; border-radius: 22px; overflow: hidden; scroll-snap-align: start; background: #E4EAE0; }
 .strip.one button { width: 100%; height: 200px; }
-.strip img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.strip span { position: absolute; left: 0; right: 0; bottom: 0; padding: 30px 14px 11px; color: #fff; font-size: 15px; font-weight: 600; line-height: 1.2; background: linear-gradient(transparent, rgba(10,24,16,.62)); }
+.strip img, .wall img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.wall span { padding: 26px 12px 10px !important; font-size: 14px !important; }
+.strip span, .wall span { position: absolute; left: 0; right: 0; bottom: 0; padding: 30px 14px 11px; color: #fff; font-size: 15px; font-weight: 600; line-height: 1.2; background: linear-gradient(transparent, rgba(10,24,16,.62)); }
 .strip + p { margin-top: 16px; }
 .about { font-size: 17px; line-height: 1.42; }
 .photo { width: 100%; height: auto; border-radius: 22px; display: block; background: #E4EAE0; }
+.where { display: flex; gap: 9px; margin-top: 14px; font-size: 16px; line-height: 1.35; }
+.where svg { flex: none; color: var(--green); margin-top: 1px; }
 .face { width: 44px; height: 44px; border-radius: 12px; object-fit: cover; flex: none; margin: 0 -2px; background: #E4EAE0; }
 .group > .steps { padding: 4px 0; background: #FBFCF9; }
 .steps > p { padding: 10px 16px; }
