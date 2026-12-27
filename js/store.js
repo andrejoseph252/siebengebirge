@@ -2,11 +2,11 @@
 const open = () => new Promise((ok, no) => { const r = indexedDB.open('siebengebirge', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
 let db;
 const tx = async (mode, fn) => { db ||= await open(); return new Promise((ok, no) => { const t = db.transaction('kv', mode), q = fn(t.objectStore('kv')); t.oncomplete = () => ok(q?.result); t.onerror = t.onabort = () => no(t.error); }); };
-export const EMPTY = { tracks: [], routes: [], marks: {}, closed: {}, hills: {}, notes: [], plans: [], settings: { start: '56401', km: 10, from: {}, layers: { contours: true, reserve: true, tracks: true, spots: true, halts: true } } };
+export const EMPTY = { tracks: [], routes: [], marks: {}, closed: {}, hills: {}, notes: [], plans: [], settings: { start: '56401', home: '61101', km: 10, from: {}, layers: { contours: true, reserve: true, tracks: true, spots: true, halts: true } } };
 export const data = structuredClone(EMPTY);
 export async function load() { for (const k of Object.keys(EMPTY)) { const v = await tx('readonly', s => s.get(k)); if (v !== undefined) data[k] = v; } older(); }
 /** Settings saved by an earlier version may lack what was added since. */
-const older = () => { data.settings.from ||= {}; if (!/^\d+$/.test(data.settings.start)) data.settings.start = EMPTY.settings.start; };
+const older = () => { data.settings.from ||= {}; data.settings.home ||= EMPTY.settings.home; if (!/^\d+$/.test(data.settings.start)) data.settings.start = EMPTY.settings.start; };
 export const save = (...keys) => tx('readwrite', s => { for (const k of keys) s.put(structuredClone(data[k]), k); });
 export const backup = () => JSON.stringify({ app: 'siebengebirge', version: 1, date: new Date().toISOString(), data });
 export async function restore(text) {

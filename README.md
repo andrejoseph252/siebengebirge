@@ -23,7 +23,11 @@ Walks, saved routes and notes stay in your browser and are never sent anywhere. 
 | `js/sheet.js` | The drawer: a head that stays, a body that scrolls, three heights, gestures |
 | `js/colors.js` | Route and rock colors. `node tools/color_routes.js` hands them out so that neighboring routes differ |
 | `js/plan.js` | Walks from stop to stop, German time, calendar entries |
-| `data/stops.json` | Bus, tram and train stops and the way from them to each route. Made by `tools/build_stops.py`; lines per stop are in `tools/stop_lines.json` |
+| `js/times.js` | The timetable: departures at a stop, and rides with changes, worked out on the phone |
+| `tools/timetable.py` | Packs the open VRS timetable into `data/times.json`. **It ends on 31 August 2027**; run it again with a fresh file before then |
+| `tools/build_stops.py` | Finds the stops that are really served, and the way from them to each route (`data/stops.json`) |
+| `tools/sharpen_paths.py` | Moves the traced permitted paths (`tools/traced_paths.json`) onto the same paths in OpenStreetMap, and keeps their old names so saved marks stay valid |
+| `tools/build_details.py` | Buildings, wood edges, rock faces, viewpoints and benches for a close look |
 | `tools/measure_routes.js` | Measures the routes so lists and pages show the same figures |
 | `js/content.js` | Hills, rock, forest and rules |
 | `tools/build_basemap.py` | Draws the base map in `data/` from open data |
@@ -33,8 +37,9 @@ A path segment counts as walked when a track stays within 40 m of it for at leas
 
 ## Sources and licences
 
-- Permitted paths (`data/paths.json`): traced from the [official reserve trail map](https://naturpark-rheinland.de/wp-content/uploads/Faltblatt_Wanderwege.pdf), © mr-kartographie. Used here for a personal project; ask them before reusing it.
+- Permitted paths (`data/paths.json`): traced from the [official reserve trail map](https://naturpark-rheinland.de/wp-content/uploads/Faltblatt_Wanderwege.pdf), © mr-kartographie, and drawn along the same paths in OpenStreetMap. Used here for a personal project; ask them before reusing it.
 - Official route lines (`data/route-lines.json`): GPX files published by [Tourismus Siebengebirge](https://www.siebengebirge.com/index.php/wandern) and the [VVS](https://www.vv-siebengebirge.de/wege-zur-wildnis/). They state no licence, so ask before reusing them.
 - Base map vectors in `data/` are derived from [Overture Maps](https://docs.overturemaps.org/attribution/) and © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), under the [Open Database License](https://opendatacommons.org/licenses/odbl/1-0/).
+- Timetable: [Verkehrsverbund Rhein-Sieg](https://www.vrs.de/fahren/fahrplanauskunft/opendata-/-openservice), Datenlizenz Deutschland Zero 2.0.
 - Terrain: [Mapzen terrain tiles](https://github.com/tilezen/joerd/blob/master/docs/attribution.md).
 - Map display: [MapLibre GL JS](https://github.com/maplibre/maplibre-gl-js), BSD 3-Clause.

@@ -4,6 +4,7 @@ import { data, load, save, backup, restore } from './store.js';
 import { HILLS, SPOTS, STARTS, ROCKS, THEMES, RULES } from './content.js';
 import { sunset } from './sun.js';
 import { germanDay, germanTime, moment, toMin, toTime, weekday, plusDays, startAt, fromStop, minutesTo, toIcs } from './plan.js';
+import { makeTimes } from './times.js';
 import { createMap, line, point, C } from './map.js';
 import { PALETTE, ROCK_COLOR } from './colors.js';
 import { createSheet, morph } from './sheet.js';
@@ -23,6 +24,8 @@ const I = {
   map: '<path d="M9 4 3.6 6.3a1 1 0 0 0-.6.9v11.6a.8.8 0 0 0 1.1.7L9 17.5l6 2.5 5.4-2.3a1 1 0 0 0 .6-.9V5.2a.8.8 0 0 0-1.1-.7L15 6.5z M9 4v13.5 M15 6.5V20"/>',
   route: '<circle cx="6" cy="19" r="2.4"/><circle cx="18" cy="5" r="2.4"/><path d="M8.4 19H16a3.5 3.5 0 0 0 0-7H8a3.5 3.5 0 0 1 0-7h7.6"/>',
   leaf: '<path d="M5 19c-2-7 2-14 15-14 .6 9-4 15-11 14.5-1.600-.1-3-.8-4-2 M4 21c2-5 5-8 9.5-10.2"/>',
+  compass: '<circle cx="12" cy="12" r="8.500"/><path d="M15.500 8.500l-2 5-5 2 2-5z"/>', gear: '<path d="M4 7.500h8.500 M18.500 7.500H20 M4 16.500h1.500 M11.500 16.500H20"/><circle cx="15.500" cy="7.500" r="2.700"/><circle cx="8.500" cy="16.500" r="2.700"/>',
+  view: '<path d="M2.500 12.500C5 8.300 8.200 6.200 12 6.200s7 2.100 9.500 6.300c-2.500 4.200-5.700 6.300-9.500 6.300s-7-2.100-9.500-6.300z"/><circle cx="12" cy="12.500" r="2.800"/>', castle: '<path d="M5 20V5h3v2.500h2.500V5h3v2.500H16V5h3v15z M10 20v-4a2 2 0 0 1 4 0v4"/>', drop: '<path d="M12 3.500c4 4.500 6 7.500 6 10.500a6 6 0 0 1-12 0c0-3 2-6 6-10.500z"/>', home: '<path d="M4 11.500 12 4.500l8 7 M6 10v9.500h12V10"/>', shoe: '<path d="M5.500 20.500 9 15l-1-5 4-2.500 2.500 4 3.500 1 M12.500 14.500l2.500 6 M8 10l-2.500 2.500 M13 4.500v.01" stroke-width="2.400"/>', edit: '<path d="M4 20l1-4.500L16.500 4a2 2 0 0 1 2.900 0l.6.6a2 2 0 0 1 0 2.900L8.500 19z"/>',
   layers: '<path d="M12 3.5 21 8.3 12 13 3 8.3z M3.5 12.4 12 16.9l8.500-4.5 M3.5 16.4 12 20.9l8.5-4.5"/>',
   hill: '<path d="M3 19 9.500 7l4 7 2.500-3.500L21 19z"/>', time: '<circle cx="12" cy="12" r="8.500"/><path d="M12 7.500V12l3 2"/>',
   bat: '<path d="M12 9.500l-1.500-2.500v3C8 9.500 5 9 2.500 7c.8 3.500 0 5 .5 8 1.800-1.500 3.500-1 4.500.5 1.500-.8 3.200 0 4.500 2.500 1.300-2.500 3-3.300 4.500-2.500 1-1.500 2.700-2 4.500-.5.500-3-.3-4.500.5-8-2.500 2-5.500 2.500-8 3v-3z"/>', bird: '<path d="M15 4.500a3.500 3.500 0 0 1 3.500 3.500L21 9.500l-2.500 1c0 5.500-3.500 8.500-8 8.500H4l5-3.500C8 12 9 9.500 11.500 8c.3-2 1.500-3.500 3.500-3.500z M15.500 8v.01 M10.500 19v2.500"/>',
@@ -46,7 +49,7 @@ const nat = (kind, title, text, look) => { const [i, bg, fg] = look ? [look[0], 
 // ---------- state
 let M, dem, official = [], lines = {}, net = null, walked = new Set(), climbed = new Set(), version = 0, blocked = new Set();
 let STOPS = { stops: [], routes: {}, net: {} }, stopById = new Map();
-const ui = { view: 'map', arg: null, draw: null, seed: 1, loop: null, home: null, walk: null, follow: false, me: null, free: false, group: 'all', topic: 'hills' };
+const ui = { view: 'map', arg: null, draw: null, seed: 1, loop: null, home: null, walk: null, follow: false, me: null, free: false, group: 'all', topic: 'hills', legs: null };
 
 function recompute() {
   version++; ui.home = null;
@@ -64,7 +67,7 @@ function recompute() {
   if (M) { drawNet(); drawHills(); }
 }
 const drawNet = () => M.set('net', net ? net.edges.map(e => line(e.pts, { i: e.i, w: walked.has(e.id), c: blocked.has(e.id) })) : []);
-const drawHills = () => M.hills(climbed, ui.view === 'place' ? ui.arg : null, stack[0]?.path === 'nature'); // the Nature tab colors hills by their rock
+const drawHills = () => M.hills(climbed, ui.view === 'place' ? ui.arg : null, stack[0]?.path === 'explore' && (ui.topic === 'hills' || ui.topic === 'rock')); // Explore colors hills by their rock
 const stats = () => { const d = net ? net.edges.reduce((s, e) => s + (walked.has(e.id) ? e.len : 0), 0) : 0, all = HILLS.filter(h => h.seven); return { done: d, total: net?.total || 0, pc: net ? d / net.total * 100 : 0, hills: all.filter(h => climbed.has(h.id)).length, of: all.length }; };
 const pct = p => p > 0 && p < 1 ? '<1%' : p < 100 && p > 99 ? '99%' : Math.round(p) + '%';
 
@@ -89,12 +92,13 @@ function facts(r) {
 const nameFor = (pts, from) => { const hs = facts({ id: 'n' + uid(), pts }).hills.sort((a, b) => b.h - a.h).slice(0, 2).sort((a, b) => a.at - b.at).map(h => h.name); return hs.length > 1 ? `${hs[0]} and ${hs[1]}` : hs.length ? `Over the ${hs[0]}` : from ? `Around ${from}` : 'My route'; };
 const startOf = id => STOPS.net[id] ? id : STARTS[0];
 /** A round walk from a stop and back to it. The length counts the way between the stop and the paths. */
-function makeLoop(stopId, length, seed) {
+function makeLoop(stopId, length, seed, past) {
   const id = startOf(stopId), stop = stopById.get(id), way = STOPS.net[id]; if (!net || !way) return null; const at = snap(net, way.w.at(-1), 900, e => net.part[e.a] === net.main); if (!at) return null;
   const treats = new Map();
   for (const h of HILLS) if (!climbed.has(h.id)) { let b = null; net.nodes.forEach((n, i) => { const d = dist(n.p, h.p); if (d < 120 && (!b || d < b.d)) b = { i, d }; }); if (b) treats.set(b.i, h.seven ? 1200 : 700); }
+  if (past) { let b = null; net.nodes.forEach((n, i) => { const d = dist(n.p, past); if (net.part[i] === net.main && (!b || d < b.d)) b = { i, d }; }); treats.clear(); treats.set(b.i, 9000); }
   const l = suggestLoop(net, at, Math.max(2500, length * 1000 - 2 * way.d), { walked, blocked, treats, seed }); if (!l) return null;
-  const pts = [...way.w, ...legsToLine(net, l.legs), ...[...way.w].reverse()]; return { id: `loop-${id}-${length}-${seed}-${version}`, name: nameFor(pts, stop.n), stop: id, pts };
+  const pts = [...way.w, ...legsToLine(net, l.legs), ...[...way.w].reverse()]; return { id: `loop-${id}-${length}-${seed}-${version}${past ? '-' + past.join() : ''}`, name: nameFor(pts, stop.n), stop: id, pts };
 }
 
 // ---------- bus, tram and train stops
@@ -102,8 +106,35 @@ const KIND = { bus: 'Bus', tram: 'Tram', train: 'Train' };
 /** "Bus 521 and 561", or just what kind of stop it is where the lines are not known. */
 const serves = t => { if (!t.l) return `${KIND[t.m]} ${t.m === 'train' ? 'station' : 'stop'}`; const of = l => /^R/.test(l) ? 'Train' : /^6\d$/.test(l) ? 'Tram' : 'Bus', by = {}; for (const l of t.l) (by[of(l)] ||= []).push(l); return Object.entries(by).map(([k, v], i) => `${i ? k.toLowerCase() : k} ${v.length > 1 ? v.slice(0, -1).join(', ') + ' and ' + v.at(-1) : v[0]}`).join(', '); };
 const vrs = t => /^5[5-7]\d{3}$/.test(t.id) ? `https://www.vrs.de/en/his/haltestelle/de:05382:${t.id}` : /^6[5-8]\d{3}$/.test(t.id) ? `https://www.vrs.de/en/his/haltestelle/de:05314:${t.id}` : null;
-const getThere = t => `https://www.google.com/maps/dir/?api=1&destination=${t.p[1]},${t.p[0]}&travelmode=transit`;
+const getThere = t => `https://www.google.com/maps/dir/?api=1&origin=${encodeURIComponent(stopName(data.settings.home))}&destination=${t.p[1]},${t.p[0]}&travelmode=transit`;
 const sign = (t, z = 40) => t.m === 'train' ? `<span class="halt train" style="--z:${z}px">${ico('train', z * .62, 2)}</span>` : `<span class="halt" style="--z:${z}px" aria-hidden="true">H</span>`;
+
+// ---------- rides from the timetable in the app
+let T = null; // the timetable, once it has loaded
+const spot = id => stopById.get(id) || T?.hubs.find(h => h.id === id), stopName = id => spot(id)?.n || '', rareStop = t => t.f && !t.f[2] ? t.f[1] ? 'no service on Sundays' : 'no service at weekends' : '';
+const nowMin = () => toMin(clock(new Date())), changes = n => n ? `${n} change${n > 1 ? 's' : ''}` : 'direct', span = m => m < 60 ? `${m}\u00a0min` : `${Math.floor(m / 60)} h${m % 60 ? ' ' + String(m % 60).padStart(2, '0') : ''}`;
+const tag = g => `<b class="ln ${g.kind}">${esc(g.line)}</b>`, KINDS = { bus: 'Bus', tram: 'Tram', train: 'Train', ferry: 'Ferry' };
+const vehicle = g => g.kind === 'bus' && /^R/.test(g.line) ? `Replacement bus ${g.line}` : `${KINDS[g.kind]} ${g.line}`;
+/** The next way from home to a stop: today if there is one, else tomorrow morning. */
+function nextRide(id, from = data.settings.home) {
+  if (!T || from === id) return null; const d = germanDay(), r = T.ride(from, id, d, { after: nowMin() }); if (r) return { ...r, day: d }; const e = plusDays(d, 1), m = T.ride(from, id, e, { by: 600 }) || T.ride(from, id, e, { after: 600 }); return m && { ...m, day: e, tomorrow: true };
+}
+const when = (time, icon, t, s, off) => `<div class="when${off ? ' off' : ''}"><time>${time}</time>${icon}<div><span class="t">${esc(t)}</span>${s ? `<p>${esc(s)}</p>` : ''}</div></div>`, dot = i => `<span class="dot">${ico(i, 18, 2.2)}</span>`;
+/** Every step of a ride, one line each. */
+const steps = r => r.legs.map(g => g.walk ? when(toTime(g.at), dot('shoe'), `Walk to ${stopName(g.to)}`, `${g.walk} min`) : when(toTime(g.at), tag(g), stopName(g.from), `${/^Rep/.test(vehicle(g)) ? 'Replacement bus towards' : 'Towards'} ${g.head}, ${span(g.end - g.at)}`)).join('');
+/** One ride as a row that opens to show its steps. */
+function rideRow(r, key, name, last) {
+  const open = ui.legs === key; return `<button class="row" data-act="legs" data-arg="${esc(key)}" aria-expanded="${open}"><span class="grow"><strong>${esc(name)}</strong><span class="s legs">${r.legs.map(g => g.walk ? ico('shoe', 16, 2.2) : tag(g)).join('')}<span>${span(r.end - r.at)}, ${changes(r.changes)}</span></span></span><span class="chev turn">${ico('chev', 18, 2.4)}</span></button>${open ? steps(r) + when(toTime(r.end), sign(spot(last), 32), stopName(last), 'Arrival') : ''}`;
+}
+/** Departures at a stop, by line and direction. */
+function board(t) {
+  const d = germanDay(), m = nowMin(); let day = d, list = T.departures(t.id, d, m); if (!list.length) { day = plusDays(d, 1); list = T.departures(t.id, day); }
+  const by = new Map(); for (const x of list) { const k = x.line + '|' + x.head; if (!by.has(k)) by.set(k, { ...x, at: [] }); by.get(k).at.push(x.at); }
+  return { day, today: day === d, rows: [...by.values()].sort((a, b) => a.at[0] - b.at[0]) };
+}
+/** The closest stop to a place that is served all week. */
+const stopNear = p => Object.keys(STOPS.net).map(id => stopById.get(id)).filter(t => t && t.f?.[2] >= 8).map(t => ({ t, d: dist(t.p, p) })).sort((a, b) => a.d - b.d)[0];
+
 /** The closest stops to a route: a for its start, and b for its end when it is no loop. */
 const stopCache = new Map();
 function stopsOf(r) {
@@ -138,6 +169,8 @@ const begun = r => { const { a } = picked(r); if (!a || !facts(r).loop || r.stop
 const away = w => w.d < 25 ? 'at the route' : `${km(w.d)} away`;
 const halfRow = (r, w, k) => { const t = stopById.get(w.s); return row('go', 'stops/' + r.id, sign(t), t.n, `${serves(t)}, ${away(w)}`, `${k ? `<span class="sub">${k}</span>` : ''}${chev}`); };
 
+/** A past walk as a line on the map. */
+const walkLine = id => { const t = data.tracks.find(t => t.id === id); return t && { id: 'walk-' + t.id, name: t.name, tint: C.walked, pts: t.segs.flat() }; };
 function findRoute(id) {
   if (ui.loop?.id === id) return ui.loop; if (ui.home?.id === id) return ui.home;
   const o = lines[id] && official.find(o => o.id === id); if (o) return o.route ||= { id, name: o.name, pts: lines[id], info: o };
@@ -209,7 +242,7 @@ const groupName = o => [o.g === 'East of the hills' ? o.g : o.g.replace(/s$/, ''
 const close = (label = 'Close', icon = 'x') => `<button class="shut" data-act="back" aria-label="${label}"><i>${ico(icon, 18, 2.6)}</i></button>`;
 const title = (name, sub, end = close()) => `<div class="title"><div><h1>${name}</h1>${sub ? `<p class="sub">${sub}</p>` : ''}</div>${end}</div>`;
 const MET = { Distance: 'route', Climb: 'hill', Walking: 'time', Time: 'time' };
-const stopLinks = (t, first) => `<div class="btns"${first ? ' style="margin-top:4px"' : ''}>${vrs(t) ? `<a class="btn" href="${vrs(t)}" target="_blank" rel="noopener">${ico('time', 20)}Departures</a>` : ''}<a class="btn" href="${getThere(t)}" target="_blank" rel="noopener">${ico('out', 19)}Get there</a></div>`;
+const stopLinks = t => `<div class="btns small">${vrs(t) ? `<a class="btn" href="${vrs(t)}" target="_blank" rel="noopener">${ico('time', 18)}Live times</a>` : ''}<a class="btn" href="${getThere(t)}" target="_blank" rel="noopener">${ico('out', 17)}Google Maps</a></div>`;
 const metrics = a => `<div class="metrics">${a.map(([v, t, st]) => `<div><b${st ? ` style="${st}"` : ''}>${v}</b><span>${MET[t] ? ico(MET[t], 15, 2.4) : ''}${t}</span></div>`).join('')}</div>`;
 const routeMetrics = f => metrics([[km(f.len), 'Distance'], [`${Math.round(f.up / 10) * 10} m`, 'Climb'], [hm(f.min), 'Walking']]);
 const newOld = (f, own = C.green) => `${f.fresh > 50 ? `<span style="--c:${own}">${km(f.fresh)} new</span>` : ''}${f.old > 50 ? `<span style="--c:${C.walked}">${km(f.old)} walked</span>` : ''}`;
@@ -229,21 +262,69 @@ const listed = () => ui.group === 'saved' ? [] : official.filter(o => ui.group =
 const mapped = () => [...listed().filter(o => lines[o.id]).map(o => lines[o.id]), ...(ui.group === 'saved' ? data.routes.map(r => r.pts) : [])];
 const pinIcon = rock => `<svg class="pin ${rock ? 'on' : ''}" style="--c:${ROCK_COLOR[rock] || C.green}" width="40" height="40" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="17"/><path d="M11.500 25.500l6-10.500 3.200 4.800 1.800-2.200 6 7.900z"/></svg>`;
 
+const KIND_ICON = { Inn: ['cup', '#A8571A'], Viewpoint: ['view', '#7A4B9E'], Ruin: ['castle', '#5B6470'], Building: ['castle', '#5B6470'], Tree: ['tree', '#2E7D3A'], Rock: ['rock', '#6E5C46'], Spring: ['drop', '#2178A8'] };
+const look1 = kind => { const [i, c] = KIND_ICON[kind], [bg, fg] = tint(c); return `<span class="tile" style="background:${bg};color:${fg};align-self:center">${ico(i, 22, 1.9)}</span>`; };
+const layerRows = () => LAYERS.map(([k, t]) => `<label>${t}<input type="checkbox" data-layer="${k}" ${data.settings.layers[k] !== false ? 'checked' : ''}></label>`).join('');
+/** Official routes that come by a place, the numbered loops first. */
+const passing = (p, reach = 90) => official.filter(o => { const l = lines[o.id]; if (!l) return false; const [[w, s], [e, n]] = bounds(l); return p[0] > w - .002 && p[0] < e + .002 && p[1] > s - .002 && p[1] < n + .002 && nearestOnLine(l, cumulative(l), p).d < reach; }).sort((a, b) => !a.no - !b.no);
+/** New path a walk added at its time: what it covers that no earlier walk did. */
+const gains = new Map(); function gained(t) { const k = t.id + ':' + data.tracks.length; if (!gains.has(k)) { const before = coverage(net, data.tracks.filter(q => q.date < t.date).map(q => q.segs)); gains.set(k, [...coverage(net, [t.segs])].reduce((n, id) => n + (before.has(id) ? 0 : net.edges.find(e => e.id === id).len), 0)); } return gains.get(k); }
+/** On the way: the first ride home after the finish. */
+function rideHome(w, min) {
+  const home = data.settings.home, at = nowMin() + min + 5, a = w.to && w.to !== home && T?.ride(w.to, home, germanDay(), { after: at }); if (!a) return ''; const b = T.ride(w.to, home, germanDay(), { after: a.at + 1 }), g = a.legs.find(g => g.line);
+  return `<button class="row" data-act="go" data-arg="stop/${w.to}" style="min-height:52px;gap:12px;margin-top:8px">${tag(g)}<span class="grow"><b style="font-weight:600">${toTime(a.at)} back to ${esc(stopName(home))}</b> <span class="sub">${b ? `then ${toTime(b.at)}` : 'the last one today'}</span></span>${chev}</button>`;
+}
+/** Both rides of a plan in words, for the calendar. */
+function rideText(p, r, f) {
+  const { a, b } = picked(r), end = b || a, home = data.settings.home, t0 = toMin(p.time), say = q => q.legs.map(g => g.walk ? `walk to ${stopName(g.to)}` : `${toTime(g.at)} ${vehicle(g)} from ${stopName(g.from)}`).join(', ');
+  const to = a && T?.ride(home, a.s, p.date, { by: t0 }), back = end && T?.ride(end.s, home, p.date, { after: t0 + f.min + 5 }); return `${to ? `. There: ${say(to)}` : a ? `. From ${stopName(a.s)}` : ''}${back ? `. Back: ${say(back)}` : ''}`;
+}
+/** Set off when a ride arrives: the last one before ten in the morning, or the first of the day after that. */
+function onArrival(r) {
+  const p = ui.plan, { a } = picked(r), home = data.settings.home; if (!a || !T) return; const q = T.ride(home, a.s, p.date, { by: 600 }) || T.ride(home, a.s, p.date, { after: 420 }); if (q) p.time = toTime(Math.ceil(q.end / 5) * 5);
+}
 /** Plans for today and later whose route still exists. */
 const plans = () => data.plans.filter(p => p.date >= germanDay() && findRoute(p.route)).sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
 const views = {
   map() {
-    const s = stats(), left = net ? Math.ceil((s.total - s.done) / 10000) : 0;
+    const s = stats(), left = net ? Math.ceil((s.total - s.done) / 10000) : 0, walks = [...data.tracks].sort((a, b) => b.date < a.date ? -1 : 1), due = data.tracks.length && Date.now() - new Date(data.settings.saved || 0) > 30 * 864e5;
     ui.home ||= makeLoop(data.settings.start, data.settings.km, 1 + plans().length); const h = ui.home, f = h && facts(h);
-    return { bar: 'tabs', head: `<button class="row home" data-act="raise" aria-label="Your progress">${ring(s.pc, 56)}<span class="grow"><strong>Siebengebirge</strong><span class="s">${s.done ? (s.done / 1000).toFixed(s.done < 1e4 ? 1 : 0) : 0} of ${Math.round(s.total / 1000)} km, ${s.hills} of ${s.of} hills</span></span></button>`,
-      body: `${plans().length ? `<h2>Planned</h2><div class="group">${plans().map(p => { const r = findRoute(p.route); return row('go', 'plan/' + r.id, shape(r, r.info?.no), r.name, `${dayName(p.date)}, ${p.time}`, chev, stopLine(r)); }).join('')}</div>` : ''}${h ? `<h2>${plans().length ? 'Another idea' : 'Next walk'}</h2><div class="group">${row('go', 'route/' + h.id, thumb(h), h.name, `${km(f.len)} loop, ${km(f.fresh)} new`, chev, stopLine(h))}</div>` : ''}
-    <h2>Walked so far</h2>${data.tracks.length ? `<div class="group">${[...data.tracks].sort((a, b) => b.date < a.date ? -1 : 1).map(t => row('track', t.id, '', t.name, `${day(t.date)}, ${km(t.segs.reduce((n, q) => n + cumulative(q).at(-1), 0))}`)).join('')}</div>${net && s.pc < 100 ? `<p class="note">${km(s.total - s.done)} to go. At 10 km of new path per walk, that is about ${left} more walk${left === 1 ? '' : 's'}.</p>` : ''}` : `<p class="sub">Nothing yet. Add a hike as a GPX file from your watch or hiking app, or tap a path on the map to mark it.</p>`}
-    <div class="btns"><button class="btn" data-act="import">Add a walk (GPX)</button></div>
+    return { bar: 'tabs', head: `<div class="homehead"><button class="row home" data-act="raise" aria-label="Your progress">${ring(s.pc, 56)}<span class="grow"><strong>Siebengebirge</strong><span class="s">${s.done ? (s.done / 1000).toFixed(s.done < 1e4 ? 1 : 0) : 0} of ${Math.round(s.total / 1000)} km, ${s.hills} of ${s.of} hills</span></span></button><button class="shut" data-act="go" data-arg="settings" aria-label="Settings"><i>${ico('gear', 20, 2.1)}</i></button></div>`,
+      body: `${plans().length ? `<h2>Planned</h2><div class="group">${plans().map(p => { const r = findRoute(p.route), { a } = picked(r), go1 = a && T?.ride(data.settings.home, a.s, p.date, { by: toMin(p.time) }); return row('go', 'plan/' + r.id, shape(r, r.info?.no), r.name, `${dayName(p.date)}, ${go1 ? `leave ${stopName(data.settings.home)} at ${toTime(go1.at)}` : p.time}`, chev, stopLine(r)); }).join('')}</div>` : ''}${h ? `<h2>${plans().length ? 'Another idea' : 'Next walk'}</h2><div class="group">${row('go', 'route/' + h.id, thumb(h), h.name, `${km(f.len)} loop, ${km(f.fresh)} new`, chev, stopLine(h))}</div>` : ''}
+    <h2>Walked so far</h2>${walks.length ? `<div class="group">${walks.slice(0, 3).map(t => row('go', 'track/' + t.id, shape(walkLine(t.id)), t.name, `${day(t.date)}, ${km(t.segs.reduce((n, q) => n + cumulative(q).at(-1), 0))}`)).join('')}${walks.length > 3 ? row('go', 'walks', '', `All ${walks.length} walks`, '') : ''}</div>${net && s.pc < 100 ? `<p class="note">${km(s.total - s.done)} to go. At 10 km of new path per walk, that is about ${left} more walk${left === 1 ? '' : 's'}.</p>` : ''}` : `<p class="sub">Nothing yet. Add a hike as a GPX file from your watch or hiking app, or tap a path on the map to mark it.</p>`}
+    <div class="btns"><button class="btn" data-act="import">${ico('plus', 20, 2.4)}Add a walk (GPX)</button></div>
+    ${due ? `<div class="group" style="margin-top:18px">${row('go', 'settings', dot('down'), 'Save a backup', 'Your walks exist only on this device')}</div>` : ''}
     ${data.notes.length ? `<h2>Notes</h2><div class="group">${[...data.notes].reverse().map(n => row('note', n.id, '', n.text.length > 60 ? n.text.slice(0, 60) + '…' : n.text, day(n.date))).join('')}</div>` : ''}
-    ${Object.keys(data.closed).length ? `<h2>Closed paths</h2><p class="sub">${Object.keys(data.closed).length} marked as closed. Suggested loops avoid them. Tap a gray path on the map to open it again.</p>` : ''}
-    <h2>Backup</h2><p class="sub">Your walks and notes exist only on this device, and the phone can clear them when space runs low. Save a backup now and then.</p>
-    <div class="btns"><button class="btn" data-act="backup">Save backup</button><button class="btn" data-act="import">Restore</button></div>
-    <p class="fine">Permitted paths traced from the ${link('https://naturpark-rheinland.de/wp-content/uploads/Faltblatt_Wanderwege.pdf', 'official reserve trail map')}, © mr-kartographie. Base map © ${link('https://www.openstreetmap.org/copyright', 'OpenStreetMap contributors')} and ${link('https://docs.overturemaps.org/attribution/', 'Overture Maps')}. Terrain: ${link('https://github.com/tilezen/joerd/blob/master/docs/attribution.md', 'Mapzen terrain tiles')}, heights within about 20 m. Lines can be 10 to 20 m off. The signs on the ground always win.</p>` };
+    ${Object.keys(data.closed).length ? `<h2>Closed paths</h2><p class="sub">${Object.keys(data.closed).length} marked as closed. Suggested loops avoid them. Tap a gray path on the map to open it again.</p>` : ''}` };
+  },
+  /** Every past walk, by year. */
+  walks() {
+    const all = [...data.tracks].sort((a, b) => b.date < a.date ? -1 : 1), years = [...new Set(all.map(t => t.date.slice(0, 4)))], len = all.reduce((n, t) => n + t.segs.reduce((m, q) => m + cumulative(q).at(-1), 0), 0);
+    return { head: title('Your walks', `${all.length} walk${all.length === 1 ? '' : 's'}, ${km(len)} on foot`), body: years.map(y => `<h2${y === years[0] ? ' class="first"' : ''}>${y}</h2><div class="group">${all.filter(t => t.date.startsWith(y)).map(t => row('go', 'track/' + t.id, shape(walkLine(t.id)), t.name, `${day(t.date)}, ${km(t.segs.reduce((n, q) => n + cumulative(q).at(-1), 0))}`)).join('')}</div>`).join('') || '<p class="sub">Nothing yet.</p>', bar: `<button class="btn main" data-act="import">Add a walk (GPX)</button>` };
+  },
+  /** One past walk. */
+  track(id) {
+    const t = data.tracks.find(t => t.id === id), r = t && walkLine(id); if (!r) return views.map(); const f = facts(r), d = t.date.slice(0, 10), notes = data.notes.filter(n => n.date.slice(0, 10) === d), first = net && Math.min(f.len, gained(t));
+    return { tint: C.walked, head: `${title(esc(t.name), new Date(t.date).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', ...TZ }))}${metrics([[km(f.len), 'Distance'], [`${Math.round(f.up / 10) * 10} m`, 'Climb'], [first ? km(first) : '0 km', 'First time']])}`,
+      body: `${chart(r)}
+    ${f.hills.length ? `<h2>Hills</h2><div class="group">${f.hills.map(h => row('go', 'place/' + h.id, pinIcon(h.rock), h.name, `${h.h} m`)).join('')}</div>` : ''}
+    ${notes.length ? `<h2>Notes from this day</h2><div class="group">${notes.map(n => row('note', n.id, '', n.text.length > 60 ? n.text.slice(0, 60) + '…' : n.text, clock(new Date(n.date)))).join('')}</div>` : ''}
+    <div class="btns"><button class="btn" data-act="trackGpx" data-arg="${id}">${ico('down', 20)}GPX file</button><button class="btn warn" data-act="delTrack" data-arg="${id}">${ico('trash', 20)}Delete</button></div>`,
+      bar: `<button class="btn" data-act="rename" data-arg="${id}">${ico('edit', 19)}Rename</button><button class="btn main" data-act="repeat" data-arg="${id}">Save as a route</button>` };
+  },
+  settings() {
+    const st = data.settings, items = data.tracks.length + data.routes.length + data.notes.length + data.plans.length;
+    return { head: title('Settings', ''), body: `<h2 class="first">Getting here</h2><div class="group">${row('go', 'home', sign(spot(st.home) || { m: 'train' }), stopName(st.home) || 'Choose a station', 'Rides start and end here')}</div>
+    ${T ? `<p class="note">The timetable is in the app and works without a signal. It covers ${day(T.from)} to ${day(T.to)}. Late changes and delays are only in the live times.</p>` : ''}
+    <h2>Backup</h2><p class="sub">${items ? `Your walks, routes and notes exist only on this device, and the phone can clear them when space runs low. ${st.saved ? `Last saved on ${day(st.saved)}.` : 'You have not saved a backup yet.'}` : 'Your walks, routes and notes will exist only on this device. Once there are some, save a copy now and then.'}</p>
+    <div class="btns"><button class="btn${items ? ' main' : ''}" data-act="backup">Save backup</button><button class="btn" data-act="import">Restore</button></div>
+    <h2>On the map</h2><div class="group checks">${layerRows()}</div><p class="note">Other tracks may not be permitted. Only walk where you see a red triangle.</p>
+    <h2>Sources</h2><p class="fine first">Permitted paths: ${link('https://naturpark-rheinland.de/wp-content/uploads/Faltblatt_Wanderwege.pdf', 'official reserve trail map')}, © mr-kartographie, drawn along the same paths in OpenStreetMap. Where OpenStreetMap has none, lines can be 20 m off. The signs on the ground always win.<br><br>Base map and places © ${link('https://www.openstreetmap.org/copyright', 'OpenStreetMap contributors')} and ${link('https://docs.overturemaps.org/attribution/', 'Overture Maps')}.<br><br>Terrain: ${link('https://github.com/tilezen/joerd/blob/master/docs/attribution.md', 'Mapzen terrain tiles')}, heights within about 20 m.<br><br>Timetable: ${link('https://www.vrs.de/fahren/fahrplanauskunft/opendata-/-openservice', 'Verkehrsverbund Rhein-Sieg')}${T ? `, as of ${day(T.made)}` : ''}.</p>` };
+  },
+  /** Where rides begin and end. */
+  home() {
+    const now = data.settings.home, item = t => `<button class="row" data-act="setHome" data-arg="${t.id}" aria-pressed="${t.id === now}">${sign(t)}<span class="grow"><strong>${esc(t.n)}</strong></span>${t.id === now ? `<span class="done">${ico('check', 22, 2.8)}</span>` : ''}</button>`, rail = STOPS.stops.filter(t => t.m !== 'bus' && T?.has(t.id)), own = stopById.get(now), other = own && !rail.includes(own) ? [own] : [];
+    return { head: title('Where do you come from?', 'Rides to and from the hills use this station'), body: `<div class="group">${[...(T?.hubs || []), ...other].map(item).join('')}</div><h2>Stations by the hills</h2><div class="group">${rail.map(item).join('')}</div><p class="fine">Staying somewhere else? Open any stop and choose “I come from here”.</p>` };
   },
   routes() {
     const item = o => row('go', (lines[o.id] ? 'route/' : 'official/') + o.id, lines[o.id] ? shape(findRoute(o.id), o.no) : `<span class="shape none">${ico('info', 22, 1.8)}</span>`, o.name, officialLine(o), chev, `<span class="fr">${freshText(o.id)}</span>${lines[o.id] ? stopLine(findRoute(o.id)) : ''}`);
@@ -265,7 +346,7 @@ const views = {
     const r = findRoute(id); if (!r) return views.routes(); const f = facts(r), saved = data.routes.includes(r), D = door(r), g = facts(D), { a, b } = picked(r), P = plans().find(p => p.route === id), kind = f.loop ? 'loop' : 'one way', on = P?.date || germanDay(), ss = sunset(on), latest = ss && new Date(Math.floor((ss - g.min * 6e4) / 3e5) * 3e5);
     const said = r.info && [r.info.lenText, r.info.climbText && `${r.info.climbText} of climb`, r.info.time].filter(Boolean).join(', ');
     return { tint: colorOf(r), head: `${title(`${r.info?.no ? `<i class="sign" aria-hidden="true">${r.info.no}</i>` : ''}${esc(r.name)}`, r.info ? /loop/i.test(r.info.g) ? esc(groupName(r.info)) : `${esc(groupName(r.info))}, ${kind}` : kind[0].toUpperCase() + kind.slice(1))}${routeMetrics(f)}`,
-      body: `${a || b ? `<div class="group">${a ? halfRow(r, a, f.loop ? '' : 'Start') : ''}${b ? halfRow(r, b, 'End') : ''}</div>${g.len - f.len > 100 ? `<p class="note">${km(g.len)} and ${hm(g.min)} from stop to stop.</p>` : ''}` : ''}
+      body: `${a || b ? `<div class="group">${a ? halfRow(r, a, f.loop ? '' : 'Start') : ''}${b ? halfRow(r, b, 'End') : ''}${a && !P ? (n => n ? row('go', 'stop/' + a.s, dot('time'), `${n.tomorrow ? 'Tomorrow at' : 'Next ride at'} ${toTime(n.at)}`, `From ${stopName(data.settings.home)}, there at ${toTime(n.end)}`) : '')(nextRide(a.s)) : ''}</div>${g.len - f.len > 100 ? `<p class="note">${km(g.len)} and ${hm(g.min)} from stop to stop.</p>` : ''}` : ''}
     ${chart(begun(r))}<div class="key">${newOld(f, colorOf(r))}${f.off > 150 ? `<span style="--c:#A9B2AB">${km(f.off)} off the reserve paths</span>` : ''}</div>
     ${f.shut ? '<p class="note alert">This route uses a path you marked as closed.</p>' : ''}
     ${r.info?.note ? `<p style="margin-top:16px">${esc(r.info.note)}</p>` : ''}${r.info?.start ? `<p style="margin-top:10px"><span class="sub">Official start or course: </span>${esc(r.info.start)}</p>` : ''}
@@ -277,31 +358,37 @@ const views = {
   /** Which stop to use for a route. */
   stops(id) {
     const r = findRoute(id); if (!r) return views.routes(); const o = stopsOf(r), now = picked(r), loop = facts(r).loop;
-    const part = k => (o[k] || []).map(w => { const t = stopById.get(w.s), on = now[k]?.s === w.s; return `<button class="row" data-act="from" data-arg="${esc(`${r.id}|${k}|${w.s}`)}" aria-pressed="${on}">${sign(t)}<span class="grow"><strong>${esc(t.n)}</strong><span class="s">${serves(t)}, ${away(w)}</span></span>${on ? `<span class="done">${ico('check', 22, 2.8)}</span>` : ''}</button>`; }).join('');
+    const part = k => (o[k] || []).map(w => { const t = stopById.get(w.s), on = now[k]?.s === w.s; return `<button class="row" data-act="from" data-arg="${esc(`${r.id}|${k}|${w.s}`)}" aria-pressed="${on}">${sign(t)}<span class="grow"><strong>${esc(t.n)}</strong><span class="s">${[`${serves(t)}, ${away(w)}`, rareStop(t)].filter(Boolean).join(', ')}</span></span>${on ? `<span class="done">${ico('check', 22, 2.8)}</span>` : ''}</button>`; }).join('');
     const links = k => { const t = now[k] && stopById.get(now[k].s); return t ? stopLinks(t) : ''; };
-    return { tint: colorOf(r), head: title(loop ? 'Where to start' : 'Start and end', esc(r.name)), body: `${loop ? '' : '<h2 class="first">Start</h2>'}<div class="group">${part('a')}</div>${links('a')}${!loop && o.b?.length ? `<h2>End</h2><div class="group">${part('b')}</div>${links('b')}` : ''}<p class="fine">Lines come from the VRS timetable pages, December 2026. Check the departures before you leave, some buses run rarely on weekends.</p>`,
+    return { tint: colorOf(r), head: title(loop ? 'Where to start' : 'Start and end', esc(r.name)), body: `${loop ? '' : '<h2 class="first">Start</h2>'}<div class="group">${part('a')}</div>${links('a')}${!loop && o.b?.length ? `<h2>End</h2><div class="group">${part('b')}</div>${links('b')}` : ''}`,
       bar: '<button class="btn main" data-act="back">Done</button>' };
   },
   /** One stop, and what can be walked from it. */
   stop(id) {
     const t = stopById.get(id); if (!t) return views.map();
     const from = official.filter(o => lines[o.id]).map(o => ({ o, w: [STOPS.routes[o.id]].flatMap(x => Array.isArray(x) ? x : x?.a || []).find(w => w.s === id) })).filter(x => x.w).sort((a, b) => a.w.d - b.w.d);
-    return { head: title(esc(t.n), serves(t)), body: `${stopLinks(t, true)}${from.length ? `<h2>Routes from here</h2><div class="group">${from.map(({ o, w }) => row('go', 'route/' + o.id, shape(findRoute(o.id), o.no), o.name, `${km(o.m[0])}, ${hm(o.m[2])}, ${away(w)}`)).join('')}</div>` : ''}`,
+    const B = T?.has(id) && board(t), n = nextRide(id), home = data.settings.home, rare = rareStop(t);
+    return { head: title(esc(t.n), serves(t)), body: `${rare ? `<p class="note alert">${esc(rare[0].toUpperCase() + rare.slice(1))}.</p>` : ''}${n ? `<div class="group">${rideRow(n, 'to' + id, `${n.tomorrow ? 'Tomorrow' : 'Leave'} ${stopName(home)} at ${toTime(n.at)}`, id)}</div>` : ''}
+    ${B?.rows.length ? `<h2${n || rare ? '' : ' class="first"'}>${B.today ? 'Next departures' : `Departures on ${dayName(B.day)}`}</h2><div class="group">${B.rows.slice(0, 8).map(x => `<div class="dep">${tag(x)}<span class="grow"><strong>${esc(x.head)}</strong><span class="s">${x.at.slice(0, 4).map((m, i) => i ? toTime(m) : `<b>${toTime(m)}</b>`).join('  ')}</span></span></div>`).join('')}</div>${t.f ? `<p class="note">About ${t.f[0]} departures on a normal weekday, ${t.f[1]} on a Saturday and ${t.f[2]} on a Sunday.</p>` : ''}` : B ? '<p class="note">No more departures today or tomorrow.</p>' : '<p class="note">The timetable in the app does not cover this stop.</p>'}
+    ${stopLinks(t)}${from.length ? `<h2>Routes from here</h2><div class="group">${from.map(({ o, w }) => row('go', 'route/' + o.id, shape(findRoute(o.id), o.no), o.name, `${km(o.m[0])}, ${hm(o.m[2])}, ${away(w)}`)).join('')}</div>` : ''}
+    ${T?.has(id) && id !== home ? `<div class="btns small"><button class="btn" data-act="setHome" data-arg="${id}">${ico('home', 18)}I come from here</button></div>` : ''}`,
       bar: STOPS.net[id] ? `<button class="btn main" data-act="loopFrom" data-arg="${id}">Suggest a loop from here</button>` : '' };
   },
   /** A route on a chosen day: when to leave, what is open, and whether it stays light. */
   plan(id) {
-    const r = findRoute(id); if (!r) return views.map(); const old = data.plans.find(p => p.route === id); if (ui.plan?.route !== id) ui.plan = old ? { ...old } : { route: id, date: plusDays(germanDay(), 1), time: '10:00' };
+    const r = findRoute(id); if (!r) return views.map(); const old = data.plans.find(p => p.route === id); if (ui.plan?.route !== id) { ui.plan = old ? { ...old } : { route: id, date: plusDays(germanDay(), 1), time: '10:00' }; if (!old) onArrival(r); }
     const p = ui.plan, D = door(r), f = facts(D), { a, b } = picked(r), t0 = toMin(p.time), ss = sunset(p.date), dark = ss && toMin(clock(ss)), end = t0 + f.min, r5 = m => Math.round(m / 5) * 5, wd = weekday(p.date), stopA = a && stopById.get(a.s), stopB = f.loop ? stopA : b && stopById.get(b.s);
     const inns = SPOTS.filter(s => s.kind === 'Inn').map(s => ({ s, n: nearestOnLine(D.pts, f.cum, s.p) })).filter(x => x.n.d < 150).map(({ s, n }) => ({ at: n.at, i: 'cup', t: s.name, s: s.shut?.includes(wd) ? 'Inn, normally closed on this day' : 'Inn, normally open', off: s.shut?.includes(wd) }));
-    const list = [{ at: 0, stop: stopA, i: 'route', t: stopA?.n || 'Start', s: stopA ? `${serves(stopA)}${a.d > 25 ? `. ${km(a.d)} to the route` : ''}` : '' }, ...[...f.hills.map(h => ({ at: h.at, i: 'hill', t: h.name, s: `${h.h} m` })), ...inns].sort((m, n) => m.at - n.at), { at: f.len, stop: stopB, i: 'stop', t: stopB?.n || 'Finish', s: stopB ? f.loop ? 'Back at the stop' : serves(stopB) : '' }];
-    const left = dark - end, item = (time, icon, t, s, off) => `<div class="when${off ? ' off' : ''}"><time>${time}</time>${icon}<div><span class="t">${esc(t)}</span>${s ? `<p>${esc(s)}</p>` : ''}</div></div>`, dot = i => `<span class="dot">${ico(i, 18, 2.2)}</span>`;
+    const list = [{ at: 0, stop: stopA, i: 'route', t: stopA?.n || 'Start', s: stopA ? a.d > 25 ? `${km(a.d)} to the route` : 'The route passes the stop' : '' }, ...[...f.hills.map(h => ({ at: h.at, i: 'hill', t: h.name, s: `${h.h} m` })), ...inns].sort((m, n) => m.at - n.at), { at: f.len, stop: stopB, i: 'stop', t: stopB?.n || 'Finish', s: stopB ? facts(r).loop ? 'Back at the stop' : 'The stop at the end' : '' }];
+    const left = dark - end, home = data.settings.home, known = T?.covers(p.date), to = known && stopA && T.ride(home, stopA.id, p.date, { by: t0 }), back = known && stopB && T.ride(stopB.id, home, p.date, { after: end + 5 }), next = back && T.ride(stopB.id, home, p.date, { after: back.at + 1 }), last = back && T.ride(stopB.id, home, p.date, { by: 1680 });
+    const none = (t, way) => !t || home === t.id ? '' : `<p class="note${known && T.has(t.id) ? ' alert' : ''}">${known ? T.has(t.id) ? `No ride ${way} on ${dayName(p.date)}. Another stop may be better served.` : 'The timetable in the app does not cover this stop.' : `The timetable in the app ends on ${T ? day(T.to) : 'this day'}. Check the live times nearer the day.`}</p>`;
     const days = plusDays(germanDay(), 0) > p.date;
-    return { tint: colorOf(r), head: `${title('Plan this walk', esc(r.name))}<div class="pick"><label><span>Day</span><input type="date" id="planDate" value="${p.date}" min="${germanDay()}"></label><label><span>Leave the stop at</span><input type="time" id="planTime" value="${p.time}"></label></div>`,
-      body: `<p class="note ${left < 0 ? 'alert' : 'good'}">${days ? 'This day has passed.' : left < 0 ? `You would finish about ${hm(-left)} after sunset. Leave by ${toTime(Math.floor((dark - f.min) / 5) * 5)} to finish in daylight.` : `${hm(f.min)} of walking. Without breaks you finish about ${hm(left)} before sunset.`}</p>
-    <div class="group line">${list.map(x => item(toTime(r5(t0 + minutesTo(f, x.at))), x.stop ? sign(x.stop, 32) : dot(x.i), x.t, x.s, x.off)).join('')}${ss ? item(clock(ss), dot('set'), 'Sunset', dayName(p.date)) : ''}</div>
-    ${stopA ? `<h2>Getting to ${esc(stopA.n)}</h2>${stopLinks(stopA, true)}` : ''}
-    <div class="btns"><button class="btn" data-act="go" data-arg="stops/${r.id}">Change stop</button><button class="btn" data-act="ics">${ico('cal', 20)}Calendar</button></div><p class="fine">Opening days are the usual ones and can change on holidays. Times are German time.</p>`,
+    return { tint: colorOf(r), head: `${title('Plan this walk', esc(r.name))}<div class="pick"><label><span>Day</span><input type="date" id="planDate" value="${p.date}" min="${germanDay()}"></label><label><span>Start walking at</span><input type="time" id="planTime" value="${p.time}"></label></div>`,
+      body: `<p class="note ${left < 0 ? 'alert' : 'good'}">${days ? 'This day has passed.' : left < 0 ? `You would finish about ${hm(-left)} after sunset. Leave by ${toTime(Math.floor((dark - f.min) / 5) * 5)} to finish in daylight.` : `${hm(f.min)} of walking. Without breaks you finish about ${hm(left)} before sunset at ${clock(ss)}.`}</p>
+    ${to ? `<h2>Getting there</h2><div class="group">${steps(to)}${when(toTime(to.end), sign(stopA, 32), stopA.n, `Arrival, ${t0 - to.end > 2 ? `${span(t0 - to.end)} before you set off` : 'then set off'}`)}</div><div class="btns small"><button class="btn" data-act="shift" data-arg="-1">Earlier</button><button class="btn" data-act="shift" data-arg="1">Later</button></div>` : stopA && home !== stopA.id ? `<h2>Getting there</h2>${none(stopA, 'there in time')}` : ''}
+    <h2>The walk</h2><div class="group line">${list.map(x => when(toTime(r5(t0 + minutesTo(f, x.at))), x.stop ? sign(x.stop, 32) : dot(x.i), x.t, x.s, x.off)).join('')}</div>
+    ${back ? `<h2>Getting back</h2><div class="group">${steps(back)}${when(toTime(back.end), sign(spot(home), 32), stopName(home), `Arrival, ${span(back.end - back.at)}, ${changes(back.changes)}`)}</div><p class="note">${next && next.at > back.at ? `The one after leaves at ${toTime(next.at)}. ` : ''}${last ? `The last way back leaves at ${toTime(last.at)}.` : ''}</p>` : stopB && home !== stopB.id ? `<h2>Getting back</h2>${none(stopB, 'back after the walk')}` : ''}
+    ${stopA ? stopLinks(stopA) : ''}<div class="btns small"><button class="btn" data-act="go" data-arg="stops/${r.id}">Change stop</button><button class="btn" data-act="ics">${ico('cal', 18)}Calendar</button></div><p class="fine">You come from ${esc(stopName(home))}. <button class="inline" data-act="go" data-arg="home">Change</button><br>All times are German time and without breaks. Inns show their usual days, which can change on holidays.</p>`,
       bar: `${old ? `<button class="btn warn" data-act="unplan">${ico('trash', 20)}Remove</button>` : ''}<button class="btn main" data-act="savePlan">Save plan</button>` };
   },
   suggest() {
@@ -317,30 +404,38 @@ const views = {
     return { head: `${title('Draw a route', d.stops.length ? d.stops.length < 2 ? 'Now tap where you want to go next' : 'Tap to add more places' : 'Tap the map where you want to start')}${f ? `${routeMetrics(f)}<div class="key">${newOld(f)}</div>` : ''}`, body: '',
       bar: `<button class="btn icon" data-act="undo" aria-label="Undo last place" ${d.stops.length ? '' : 'disabled'}>${ico('undo', 22)}</button><button class="btn" data-act="closeLoop" ${d.stops.length > 1 ? '' : 'disabled'}>Close loop</button><button class="btn main" data-act="saveDraw" ${d.r ? '' : 'disabled'}>Save</button>` };
   },
-  nature() {
+  explore() {
     const item = h => row('go', 'place/' + h.id, pinIcon(h.rock), h.name, `${h.h} m${h.rock ? ', ' + ROCKS[h.rock].name.toLowerCase() : ''}`, climbed.has(h.id) ? `<span class="done">${ico('check', 20, 2.8)}</span>` : chev);
+    const place = s => row('go', 'place/' + s.id, look1(s.kind), s.name, [s.kind, s.shut && (s.shut.includes(weekday(germanDay())) ? 'normally closed today' : 'normally open today')].filter(Boolean).join(', ')), of = (h, ...k) => `<h2>${h}</h2><div class="group">${SPOTS.filter(s => k.includes(s.kind)).map(place).join('')}</div>`;
+    const halt = (t, more) => row('go', 'stop/' + t.id, sign(t), t.n, [serves(t), rareStop(t), more].filter(Boolean).join(', '));
     const part = {
       hills: () => `<div class="group">${HILLS.filter(h => h.seven).map(item).join('')}</div><h2>More hills</h2><div class="group">${HILLS.filter(h => !h.seven).map(item).join('')}</div>`,
+      places: () => `${of('Inns', 'Inn').replace('<h2>', '<h2 class="first">')}${of('Viewpoints', 'Viewpoint')}${of('Ruins and castles', 'Ruin', 'Building')}${of('Trees, rocks and springs', 'Tree', 'Rock', 'Spring')}<p class="note">Zoom in on the map for more: small viewpoints, rock faces, benches, drinking water and toilets.</p>`,
+      stops: () => { const main = STARTS.map(id => stopById.get(id)).filter(Boolean), near = ui.me ? STOPS.stops.filter(t => dist(t.p, ui.me) < 2500).map(t => ({ t, d: dist(t.p, ui.me) })).sort((a, b) => a.d - b.d).slice(0, 4) : [], rest = STOPS.stops.filter(t => STOPS.net[t.id] && !main.includes(t) && t.f?.[2] >= 8).sort((a, b) => a.n.localeCompare(b.n, 'de'));
+        return `<div class="group">${row('go', 'home', dot('home'), `From ${stopName(data.settings.home)}`, 'Where your rides start and end')}</div>${near.length ? `<h2>Close to you</h2><div class="group">${near.map(({ t, d }) => halt(t, km(d))).join('')}</div>` : ''}<h2>Good places to start</h2><div class="group">${main.map(t => halt(t)).join('')}</div><h2>More stops near the paths</h2><div class="group">${rest.map(t => halt(t)).join('')}</div>`; },
       rock: () => `<p class="sub" style="margin-bottom:14px">Rock shapes soil, soil shapes forest, and forest shapes what lives there. Here that chain changes from hill to hill.</p><div class="group">${Object.entries(ROCKS).map(([k, r]) => nat('Note', r.name, `${r.text} See it at: ${r.at}.`, ['rock', ROCK_COLOR[k]])).join('')}</div>`,
       life: () => `<div class="group">${THEMES.map(([t, x], i) => nat('Note', t, x, [['bird', '#B5124F'], ['bat', '#5B4BA8'], ['tree', '#B0671A'], ['leaf', '#0F6B45']][i])).join('')}</div>`,
       rules: () => `<div class="group">${RULES.map(([t, x], i) => nat('Note', t, x, [['tri', '#D0271D'], ['tri', '#C08600'], ['dog', '#6B3A1F'], ['leaf', '#0F6B45'], ['moon', '#1F3C88'], ['ban', '#B5124F']][i])).join('')}</div>`,
     };
-    return { bar: 'tabs', head: `${title('Nature', '', '')}${chips('topic', ui.topic, [['hills', 'Hills'], ['rock', 'Rock'], ['life', 'What lives here'], ['rules', 'Rules']])}`,
-      body: `${part[ui.topic]()}<p class="fine">Rock, forest and plant notes: ${link('https://www.wald-und-holz.nrw.de/fileadmin/Naturschutz/Dokumente/Naturwaldzellen/Exkursionsfuehrer_Siebengebirge_50_Jahre_NWZ_in_NRW_red.pdf', 'Wald und Holz NRW excursion guide')}. Forest types follow the rock in general, so a single slope can differ. History: ${link('https://de.wikipedia.org/wiki/Siebengebirge', 'Wikipedia')}.</p>` };
+    return { bar: 'tabs', head: `${title('Explore', '', '')}${chips('topic', ui.topic, [['hills', 'Hills'], ['places', 'Inns and views'], ['stops', 'Stops'], ['rock', 'Rock'], ['life', 'Wildlife'], ['rules', 'Rules']])}`,
+      body: `${part[ui.topic]()}${ui.topic === 'rock' || ui.topic === 'life' ? `<p class="fine">Rock, forest and plant notes: ${link('https://www.wald-und-holz.nrw.de/fileadmin/Naturschutz/Dokumente/Naturwaldzellen/Exkursionsfuehrer_Siebengebirge_50_Jahre_NWZ_in_NRW_red.pdf', 'Wald und Holz NRW excursion guide')}. Forest types follow the rock in general, so a single slope can differ. History: ${link('https://de.wikipedia.org/wiki/Siebengebirge', 'Wikipedia')}.</p>` : ''}` };
   },
   place(id) {
-    const h = HILLS.find(h => h.id === id), s = SPOTS.find(s => s.id === id), p = h || s; if (!p) return views.nature(); const r = h?.rock && ROCKS[h.rock], on = climbed.has(id);
-    return { head: title(esc(p.name), h ? `${h.h} m${on ? `, <span style="color:${C.green};font-weight:600">climbed</span>` : ''}` : s.kind),
+    const h = HILLS.find(h => h.id === id), s = SPOTS.find(s => s.id === id), p = h || s; if (!p) return views.explore(); const r = h?.rock && ROCKS[h.rock], on = climbed.has(id);
+    const by = passing(p.p, h?.reach), near = stopNear(p.p);
+    return { head: title(esc(p.name), h ? `${h.h} m${on ? `, <span style="color:${C.green};font-weight:600">climbed</span>` : ''}` : `${s.kind}, about ${Math.round(dem(s.p) / 10) * 10} m up`),
       body: `<p style="margin-bottom:16px;font-size:17px">${esc(p.text)}</p>
     ${r || h?.extra ? `<div class="group">${r ? nat('Rock', r.name, r.text, ['rock', ROCK_COLOR[h.rock]]) + (r.forest ? nat('Forest', r.forest, r.forestText + (h.forestNote ? ' ' + h.forestNote : '')) + nat('Look for', r.look.split(',')[0], r.look.includes(',') ? 'Also ' + r.look.split(', ').slice(1).join(' and ') + '.' : '') : '') : ''}${h?.extra ? nat('Note', ...h.extra) : ''}</div>` : ''}
-    ${h && !r ? '<p class="note">No rock or forest notes for this hill yet.</p>' : ''}`,
-      bar: h ? `<button class="btn ${on ? '' : 'main'}" data-act="climbed" data-arg="${id}" aria-pressed="${on}">${on ? 'Mark as not climbed' : ico('check', 20, 2.6) + 'I climbed this'}</button>` : '' };
+    ${h && !r ? '<p class="note">No rock or forest notes for this hill yet.</p>' : ''}
+    ${near ? `<h2>Closest stop</h2><div class="group">${row('go', 'stop/' + near.t.id, sign(near.t), near.t.n, `${serves(near.t)}, ${km(near.d)} in a straight line`)}</div>` : ''}
+    ${by.length ? `<h2>Routes that pass here</h2><div class="group">${by.map(o => row('go', 'route/' + o.id, shape(findRoute(o.id), o.no), o.name, officialLine(o), chev, stopLine(findRoute(o.id)))).join('')}</div>` : ''}`,
+      bar: `${near && net ? `<button class="btn${h && !on ? '' : ' main'}" data-act="walkTo" data-arg="${id}">${ico('shoe', 19)}Walk here</button>` : ''}` + (h ? `<button class="btn ${on ? '' : 'main'}" data-act="climbed" data-arg="${id}" aria-pressed="${on}">${on ? 'Not climbed' : ico('check', 20, 2.6) + 'Climbed it'}</button>` : '') };
   },
   walk() {
     const w = ui.walk, r = w?.r; if (!r) return views.map(); const f = facts(r), at = w.at, left = f.len - at, i = f.d.findIndex(d => d >= at), rest = climb(f.z.slice(Math.max(0, i))), min = walkingMinutes(left, rest.up, rest.down);
     const near = ui.me && [...HILLS, ...SPOTS].map(p => ({ p, d: dist(p.p, ui.me) })).filter(x => x.d < 600).sort((a, b) => a.d - b.d)[0];
     return { head: `<div class="title"><div class="togo"><div><b>${km(left)}</b><span>to go</span></div><div><b>${Math.round(rest.up / 10) * 10} m</b><span>climb left</span></div><div><b>${clock(new Date(Date.now() + min * 6e4))}</b><span>at the finish</span></div></div>${close('Look around, the walk goes on', 'fold')}</div>`,
-      body: `${chart(r, at, true)}${near ? `<button class="row" data-act="go" data-arg="place/${near.p.id}" style="min-height:52px;gap:12px;margin-top:8px"><span style="color:${C.green}">${ico('leaf')}</span><span class="grow"><b style="font-weight:600">Nearby</b> <span class="sub">${esc(near.p.name)}, ${km(near.d)}</span></span>${chev}</button>` : ''}`,
+      body: `${chart(r, at, true)}${rideHome(w, min)}${near ? `<button class="row" data-act="go" data-arg="place/${near.p.id}" style="min-height:52px;gap:12px;margin-top:8px"><span style="color:${C.green}">${ico('compass')}</span><span class="grow"><b style="font-weight:600">Nearby</b> <span class="sub">${esc(near.p.name)}, ${km(near.d)}</span></span>${chev}</button>` : ''}`,
       bar: `<button class="btn" data-act="endWalk">${ico('stop', 20, 2.4)}Finish</button><button class="btn main" data-act="addNote">${ico('note', 20, 2.2)}Add note</button>` };
   },
   path(i) {
@@ -349,14 +444,16 @@ const views = {
       bar: `<button class="btn" data-act="close">${c ? 'Open again' : 'Path is closed'}</button><button class="btn ${w ? '' : 'main'}" data-act="mark">${w ? 'Not walked' : 'I walked this'}</button>` };
   },
 };
-const TAB = { map: 'map', routes: 'routes', nature: 'nature' }, TABS = Object.keys(TAB);
+const TAB = { map: 'map', routes: 'routes', explore: 'explore' }, TABS = Object.keys(TAB);
 const drawer = createSheet(sheet, $('#bar'), {
   canGoBack: () => stack.length > 1, onBack: () => back(), onDrop: () => back(), onSnap: () => { if (!ui.free) frame(); },
   /** The buttons over the map fade out as the drawer covers it. */
   onMove: (h, cover = 0) => { const t = $('#tools'); t.style.opacity = 1 - cover; t.style.visibility = cover > .97 ? 'hidden' : ''; if (cover > .5) hide($('#layers')); },
 });
 
-sheet.insertAdjacentHTML('afterbegin', '<a class="credit" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a>');
+sheet.insertAdjacentHTML('afterbegin', '<a class="credit" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a><i class="scale" aria-hidden="true"><span></span></i>');
+/** A bar of a round length, next to the credit. */
+function scaleBar() { const m = 78271 * Math.cos(50.67 * Math.PI / 180) / 2 ** M.map.getZoom(), d = [50, 100, 200, 500, 1000, 2000, 5000].findLast(d => d / m <= 96) || 50, el = $('.scale'); el.style.width = d / m + 'px'; el.firstChild.textContent = d < 1000 ? d + ' m' : d / 1000 + ' km'; }
 
 // ---------- navigation
 /* The app keeps its own way back: every step remembers its height, scroll position and map view. As in OnTrack, browser
@@ -364,7 +461,7 @@ sheet.insertAdjacentHTML('afterbegin', '<a class="credit" href="https://www.open
 const stack = [], kept = {}, mouse = matchMedia('(pointer: fine)').matches; let keys = 0;
 const parse = path => { const [v, ...a] = path.split('/'); ui.view = views[v] ? v : 'map'; ui.arg = a.join('/') || null; };
 const WITH_ROUTE = new Set(['route', 'stops', 'plan']);
-const routeOf = () => WITH_ROUTE.has(ui.view) ? findRoute(ui.arg) : ui.view === 'suggest' ? ui.loop : ui.view === 'draw' ? ui.draw?.r : ui.view === 'walk' ? ui.walk?.r : null;
+const routeOf = () => WITH_ROUTE.has(ui.view) ? findRoute(ui.arg) : ui.view === 'suggest' ? ui.loop : ui.view === 'draw' ? ui.draw?.r : ui.view === 'track' ? walkLine(ui.arg) : ui.view === 'walk' ? ui.walk?.r : null;
 const camera = () => { const c = M.map.getCenter(); return { center: [c.lng, c.lat], zoom: M.map.getZoom() }; };
 const remember = () => { const e = stack.at(-1); if (e) Object.assign(e, { snap: drawer.snap, scroll: drawer.body?.scrollTop || 0, cam: camera(), free: ui.free }); };
 const go = (path, replace, tapped) => open(path === 'progress' ? 'map' : path, TAB[path] ? 'root' : replace ? 'replace' : 'push', tapped);
@@ -399,7 +496,7 @@ function enter(e, dir) {
 function render(reframe) { const v = now(); bars(v); drawer.update(v); overlay(); if (reframe) { ui.free = false; frame(); } }
 function overlay() {
   const r = routeOf(), all = ui.view === 'routes'; drawRoute(r, ui.view === 'walk' ? ui.walk?.at : null); drawHills(); const sel = ui.view === 'stop' ? ui.arg : null; if (sel !== overlay.stop) { overlay.stop = sel; M.halts(STOPS.stops, sel); }
-  if (r || ui.view === 'draw') M.set('stops', ui.view === 'draw' ? ui.draw?.stops.map(s => point(s.p)) || [] : r.stop || picked(r).a ? [] : [point(r.pts[0])]); drawWay(ui.view === 'walk' || ui.view === 'draw' ? null : r);
+  if (r || ui.view === 'draw') M.set('stops', ui.view === 'draw' ? ui.draw?.stops.map(s => point(s.p)) || [] : ui.view === 'track' || r.stop || picked(r).a ? [] : [point(r.pts[0])]); drawWay(ui.view === 'walk' || ui.view === 'draw' || ui.view === 'track' ? null : r);
   M.set('pick', ui.view === 'path' && net?.edges[ui.arg] ? [line(net.edges[ui.arg].pts)] : []); M.set('cursor', []);
   for (const l of ['walked', 'walked-case']) M.map.setPaintProperty(l, 'line-opacity', r ? .4 : 1);
   // On the Routes tab the map shows the same routes as the list.
@@ -409,14 +506,14 @@ function overlay() {
     M.set('all', [...shown.map(o => line(lines[o.id], { id: o.id, c: PALETTE[o.c], o: o.o, thin: !lead(o) })), ...(all && (every || ui.group === 'saved') ? data.routes.map(r => line(r.pts, { id: r.id, c: colorOf(r), o: 0, thin: false })) : [])]);
     M.set('badges', shown.filter(lead).map(o => point(o.b, { id: o.id, c: PALETTE[o.c], no: o.no || '', n: o.no ? '' : o.name })));
   }
-  if (ui.view === 'route' && r) scrub(begun(r));
+  if (ui.view === 'route' && r) scrub(begun(r)); if (ui.view === 'track' && r) scrub(r); M.focus(stack[0]?.path === 'explore' ? ui.topic : null);
   if (all) fillFresh();
   wholeBtn();
 }
 /** The bar at the bottom always has the same place and size. It holds the tabs, or the main actions of what is open. */
 function bars(v, moved) {
   const tabs = v.bar === 'tabs', n = $('#tabs'), acts = $('#acts'), i = TABS.indexOf(TAB[ui.view] || TAB[stack[0]?.path] || 'map');
-  if (!n.firstChild) n.innerHTML = '<i class="ind"></i>' + [['map', 'Map', 'map'], ['routes', 'Routes', 'route'], ['nature', 'Nature', 'leaf']].map(([v, t, i]) => `<button data-act="tab" data-arg="${v}">${ico(i, 24, 1.9)}${t}</button>`).join('');
+  if (!n.firstChild) n.innerHTML = '<i class="ind"></i>' + [['map', 'Map', 'map'], ['routes', 'Routes', 'route'], ['explore', 'Explore', 'compass']].map(([v, t, i]) => `<button data-act="tab" data-arg="${v}">${ico(i, 24, 1.9)}${t}</button>`).join('');
   n.classList.toggle('away', !tabs); n.inert = !tabs; n.style.setProperty('--i', i); n.querySelectorAll('button').forEach((b, k) => k === i ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
   sheet.style.setProperty('--own', v.tint || C.green); $('#bar').classList.toggle('none', !v.bar); acts.classList.toggle('away', tabs || !v.bar); acts.inert = tabs;
   if (!tabs && v.bar) { if (moved) { acts.innerHTML = v.bar; acts.animate?.([{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }], { duration: 260, easing: 'cubic-bezier(.2,.8,.2,1)' }); } else { const d = document.createElement('div'); d.innerHTML = v.bar; morph(acts, d); } }
@@ -437,7 +534,7 @@ function reach(pts) {
 /** Show what the current screen is about: a route, a place, or the whole reserve. */
 function frame() {
   const r = routeOf(), e = stack.at(-1);
-  if (r && ui.view !== 'walk') M.fit(bounds(ui.view === 'draw' ? r.pts : ui.view === 'stops' ? [...r.pts, ...Object.values(stopsOf(r)).flat().flatMap(w => w.w)] : door(r).pts), room(), { duration: 650 });
+  if (r && ui.view !== 'walk') M.fit(bounds(ui.view === 'draw' || ui.view === 'track' ? r.pts : ui.view === 'stops' ? [...r.pts, ...Object.values(stopsOf(r)).flat().flatMap(w => w.w)] : door(r).pts), room(), { duration: 650 });
   else if (ui.view === 'place' || ui.view === 'stop') { const p = placeAt(ui.view, ui.arg); if (p) e.tapped ? reach([p]) : look(p, 14); }
   else if (ui.view === 'path') reach(net.edges[ui.arg].pts);
   else if (ui.view === 'draw') { if (!ui.draw.r && M.map.getZoom() < 12) M.fit([[7.196, 50.6545], [7.272, 50.6955]], room()); } // close enough to pick paths
@@ -495,7 +592,7 @@ async function importFiles(files, officialId) {
       if (kind === 'walk') {
         const before = stats().done; const t = { id: uid(), name, date: (g.time && !isNaN(new Date(g.time)) ? new Date(g.time) : new Date(f.lastModified || Date.now())).toISOString(), segs: g.segs.map(round) };
         if (data.tracks.some(q => q.date === t.date && q.segs.length === t.segs.length && q.segs[0].length === t.segs[0].length)) { said.push(`${name} was already here`); continue; }
-        data.tracks.push(t); await save('tracks'); navigator.storage?.persist?.(); recompute(); said.push(net ? `${km(stats().done - before)} of new path from ${name}` : `${name} added`);
+        data.tracks.push(t); await save('tracks'); navigator.storage?.persist?.(); recompute(); said.push(net ? `${km(stats().done - before)} of new path from ${name}` : `${name} added`); if (files.length === 1) { go('track/' + t.id, ui.view === 'track'); toast(said[0]); return; }
       } else if (kind === 'route') {
         const pts = round(oneLap(g.segs.length === 1 ? g.segs[0] : g.segs.reduce((a, b) => a.length > b.length ? a : b)));
         if (o) data.routes = data.routes.filter(r => r.official !== o.id);
@@ -539,20 +636,20 @@ function banner() {
   return w.off ? `<button class="glass banner off" data-act="go" data-arg="walk"><span class="disc">${ico('info', 28, 2.4)}</span><span><b>${km(w.off)}</b><span>off the route</span></span></button>` : `<button class="glass banner" data-act="go" data-arg="walk"><span class="disc">${ico('up', 28, 2.6)}</span><span><b>${km(d)}</b><span>to ${nx ? `the ${esc(nx.name)}` : 'the finish'}</span></span></button>`;
 }
 /** iPhones close apps in the background, so a walk in progress is kept until it is finished. */
-function keepWalk() { try { const w = ui.walk; if (w) localStorage.walk = JSON.stringify({ r: { id: w.r.id, name: w.r.name, tint: w.r.tint, pts: w.r.pts }, at: w.at, off: 0, t: Date.now() }); else localStorage.removeItem('walk'); } catch { /* private mode */ } }
+function keepWalk() { try { const w = ui.walk; if (w) localStorage.walk = JSON.stringify({ r: { id: w.r.id, name: w.r.name, tint: w.r.tint, pts: w.r.pts }, to: w.to, at: w.at, off: 0, t: Date.now() }); else localStorage.removeItem('walk'); } catch { /* private mode */ } }
 const awake = async () => { try { if (ui.walk && !document.hidden) lock = await navigator.wakeLock?.request('screen'); } catch { /* the phone may refuse in low power mode */ } };
 document.addEventListener('visibilitychange', awake);
 
 function redraw() { const d = ui.draw; d.r = null; if (d.stops.length > 1) { const l = routeThrough(net, d.stops, { blocked }); if (l?.length) { const pts = legsToLine(net, l); d.r = { id: 'draw-' + uid(), pts, name: nameFor(pts) }; } else { d.stops.pop(); toast('No permitted path leads there.'); return redraw(); } } render(); }
-const LAYERS = [['contours', 'Contour lines', ['contour-10', 'contour-20', 'contour-100', 'contour-label']], ['reserve', 'Reserve boundary', ['reserve']], ['tracks', 'Other tracks', ['tracks']], ['spots', 'Inns and viewpoints', ['spots']], ['halts', 'Bus and tram stops', ['halts']]];
+const LAYERS = [['contours', 'Contour lines', ['contour-10', 'contour-20', 'contour-100', 'contour-label']], ['reserve', 'Reserve boundary', ['reserve']], ['tracks', 'Other tracks', ['tracks']], ['spots', 'Inns, views and benches', ['spots', 'places', 'bench']], ['halts', 'Bus and tram stops', ['halts']]];
 function applyLayers() { for (const [k, , ids] of LAYERS) for (const id of ids) M.show(id, data.settings.layers[k] !== false); }
 
 const act = {
   go: a => go(a), back: () => back(),
   tab: a => a === stack[0].path && stack.length === 1 ? again(a) : go(a),
   import: a => { const f = $('#file'); f.value = ''; f.onchange = () => importFiles([...f.files], a); f.click(); },
-  backup: async () => { if (await share(`siebengebirge-backup-${new Date().toISOString().slice(0, 10)}.json`, backup(), 'application/json')) toast('Backup ready'); },
-  layers: () => { const l = $('#layers'); if (!l.hidden) return hide(l); show(l); l.innerHTML = LAYERS.map(([k, t]) => `<label>${t}<input type="checkbox" data-layer="${k}" ${data.settings.layers[k] !== false ? 'checked' : ''}></label>`).join('') + '<small>Other tracks may not be permitted. Only walk where you see a red triangle.</small>'; },
+  backup: async () => { if (await share(`siebengebirge-backup-${new Date().toISOString().slice(0, 10)}.json`, backup(), 'application/json')) { data.settings.saved = new Date().toISOString(); await save('settings'); render(); toast('Backup ready'); } },
+  layers: () => { const l = $('#layers'); if (!l.hidden) return hide(l); show(l); l.innerHTML = layerRows() + '<small>Other tracks may not be permitted. Only walk where you see a red triangle.</small>'; },
   locate: () => locate(watch == null || !ui.follow),
   mark: async () => { const e = net.edges[ui.arg], was = data.marks[e.id], on = !walked.has(e.id); data.marks[e.id] = on; await save('marks'); recompute(); back(); toast(on ? `${km(e.len)} marked as walked` : 'Marked as not walked', async () => { if (was === undefined) delete data.marks[e.id]; else data.marks[e.id] = was; await save('marks'); recompute(); render(); }); },
   close: async () => { const e = net.edges[ui.arg]; if (data.closed[e.id]) delete data.closed[e.id]; else data.closed[e.id] = new Date().toISOString(); await save('closed'); recompute(); render(); },
@@ -567,7 +664,7 @@ const act = {
     data.plans = [...data.plans.filter(q => q.route !== p.route && q.date >= germanDay()), { route: id, date: p.date, time: p.time }]; await save('plans', 'routes', 'settings'); ui.plan = ui.home = null; go('map'); drawer.set('half'); toast(`Planned for ${dayName(p.date)}`);
   },
   unplan: async () => { const i = data.plans.findIndex(p => p.route === ui.plan.route), [p] = data.plans.splice(i, 1); ui.plan = null; await save('plans'); back(); toast('Plan removed', async () => { data.plans.push(p); await save('plans'); render(); }); },
-  ics: () => { const p = ui.plan, r = findRoute(p.route), f = facts(door(r)), t = picked(r).a && stopById.get(picked(r).a.s), from = moment(p.date, p.time); share(r.name.replace(/[^\p{L}\d]+/gu, '-') + '.ics', toIcs({ id: `${p.date}-${r.id}`, title: r.name, where: t ? `${t.n} (stop)` : 'Siebengebirge', text: `${km(f.len)}, ${Math.round(f.up / 10) * 10} m climb, ${hm(f.min)}${t ? `. From ${t.n}, ${serves(t)}` : ''}.`, from, to: new Date(+from + f.min * 6e4) }), 'text/calendar'); },
+  ics: () => { const p = ui.plan, r = findRoute(p.route), f = facts(door(r)), t = picked(r).a && stopById.get(picked(r).a.s), from = moment(p.date, p.time); share(r.name.replace(/[^\p{L}\d]+/gu, '-') + '.ics', toIcs({ id: `${p.date}-${r.id}`, title: r.name, where: t ? `${t.n} (stop)` : 'Siebengebirge', text: `${km(f.len)}, ${Math.round(f.up / 10) * 10} m climb, ${hm(f.min)}${rideText(p, r, f)}.`, from, to: new Date(+from + f.min * 6e4) }), 'text/calendar'); },
   topic: t => { ui.topic = t; render(); drawer.body.scrollTop = 0; },
   climbed: async id => { data.hills[id] = !climbed.has(id); await save('hills'); recompute(); render(); },
   start: async id => { data.settings.start = id; ui.seed = 1; await save('settings'); ui.home = null; render(true); },
@@ -581,25 +678,38 @@ const act = {
   walk: async id => {
     const r = findRoute(id); if (ui.walk?.r.id === r.id) return go('walk');
     if (ui.walk && !(await ask({ title: 'Start a new walk?', text: `You are still on “${ui.walk.r.name}”. Its progress will be lost.`, buttons: [{ t: 'Start new walk', v: 1 }, { t: 'Cancel', v: null }] })).v) return;
-    ui.walk = { r: { ...door(r), id: r.id, tint: colorOf(r) }, at: 0, off: 0 }; keepWalk(); locate(true); awake(); go('walk');
+    const { a, b } = picked(r); ui.walk = { r: { ...door(r), id: r.id, tint: colorOf(r) }, to: (b || a)?.s, at: 0, off: 0 }; keepWalk(); locate(true); awake(); go('walk');
   },
   endWalk: async () => {
     const w = ui.walk, f = facts(w.r), some = w.at > 100;
     const { v } = await ask({ title: 'Finish this walk?', text: some ? `You covered ${km(w.at)} of ${km(f.len)}.` : 'Nothing is marked as walked yet.', buttons: [...(some ? [{ t: `Finish and mark ${km(w.at)} as walked`, v: 'part' }] : []), ...(f.len - w.at > 100 ? [{ t: 'I walked the whole route', v: 'all', cls: some ? '' : 'main' }] : []), { t: 'Finish without marking', v: 'none' }, { t: 'Keep walking', v: null }] });
     if (!v) return; ui.walk = null; keepWalk(); lock?.release?.(); lock = null; locate(false);
-    if (v !== 'none') { const b = stats().done; data.tracks.push({ id: uid(), name: w.r.name, date: new Date().toISOString(), segs: [round(resample(v === 'all' ? w.r.pts : slice(w.r.pts, f.cum, 0, w.at), 20))] }); await save('tracks'); recompute(); toast(`${km(stats().done - b)} of new path`); }
-    go('map');
+    if (v !== 'none') { const b = stats().done; data.tracks.push({ id: uid(), name: w.r.name, date: new Date().toISOString(), segs: [round(v === 'all' ? w.r.pts : slice(w.r.pts, f.cum, 0, w.at))] }); await save('tracks'); recompute(); toast(`${km(stats().done - b)} of new path`); }
+    if (v !== 'none') { go('map'); go('track/' + data.tracks.at(-1).id); } else go('map');
   },
   addNote: async () => { const { v, text } = await ask({ title: 'Add a note', text: ui.me ? 'Saved with the date and your position.' : 'Saved with the date.', input: 'area', buttons: [{ t: 'Save note', v: 1 }, { t: 'Cancel', v: 0 }] }); if (v && text) { data.notes.push({ id: uid(), text, date: new Date().toISOString(), p: ui.me }); await save('notes'); drawNotes(); toast('Note saved'); } },
   note: async id => { const n = data.notes.find(n => n.id === id), { v, text } = await ask({ title: day(n.date), input: 'area', value: n.text, buttons: [{ t: 'Save', v: 'save' }, ...(n.p ? [{ t: 'Show on the map', v: 'map' }] : []), { t: 'Delete note', v: 'del', cls: 'warn' }, { t: 'Cancel', v: null }] }); if (v === 'save' && text) n.text = text; if (v === 'del') data.notes = data.notes.filter(q => q !== n); if (v === 'map') { go('map'); ui.free = true; look(n.p, 15); return; } if (v) { await save('notes'); drawNotes(); render(); } },
-  track: async id => { const t = data.tracks.find(t => t.id === id), { v, text } = await ask({ title: t.name, text: `Walked on ${day(t.date)}.`, input: 'text', value: t.name, buttons: [{ t: 'Save name', v: 'save' }, { t: 'Show on the map', v: 'map' }, { t: 'Delete walk', v: 'del', cls: 'warn' }, { t: 'Cancel', v: null }] }); if (v === 'save' && text) t.name = text; if (v === 'map') { go('map'); ui.free = true; M.fit(bounds(t.segs.flat()), room()); return; } if (v === 'del') { const i = data.tracks.indexOf(t); data.tracks.splice(i, 1); toast('Walk deleted', async () => { data.tracks.splice(i, 0, t); await save('tracks'); recompute(); render(); }); } if (v) { await save('tracks'); recompute(); render(); } },
+rename: async id => { const t = data.tracks.find(t => t.id === id), { v, text } = await ask({ title: 'Name this walk', input: 'text', value: t.name, buttons: [{ t: 'Save', v: 1 }, { t: 'Cancel', v: 0 }] }); if (v && text) { t.name = text; await save('tracks'); render(); } },
+  delTrack: async id => { const i = data.tracks.findIndex(t => t.id === id), [t] = data.tracks.splice(i, 1); await save('tracks'); recompute(); back(); toast('Walk deleted', async () => { data.tracks.splice(i, 0, t); await save('tracks'); recompute(); render(); }); },
+  trackGpx: id => { const r = walkLine(id); share(r.name.replace(/[^\p{L}\d]+/gu, '-') + '.gpx', toGpx(r.name, r.pts, dem), 'application/gpx+xml'); },
+  repeat: id => { const { name, pts } = walkLine(id); return keep({ name, pts }); },
+  legs: key => { ui.legs = ui.legs === key ? null : key; render(); },
+  setHome: async id => { data.settings.home = id; await save('settings'); if (ui.view === 'home') back(); else render(); toast(`Rides now start at ${stopName(id)}`); },
+  /** The ride before or after the one shown. The walk starts when it arrives. */
+  shift: a => { const p = ui.plan, s = picked(findRoute(p.route)).a.s, home = data.settings.home, now = T.ride(home, s, p.date, { by: toMin(p.time) }); if (!now) return; let q = +a < 0 ? T.ride(home, s, p.date, { by: now.end - 10 }) : T.ride(home, s, p.date, { after: now.at + 1 }); while (+a > 0 && q && q.end < now.end + 10) q = T.ride(home, s, p.date, { after: q.at + 1 }); if (!q || q.end > 1380) return toast(+a < 0 ? 'That is the first ride of the day.' : 'That is the last ride of the day.'); p.time = toTime(Math.ceil(q.end / 5) * 5); render(); },
+  /** A loop from the closest stop that comes by a place. */
+  walkTo: id => {
+    const p = placeAt('place', id), { t } = stopNear(p), reach = HILLS.find(h => h.id === id)?.reach || 90; let best = null;
+    for (const km of [data.settings.km, 8, 12, 16]) { for (let seed = 1; seed < 5; seed++) { const l = makeLoop(t.id, km, seed, p); if (!l) continue; const d = nearestOnLine(l.pts, cumulative(l.pts), p).d; if (!best || d < best.d - 20) best = { l, d }; if (d < reach) break; } if (best?.d < reach) break; }
+    if (!best || best.d > 400) return toast('No permitted loop comes by here from the closest stop.'); ui.loop = best.l; go('route/' + best.l.id); if (best.d > reach) toast(`The closest permitted path is ${km(best.d)} away.`);
+  },
 };
 async function keep(r, after) { const { v, text } = await ask({ title: 'Name this route', input: 'text', value: r.name, buttons: [{ t: 'Save', v: 1 }, { t: 'Cancel', v: 0 }] }); if (!v) return; const s = { ...r, c: leastUsed(), id: uid(), name: text || r.name, pts: round(r.pts) }; data.routes.unshift(s); await save('routes'); after?.(); go('route/' + s.id, true); toast('Route saved'); }
 const drawNotes = () => M.set('notes', data.notes.filter(n => n.p).map(n => point(n.p, { id: n.id })));
 
 document.addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (b) act[b.dataset.act]?.(b.dataset.arg, b); if (!b?.matches('#layersBtn') && !e.target.closest('#layers')) hide($('#layers')); });
 document.addEventListener('input', e => { if (e.target.id === 'km') $('#kmOut').textContent = e.target.value + ' km'; });
-document.addEventListener('change', async e => {   if (/^plan(Date|Time)$/.test(e.target.id) && ui.plan) { if (e.target.value) ui.plan[e.target.id === 'planDate' ? 'date' : 'time'] = e.target.value; return render(); } if (e.target.id === 'km') { data.settings.km = +e.target.value; ui.seed = 1; ui.home = null; await save('settings'); render(true); } if (e.target.dataset?.layer) { data.settings.layers[e.target.dataset.layer] = e.target.checked; applyLayers(); await save('settings'); } });
+document.addEventListener('change', async e => {   if (/^plan(Date|Time)$/.test(e.target.id) && ui.plan) { if (e.target.value) { if (e.target.id === 'planTime') { ui.plan.time = e.target.value; ui.plan.own = true; } else { ui.plan.date = e.target.value; if (!ui.plan.own) onArrival(findRoute(ui.plan.route)); } } return render(); } if (e.target.id === 'km') { data.settings.km = +e.target.value; ui.seed = 1; ui.home = null; await save('settings'); render(true); } if (e.target.dataset?.layer) { data.settings.layers[e.target.dataset.layer] = e.target.checked; applyLayers(); await save('settings'); } });
 
 function tap(e) {
   if (!$('#layers').hidden) return;
@@ -617,16 +727,19 @@ function tap(e) {
   if (again) back(); else if (!drawer.wide && drawer.snap !== 'peek') drawer.set('peek');
 }
 
+setInterval(() => { if (!document.hidden && ['stop', 'route', 'walk'].includes(ui.view) && drawer.body && !document.querySelector('.dragging')) render(); }, 60000); // departures move on
+
 async function start() {
   const wait = [fetch('data/dem.json').then(r => r.json()), fetch('data/dem.bin').then(r => r.arrayBuffer()), fetch('data/routes.json').then(r => r.json()), fetch('data/paths.json').then(r => r.json()), fetch('data/route-lines.json').then(r => r.json()), fetch('data/stops.json').then(r => r.json()), load().catch(() => toast('This browser is not letting the app save anything.'))];
   $('#layersBtn').innerHTML = ico('layers', 22); $('#wholeBtn').innerHTML = ico('whole', 22); $('#locateBtn').innerHTML = ico('loc', 22);
   M = await createMap($('#map')); const [m, b, o, paths, l, halts] = await Promise.all(wait); STOPS = halts; stopById = new Map(halts.stops.map(s => [s.id, s])); dem = makeDem(m, b); official = o; lines = l;
-  net = buildNetwork(paths.lines); recompute(); M.spots(); M.halts(STOPS.stops); drawNotes(); applyLayers();
+  fetch('data/times.json').then(r => r.json()).then(j => { T = makeTimes(j, new Map([...STOPS.stops, ...j.hubs].map(s => [s.id, s.p]))); if (!T.has(data.settings.home)) data.settings.home = '61101'; if (stack.length) render(); }).catch(() => {}); // the app works without it
+  net = buildNetwork(paths.lines, paths.ids); recompute(); M.spots(); M.halts(STOPS.stops); drawNotes(); applyLayers();
   
   try { const w = JSON.parse(localStorage.walk || 'null'); if (w && Date.now() - w.t < 432e5) { ui.walk = w; locate(true); awake(); } } catch { /* nothing to resume */ }
   open('map', 'root'); home(0); if (ui.walk) go('walk'); document.body.classList.add('ready');
-  M.map.on('click', tap); M.map.on('movestart', e => { if (e.originalEvent) { ui.free = true; wholeBtn(); } }); M.map.on('dragstart', () => { ui.follow = false; $('#locateBtn').setAttribute('aria-pressed', 'false'); });
-  if (new URLSearchParams(location.search).has('test')) window.app = { M, ui, data, go, drawer, stack, importFiles, get net() { return net; } };
+  scaleBar(); M.map.on('zoom', scaleBar); M.map.on('click', tap); M.map.on('movestart', e => { if (e.originalEvent) { ui.free = true; wholeBtn(); } }); M.map.on('dragstart', () => { ui.follow = false; $('#locateBtn').setAttribute('aria-pressed', 'false'); });
+  if (new URLSearchParams(location.search).has('test')) window.app = { M, ui, data, go, drawer, stack, importFiles, get net() { return net; }, get T() { return T; } };
 }
 start().catch(e => { console.error(e); drawer.show({ head: title('The map could not start', 'Check your connection and reload the page.', ''), body: '', bar: '' }, { to: 'peek' }); });
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.search.includes('offline'))) {

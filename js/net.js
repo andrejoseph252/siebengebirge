@@ -3,16 +3,16 @@ import { cumulative, dist, nearestOnLine, resample, slice, KX, KY } from './geo.
 
 const key = p => p[0].toFixed(5) + ',' + p[1].toFixed(5);
 
-/** Cut lines wherever they share an end point; each input line is one segment between junctions. */
-export function buildNetwork(lines) {
+/** Cut lines wherever they share an end point; each input line is one segment between junctions. names are their lasting ids. */
+export function buildNetwork(lines, names) {
   const nodes = [], byKey = new Map(), edges = [], ids = new Map();
   const node = p => { const k = key(p); if (!byKey.has(k)) { byKey.set(k, nodes.length); nodes.push({ p, out: [] }); } return byKey.get(k); };
-  for (const pts of lines) {
+  for (const [i, pts] of lines.entries()) {
     const cum = cumulative(pts), len = cum[cum.length - 1]; if (len < 1) continue;
     const a = node(pts[0]), b = node(pts[pts.length - 1]);
     let id = [key(pts[0]), key(pts[pts.length - 1]), Math.round(len)].join('|');
     const n = ids.get(id) || 0; ids.set(id, n + 1); if (n) id += '#' + n;
-    const e = { i: edges.length, id, a, b, pts, cum, len };
+    const e = { i: edges.length, id: names?.[i] ?? id, a, b, pts, cum, len };
     edges.push(e); nodes[a].out.push(e.i); if (b !== a) nodes[b].out.push(e.i);
   }
   // connected parts, so start points can avoid small islands

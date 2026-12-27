@@ -46,6 +46,19 @@ export const SPOTS = [
   S('rabenlay', 'Rabenlay', 'Viewpoint', 50.71863, 7.17299, 'A platform above Oberkassel, on a basalt wall.'),
   S('heister', 'Heisterbach', 'Ruin', 50.6953, 7.21281, 'The surviving choir of a Cistercian abbey church begun in 1202.'),
   S('drachenburg', 'Schloss Drachenburg', 'Building', 50.6687, 7.2064, 'A villa-castle built from 1882 to 1884, halfway up the Drachenfels.'),
+  S('drachenburgblick', 'Drachenburgblick', 'Viewpoint', 50.67021, 7.21056, 'Looks over to Schloss Drachenburg.'),
+  S('loewenburgblick', 'Löwenburgblick', 'Viewpoint', 50.67118, 7.23851, 'Looks over to the Löwenburg.'),
+  S('kuckuckstein', 'Kuckuckstein', 'Viewpoint', 50.66847, 7.23089, 'A small top southeast of the Milchhäuschen.'),
+  S('dittmann', 'Dittmanns Ruh', 'Viewpoint', 50.68284, 7.25172, 'On the east side of the Großer Ölberg.'),
+  S('oelbruch', 'Basalt quarry view', 'Viewpoint', 50.68215, 7.25017, 'Beside an old quarry on the Großer Ölberg.'),
+  S('heimatblick', 'Heimatblick', 'Viewpoint', 50.70251, 7.22407, 'North of the Weilberg.'),
+  S('skywalk', 'Rabenlay Skywalk', 'Viewpoint', 50.71537, 7.17625, 'At the old Oberkassel quarry.'),
+  S('elsberg', 'Elsberg', 'Viewpoint', 50.60073, 7.22433, 'Above Unkel, south of the reserve.'),
+  S('stux', 'Stux', 'Viewpoint', 50.59698, 7.22656, 'On the Stuxberg, south of the reserve.'),
+  S('quelle', 'Drachenfelsquelle', 'Spring', 50.65943, 7.21296, 'Marked as drinking water in OpenStreetMap. Check the sign at the spring before you drink.'),
+  S('fruehmess', 'Frühmesseiche', 'Tree', 50.66705, 7.26567, 'An oak with a name of its own. Two official routes are named after it.'),
+  S('kaisereiche', 'Kaisereiche', 'Tree', 50.65446, 7.23317, 'An oak with a name of its own, above Bad Honnef.'),
+  S('dickerstein', 'Dicker Stein', 'Rock', 50.67831, 7.2265, 'A rock with a name of its own, north of the Schallenberg.'),
 ];
 /** Stops offered first when the app suggests a loop. Any other stop near the paths can be chosen from its own page. */
 export const STARTS = ['56401', '56851', '56201', '56536', '56535', '56841', '56341', '56162', '56511', '68811'];

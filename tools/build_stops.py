@@ -1,24 +1,26 @@
 """Finds the bus, tram and train stops around the hills and the walk from them to every route.
 
-Inputs (not committed): OV, a folder with the Overture Maps extracts infrastructure and segment (OpenStreetMap data).
-Usage: python3 tools/build_stops.py OV        (run again after changing data/route-lines.json or data/paths.json)
+Inputs (not committed): OV, a folder with the Overture Maps extracts infrastructure and segment (OpenStreetMap data),
+and TIMES, the open timetable that tools/timetable.py describes.
+Usage: python3 tools/build_stops.py OV TIMES        (run again after changing data/route-lines.json or data/paths.json)
 Needs: numpy scipy shapely pyarrow
-Writes data/stops.json:
-  stops   id (the number in the VRS timetable, where there is one), n name, p place, m kind (train, tram or bus), l lines
+Writes data/times.json (see tools/timetable.py) and data/stops.json:
+  stops   id (the number in the VRS timetable, where there is one), n name, p place, m kind (train, tram or bus), l lines, f times served on a normal Tuesday, Saturday and Sunday
   routes  for each official route the closest stops as { s stop, d metres, w the walk from the stop to the route }.
           Loops may be joined anywhere. One-way routes have two lists, for the start (a) and the end (b).
   net     for stops close to the permitted paths, the walk to them; suggested loops start this way
 """
 import collections, json, os, re, sys
+import timetable
 import numpy as np, shapely, pyarrow.parquet as pq
 from scipy.sparse import coo_matrix
 from scipy.sparse.csgraph import connected_components, dijkstra
 from scipy.spatial import cKDTree
 
-OV = sys.argv[1]; HERE = os.path.dirname(os.path.abspath(__file__)); DATA = os.path.join(HERE, '..', 'data')
+OV, TIMES = sys.argv[1:3]; HERE = os.path.dirname(os.path.abspath(__file__)); DATA = os.path.join(HERE, '..', 'data')
 read = lambda f: json.load(open(os.path.join(DATA, f)))
 K = np.array([70550, 111230.]); xy = lambda p: np.asarray(p, float)[..., :2] * K  # metres, as in js/geo.js
-LINES = json.load(open(os.path.join(HERE, 'stop_lines.json')))  # which lines call where, from the VRS stop pages; skip marks stops without any
+NAMES = json.load(open(os.path.join(HERE, 'stop_names.json')))  # better names than the ones on the map
 BOX = (7.12, 50.555, 7.38, 50.765)
 
 # ---- stops: the signs, platforms and stopping points of one stop become one
@@ -42,9 +44,12 @@ RANK = dict(train=0, tram=1, bus=2); stops = []
 for ref, v in by.items():
     name = collections.Counter(f['plain'] for f in v).most_common(1)[0][0]
     p = next((f['p'] for f in v if f['own']), np.mean([f['p'] for f in v], 0).tolist())
-    info = LINES.get(ref, {})
-    if not info.get('skip'): stops.append(dict(id=ref.strip('?'), n=info.get('n', name), p=[round(q, 5) for q in p], m=min((f['kind'] for f in v), key=RANK.get), **({'l': info['l']} if info.get('l') else {})))
-if '--list' in sys.argv: LINES = None
+    stops.append(dict(id=ref.strip('?'), n=NAMES.get(ref, name), p=[round(q, 5) for q in p], m=min((f['kind'] for f in v), key=RANK.get)))
+timetable.read(TIMES, stops)
+stops = [s for s in stops if any(s.get('f', [not s['id'].startswith('5')]))]  # nobody calls there. Stops across the state border are not all in the timetable, so they may stay
+def dull(s):  # metres worth walking further for a stop with better service
+    f = s.get('f'); return 1800 if not f else (0 if f[2] >= 8 else 900) - 60 * min(3, len(s.get('l', [])))
+DULL = np.array([dull(s) for s in stops])
 
 byid = {s['id']: s for s in stops}
 
@@ -80,7 +85,7 @@ def walks(line, most, limit):
     spots = np.vstack([dense(l) for l in line]); src = next((s for m in (18, 60, 150) if (s := sorted({i for q in tree.query_ball_point(spots, m) for i in q}))), [])
     if not src: return []
     D, prev, _ = dijkstra(G, indices=src, min_only=True, return_predecessors=True, limit=limit * 1.6); out = []; best = {}
-    for k in np.argsort(D[at[1]]):
+    for k in np.argsort(D[at[1]] + DULL):
         i = at[1][k]
         if not np.isfinite(D[i]) or at[0][k] > 90: continue
         if len(out) >= most and (stops[k]['m'] == 'bus' or any(o['m'] != 'bus' for o in out)): continue  # one tram or train stop as well, if any is in reach
@@ -90,18 +95,19 @@ def walks(line, most, limit):
         m = xy(w); d = float(np.hypot(*np.diff(m, axis=0).T).sum())
         if d > limit or (len(out) >= most and d > 2500): continue
         s = shapely.simplify(shapely.LineString(w), 3e-5); out.append(dict(s=stops[k]['id'], m=stops[k]['m'], d=round(d), w=[[round(a, 5), round(b, 5)] for a, b in s.coords]))
-    return sorted([{k: v for k, v in o.items() if k != 'm'} for o in out], key=lambda o: o['d'] - 60 * min(3, len(byid[o['s']].get('l', []))))  # closest first, but a stop with more lines wins when it is about as near
+    return sorted([{k: v for k, v in o.items() if k != 'm'} for o in out], key=lambda o: o['d'] + dull(byid[o['s']]))
 routes = {}
 for id, l in read('route-lines.json').items():
     m = xy(l); length = np.hypot(*np.diff(m, axis=0).T).sum(); loop = np.hypot(*(m[0] - m[-1])) < max(120, length * .05)  # the same rule as facts() in js/app.js
     routes[id] = walks([l], 2, 4000) if loop else dict(a=walks([l[:1] * 2], 2, 4000), b=walks([l[-1:] * 2], 2, 4000))
 near = {s['s']: dict(d=s['d'], w=s['w']) for s in walks(paths, 400, 1500)}
 used = {w['s'] for r in routes.values() for w in (r if isinstance(r, list) else r['a'] + r['b'])} | set(near)
-if LINES is None:
+if '--list' in sys.argv:
     N = {s['id']: s for s in stops}
     for i in sorted(used): print(i, N[i]['n'], N[i]['m'], near.get(i, {}).get('d'), sum(any(w['s'] == i for w in (r if isinstance(r, list) else r['a'] + r['b'])) for r in routes.values()))
     names = {r['id']: r['name'] for r in read('routes.json')}
     for i, r in routes.items(): print(names[i], '|', ', '.join(f"{N[w['s']]['n']} {w['d']}" for w in r) if isinstance(r, list) else {k: [(N[w['s']]['n'], w['d']) for w in v] for k, v in r.items()})
     sys.exit()
-json.dump(dict(stops=[s for s in stops if s['id'] in used], routes=routes, net=near), open(f'{DATA}/stops.json', 'w'), ensure_ascii=False, separators=(',', ':'))
+kept = [s for s in stops if s['id'] in used]; timetable.write(TIMES, kept)
+json.dump(dict(stops=kept, routes=routes, net=near), open(f'{DATA}/stops.json', 'w'), ensure_ascii=False, separators=(',', ':'))
 print(len(used), 'stops kept,', os.path.getsize(f'{DATA}/stops.json') // 1024, 'KB')
