@@ -87,7 +87,8 @@
 "w": "gps-tour.info",
 "n": "A similar walk through the Tretschbachtal"
 }
-]
+],
+"s": "The drawn track passes about 200 m from the Löwenburg ruin. The way up is an extra."
 },
 "o-14-einsiedlertal-and-loewenburg": {
 "t": "Up a hidden forest ridge to the Löwenburg and its inn, then down the broad Einsiedlertal, where ore was mined until 1868.",
@@ -98,7 +99,8 @@
 "w": "bergwelten.com",
 "n": "The same loop, with the tourist office’s photos"
 }
-]
+],
+"s": "The drawn track passes about 200 m from the Löwenburg ruin. The way up is an extra."
 },
 "o-15-servatiushof-fr-hmesseiche-and-logebach": {
 "t": "Past the little chapel of St. Servatius, down a chestnut avenue into the Schmelztal, up through the beeches of the Einsiedlertal, and home through the meadows of the Logebach.",
@@ -113,7 +115,8 @@
 "w": "gps-tour.info",
 "n": "Both summits, on a longer loop from Bad Honnef station"
 }
-]
+],
+"s": "The drawn track passes below both tops. The ways up are short extras."
 },
 "o-18-schmelze-auge-gottes-and-eischeider-kopf": {
 "t": "Copper country. A sunken lane, worn deep by ore carts, climbs to the crossroads called Auge Gottes. The way back passes the old smelter and a mine entrance, with sweet chestnuts along the path in autumn.",
@@ -228,7 +231,8 @@
 "t": "A flat town walk between the springs that turned Honnef into Bad Honnef after the first one was drilled in 1897, with the river island Grafenwerth close by."
 },
 "o-g11-leyberg": {
-"t": "Short and steep to one of the finest views in the whole range. The last 80 m go up natural-looking rock steps left by quarrying."
+"t": "Short and steep to one of the finest views in the whole range. The last 80 m go up natural-looking rock steps left by quarrying.",
+"s": "The drawn track leaves out the last 400 m or so to the top of the Leyberg."
 },
 "o-g12-asberg": {
 "t": "A former basalt plateau that closed in the 1970s and filled with ponds. It is now a protected home for water life."
@@ -284,7 +288,8 @@
 "u": "Some steep climbs."
 },
 "o-g10-himmerich": {
-"t": "From Selhof up to the benches and the wide view on the Himmerich, and along the wooded ridge of the Mittelberg behind it."
+"t": "From Selhof up to the benches and the wide view on the Himmerich, and along the wooded ridge of the Mittelberg behind it.",
+"s": "The drawn track passes about 150 m from the top of the Himmerich."
 },
 "o-heideweg": {
 "t": "The far east of the nature park, and a different world: heath, a boulder with a name and a small bog. It leads past the Komper Heide, the Lökestein and the Buchholzer Moor."

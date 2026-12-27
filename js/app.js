@@ -188,7 +188,7 @@ const wayCache = new Map();
 /** What a walk from stop to stop passes: its places in order, its turns, and both cut into stages. */
 function theWay(D) {
   const key = `${D.id}:${D.pts.length}:${D.pts[0]}`; if (wayCache.has(key)) return wayCache.get(key); const f = facts(D);
-  const by = [...f.hills.map(h => ({ ...h, hill: true })), ...SPOTS.map(s => ({ s, n: nearestOnLine(D.pts, f.cum, s.p) })).filter(x => x.n.d < (['Inn', 'Building', 'Ruin'].includes(x.s.kind) ? 100 : 55)).map(x => ({ ...x.s, at: x.n.at }))].sort((a, b) => a.at - b.at);
+  const by = [...f.hills.map(h => ({ ...h, hill: true })), ...SPOTS.map(s => ({ s, n: nearestOnLine(D.pts, f.cum, s.p) })).filter(x => x.n.d < ({ Inn: 100, Building: 145, Ruin: 145 }[x.s.kind] || 55)).map(x => ({ ...x.s, at: x.n.at }))].sort((a, b) => a.at - b.at);
   const rank = p => (p.seven ? 3 : 0) + (p.hill || ['Inn', 'Ruin'].includes(p.kind) ? 2 : 0) + (picOf(p.id) ? 1 : 0), main = []; // places close together would only repeat each other
   for (const p of [...by].sort((a, b) => rank(b) - rank(a))) if (p.at > 150 && p.at < f.len - 150 && main.every(q => Math.abs(q.at - p.at) > 220)) main.push(p);
   main.sort((a, b) => a.at - b.at); const turns = J ? directions(D.pts, J) : [], o = { by, main, turns, stages: J ? stages(f.len, main, turns) : [] };
@@ -210,7 +210,11 @@ function wayList(r, D) {
 }
 /** Pictures of what a walk passes, in walking order. */
 const strip = list => list.length ? `<div class="strip${list.length === 1 ? ' one' : ''}">${list.map(p => `<button data-act="go" data-arg="pic/${p.id}"><img src="pics/${p.f}.webp" alt="${esc(p.t)}" loading="lazy" width="${p.w}" height="${p.h}"><span>${esc(p.t)}</span></button>`).join('')}</div>` : '';
-const picsOn = D => { const by = theWay(D).by; return PICS.map(p => ({ p, at: by.find(b => b.id === p.at)?.at })).filter(x => x.at != null).sort((a, b) => a.at - b.at).map(x => x.p); };
+/** Pictures along a walk, in walking order: places on the way, hills it passes close by, and the hill it is named after. */
+const picsOn = D => {
+  const by = theWay(D).by, cum = facts(D).cum, near = p => { const h = HILLS.find(h => h.id === p.at), n = h && nearestOnLine(D.pts, cum, h.p); return n && (n.d < (h.seven ? 350 : 250) || D.name?.includes(h.name)) ? n.at : null; };
+  return PICS.map(p => ({ p, at: by.find(b => b.id === p.at)?.at ?? near(p) })).filter(x => x.at != null).sort((a, b) => a.at - b.at).map(x => x.p);
+};
 /** What the banner says while walking: the way to the start, back to the route, or the next turn. */
 function nextMove(w) {
   const f = facts(w.r), me = ui.me, start = w.r.pts[0];
