@@ -65,20 +65,21 @@ const townFilter = stations => ['all', ['step', ['zoom'], ['==', ['get', 'k'], 1
 const image = (name, [w, s, e, n]) => ({ type: 'image', url: `${D}${name}.webp`, coordinates: [[w, n], [e, n], [e, s], [w, s]] });
 /** Colors the ground by a class, or a path by how steep it is. Hidden until someone switches it on. */
 const tones = k => ['match', ['get', 'k'], ...Object.entries(GROUND[k].classes).flatMap(([c, [col]]) => [k === 'steep' ? +c : c, col]), 'rgba(0,0,0,0)'];
-const ground = k => ({ id: k, type: 'fill', source: k, layout: { visibility: 'none' }, paint: { 'fill-color': tones(k), 'fill-opacity': ['interpolate', ['linear'], ['zoom'], 13.5, .8, 16, k === 'rock' ? .45 : .6], 'fill-antialias': false } });
+const ground = k => ({ id: k, type: 'fill', source: k, layout: { visibility: 'none' }, paint: { 'fill-color': tones(k), 'fill-opacity': ['interpolate', ['linear'], ['zoom'], 13.5, .8, 16, .6], 'fill-antialias': false } });
 const ROUTE_COLOR = ['match', ['get', 'k'], 'old', C.walked, 'done', C.walked, ['get', 'c']];
 const style = {
   version: 8,
   sources: {
-    'relief-wide': image('relief-wide', WIDE), relief: image('relief', AREA), shade: image('shade', AREA),
+    'relief-wide': image('relief-wide', WIDE), relief: image('relief', AREA), shade: image('shade', AREA), rock: image('rock', AREA),
     ...Object.fromEntries(['around', 'contours', 'water', 'roads', 'tracks', 'reserve', 'towns', 'rail'].map(k => [k, { type: 'geojson', data: `${D}${k}.geojson` }])),
-    ...Object.fromEntries(['net', 'all', 'badges', 'route', 'pick', 'detail', 'places', 'hills', 'spots', 'me', 'stops', 'halts', 'stations', 'access', 'from', 'cursor', 'forest', 'rock', 'steep', 'steeproute', 'here'].map(k => [k, { type: 'geojson', data: EMPTY, ...(k === 'detail' && { tolerance: .2 }) }])),
+    ...Object.fromEntries(['net', 'all', 'badges', 'route', 'pick', 'detail', 'places', 'hills', 'spots', 'me', 'stops', 'halts', 'stations', 'access', 'from', 'cursor', 'forest', 'steep', 'steeproute', 'here'].map(k => [k, { type: 'geojson', data: EMPTY, ...(k === 'detail' && { tolerance: .2 }) }])),
   },
   layers: [
     { id: 'bg', type: 'background', paint: { 'background-color': '#F4F7E8' } },
     { id: 'relief-wide', type: 'raster', source: 'relief-wide', paint: { 'raster-fade-duration': 0 } },
     { id: 'relief', type: 'raster', source: 'relief', paint: { 'raster-fade-duration': 0 } },
-    ground('forest'), ground('rock'),
+    ground('forest'),
+    { id: 'rock', type: 'raster', source: 'rock', layout: { visibility: 'none' }, paint: { 'raster-fade-duration': 0, 'raster-opacity': ['interpolate', ['linear'], ['zoom'], 13.5, .84, 16, .6] } }, // its borders are blended, see tools/build_ground.py
     { id: 'shade', type: 'raster', source: 'shade', layout: { visibility: 'none' }, paint: { 'raster-fade-duration': 0, 'raster-opacity': .78 } },
     { id: 'vine', type: 'fill', source: 'detail', filter: ['==', ['get', 'k'], 'vine'], minzoom: 13.4, paint: { 'fill-pattern': 'vine', 'fill-opacity': ['interpolate', ['linear'], ['zoom'], 13.4, 0, 14.2, .8] } },
     lyr('wood', 'detail', { 'line-color': '#4E8A55', 'line-opacity': ['interpolate', ['linear'], ['zoom'], 13.8, 0, 14.8, .55], 'line-width': W(.6, 1, 2) }, { filter: ['==', ['get', 'k'], 'wood'], minzoom: 13.8 }),
@@ -176,7 +177,7 @@ export async function createMap(el) {
     async ground(on) {
       const see = (id, v) => map.setLayoutProperty(id, 'visibility', v ? 'visible' : 'none'), land = on === 'forest' || on === 'rock';
       for (const k of Object.keys(GROUND)) see(k, k === on); see('steeproute', on === 'steep'); see('shade', land); see('wood', !land); see('vine', !land);
-      if (on && on !== 'steep' && !loaded.has(on)) { loaded.add(on); try { const r = await fetch(`${D}${on}.geojson`); if (!r.ok) throw 0; map.getSource(on).setData(await r.json()); } catch { loaded.delete(on); return false; } }
+      if (on === 'forest' && !loaded.has(on)) { loaded.add(on); try { const r = await fetch(`${D}${on}.geojson`); if (!r.ok) throw 0; map.getSource(on).setData(await r.json()); } catch { loaded.delete(on); return false; } }
       return true;
     },
     /** Many routes at once are drawn thinner. */

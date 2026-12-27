@@ -11,6 +11,7 @@ import { createMap, line, point, C } from './map.js';
 import { PALETTE, ROCK_COLOR } from './colors.js';
 import { GROUND, LIMITS } from './ground.js';
 import { stretches, unpack } from './steep.js';
+import { readRock } from './near.js';
 import { readJunctions, directions, sayTurn, towards, stages } from './ways.js';
 import { createSheet, morph } from './sheet.js';
 import { createNotebook } from './notebook.js';
@@ -822,7 +823,7 @@ document.addEventListener('visibilitychange', awake);
 function redraw() { const d = ui.draw; d.r = null; if (d.stops.length > 1) { const l = routeThrough(net, d.stops, { blocked }); if (l?.length) { const pts = legsToLine(net, l); d.r = { id: 'draw-' + uid(), pts, name: nameFor(pts) }; } else { d.stops.pop(); toast('No permitted path leads there.'); return redraw(); } } render(); }
 const LAYERS = [['contours', 'Contour lines', ['contour-10', 'contour-20', 'contour-100', 'contour-label']], ['reserve', 'Reserve boundary', ['reserve']], ['tracks', 'Other tracks', ['tracks']], ['spots', 'Inns, views and benches', ['spots', 'places', 'bench']], ['pics', 'Photos of places', []], ['finds', 'My photos and notes', []], ['halts', 'Stations and bus stops', ['halts', 'stations', 'stations-minor', 'rail-case', 'rail-train', 'rail-tram']]];
 // ---------- forest, rock and steepness
-let here = null, HEIGHTS = null;
+let here = null, HEIGHTS = null, ROCK_MAP = null;
 /** Heights along the paths and the official routes, measured on the 1 m terrain model. */
 const heights = async () => HEIGHTS ||= await fetch('data/heights.json').then(r => { if (!r.ok) throw 0; return r.json(); });
 const steepLines = (pts, d) => { const cum = cumulative(pts), z = unpack(d), k = cum.at(-1) / ((z.length - 1) * 10); return stretches(z, LIMITS).filter(s => s.k > 0).map(s => line(slice(pts, cum, s.a * k, s.b * k), { k: s.k })); };
@@ -841,20 +842,25 @@ function drawSteep(r) {
 }
 async function applyGround() {
   const k = GROUND[data.settings.paint] ? data.settings.paint : ''; here = null; M.set('here', []);
-  try { if (k === 'steep' && !applyGround.steep) { const h = await heights(); M.set('steep', net.edges.flatMap(e => h.paths[e.id] ? steepLines(e.pts, h.paths[e.id]) : [])); applyGround.steep = true; } if (await M.ground(k) === false) throw 0; }
+  try { if (k === 'steep' && !applyGround.steep) { const h = await heights(); M.set('steep', net.edges.flatMap(e => h.paths[e.id] ? steepLines(e.pts, h.paths[e.id]) : [])); applyGround.steep = true; } if (k === 'rock') ROCK_MAP ||= await fetch('data/rock.geojson').then(r => { if (!r.ok) throw 0; return r.json(); }); if (await M.ground(k) === false) throw 0; }
   catch { data.settings.paint = ''; M.ground(''); toast('This layer could not be loaded. Check your connection and try again.'); }
   legend(); drawSteep(routeOf()); steepMode(routeOf());
 }
 function legend() {
   const k = data.settings.paint, g = GROUND[k], el = $('#legend'); if (!g) { el.classList.add('away'); return; }
-  el.innerHTML = `<div class="lg"><button data-act="go" data-arg="ground/${k}" aria-label="About this layer"><b>${g.name}</b>${ico('info', 17, 2)}</button><button class="lx" data-act="paint" data-arg="${k}" aria-label="Turn off">${ico('x', 15, 2.6)}</button></div><ul>${Object.entries(g.classes).map(([c, [col, name]]) => `<li${here ? ` class="${here === c ? 'on' : 'off'}"` : ''}><i style="background:${col}"></i>${name}</li>`).join('')}</ul>${here === '-' ? `<p>${g.none}</p>` : here && readGround.more ? `<p>${readGround.more}</p>` : k === 'steep' && steepOf ? `<p>${steepOf.steep > 50 ? `This route: ${km(steepOf.steep)} over 15%` : 'This route: nothing over 15%'}</p>` : ''}`;
+  el.innerHTML = `<div class="lg"><button data-act="go" data-arg="ground/${k}" aria-label="About this layer"><b>${g.name}</b>${ico('info', 17, 2)}</button><button class="lx" data-act="paint" data-arg="${k}" aria-label="Turn off">${ico('x', 15, 2.6)}</button></div><ul>${Object.entries(g.classes).map(([c, [col, name]]) => `<li${here ? ` class="${here === c ? 'on' : readGround.near.includes(c) ? 'maybe' : 'off'}"` : ''}><i style="background:${col}"></i>${name}</li>`).join('')}</ul>${here === '-' ? `<p>${g.none}</p>` : here && readGround.more ? `<p>${readGround.more}</p>` : k === 'steep' && steepOf ? `<p>${steepOf.steep > 50 ? `This route: ${km(steepOf.steep)} over 15%` : 'This route: nothing over 15%'}</p>` : ''}`;
   el.classList.remove('away');
 }
 /** Say what is under a tap. */
+readGround.near = []; readGround.more = '';
 function readGround(e) {
   const k = data.settings.paint; if (k !== 'forest' && k !== 'rock') return false;
-  const f = M.map.queryRenderedFeatures(e.point, { layers: [k] })[0], c = f?.properties.k; here = c || '-'; readGround.more = f?.properties.n && f.properties.n !== GROUND[k].classes[c][1] ? f.properties.n : '';
-  M.set('here', [point(e.lngLat.toArray(), { c: GROUND[k].classes[c]?.[0] || '#9AA59C' })]); legend(); return true;
+  const p = e.lngLat.toArray(), rock = k === 'rock' && readRock(ROCK_MAP.features, p), f = rock ? rock.at : M.map.queryRenderedFeatures(e.point, { layers: [k] })[0], c = f?.properties.k, near = rock ? rock.near.filter(x => x !== c) : [];
+  const name = x => GROUND[k].classes[x][1], low = x => name(x).toLowerCase(), list = a => a.length > 1 ? `${a.slice(0, -1).join(', ')} or ${a.at(-1)}` : a[0];
+  // Close to a border the map cannot tell, so it names every rock that could be there.
+  here = c || (near.length ? '?' : '-'); readGround.near = near;
+  readGround.more = near.length ? `Close to a border, so it could be ${list([...(c ? [c] : []), ...near].map(low))}.` : f?.properties.n && f.properties.n !== name(c) ? f.properties.n : '';
+  M.set('here', [point(p, { c: GROUND[k].classes[c]?.[0] || '#9AA59C' })]); legend(); return true;
 }
 function applyLayers() { for (const [k, , ids] of LAYERS) for (const id of ids) M.show(id, data.settings.layers[k] !== false); drawPins(); }
 

@@ -40,6 +40,7 @@ Walks, saved routes, notes and photos stay in your browser and are never sent an
 | `js/pins.js` | Photos on the map, stacked when they are close |
 | `js/photos.js`, `js/zip.js`, `js/camera.js` | Storing photos and reading when and where they were taken, backups with photos, and taking a photo again over the old one |
 | `js/ground.js` | The three colorings of the map (forest, rock, steepness): what each color means, its source, and how far to trust it |
+| `js/near.js` | What the rock map says at a spot, and which rocks a close border leaves open |
 | `js/steep.js` | Steepness of a path from the heights along it |
 | `tools/build_ground.py` | Makes the data for those three. Run it with `heights` after changing `paths.json` or `route-lines.json` |
 | `tools/build_basemap.py` | Draws the base map in `data/` from open data |
@@ -56,6 +57,6 @@ A path segment counts as walked when a track stays within 40 m of it for at leas
 - Timetable: [Verkehrsverbund Rhein-Sieg](https://www.vrs.de/fahren/fahrplanauskunft/opendata-/-openservice), Datenlizenz Deutschland Zero 2.0.
 - Terrain: [Mapzen terrain tiles](https://github.com/tilezen/joerd/blob/master/docs/attribution.md).
 - Forest (`data/forest.geojson`): [Tree Species Germany 2022](https://doi.org/10.15489/smh8w3j8i962), DLR, CC BY 4.0. Species were grouped and edges smoothed.
-- Rock (`data/rock.geojson`): GÜK200, © BGR, Hannover, 2015. Units were grouped.
+- Rock (`data/rock.webp`, `data/rock.geojson`): GÜK200, © BGR, Hannover, 2015. Units were grouped and borders blended.
 - Steepness and hill shading (`data/heights.json`, `data/shade.webp`): 1 m terrain models of Geobasis NRW (Datenlizenz Deutschland Zero 2.0) and © GeoBasis-DE / LVermGeoRP 2025 (dl-de/by-2-0), by way of [Mapterhorn](https://mapterhorn.com/attribution).
 - Map display: [MapLibre GL JS](https://github.com/maplibre/maplibre-gl-js), BSD 3-Clause.

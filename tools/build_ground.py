@@ -1,4 +1,4 @@
-"""Makes the forest, rock and steepness layers: data/forest.geojson, rock.geojson, heights.json and shade.webp.
+"""Makes the forest, rock and steepness layers: data/forest.geojson, rock.webp, rock.geojson, heights.json and shade.webp.
 
 Everything is fetched from its open source, only for the area of the map:
   forest  Tree Species Germany 2022, DLR, CC BY 4.0 (10 m)
@@ -11,7 +11,7 @@ Needs: numpy scipy pillow rasterio shapely pmtiles
 import io, json, math, os, sys, urllib.parse, urllib.request
 from concurrent.futures import ThreadPoolExecutor
 import numpy as np, rasterio, shapely
-from PIL import Image
+from PIL import Image, ImageDraw
 from pmtiles.reader import Reader
 from rasterio.features import rasterize, shapes, sieve
 from rasterio.transform import from_bounds
@@ -22,6 +22,9 @@ from shapely.geometry import box, mapping, shape
 OUT = os.path.join(os.path.dirname(__file__), '..', 'data', '')
 W, S, E, N = 7.10, 50.565, 7.40, 50.77  # keep in step with AREA in js/geo.js
 KX, KY = 70550, 111230
+Z = 15; SIZE = 2 ** Z * 512  # 1.5 m per pixel here
+col = lambda lon: (lon + 180) / 360 * SIZE
+row = lambda lat: (1 - np.arcsinh(np.tan(np.radians(lat))) / math.pi) / 2 * SIZE
 load = lambda f: json.load(open(OUT + f))
 
 
@@ -78,6 +81,11 @@ UNITS = {
 }  # not drawn: filled ground (,,y) and water
 
 
+ROCKS = {'basalt': '#3E4A63', 'latite': '#B0567A', 'trachyte': '#C9973F', 'tuff': '#D6BFA6', 'devonian': '#7FA897', 'cover': '#F0E8C4'}  # as in js/ground.js
+SMALL = ('basalt', 'latite', 'trachyte')
+BLEND = 60  # metres; a border then fades over about 200 m
+
+
 def rock():
     q = urllib.parse.urlencode({'where': '1=1', 'geometry': f'{W},{S},{E},{N}', 'geometryType': 'esriGeometryEnvelope', 'inSR': 4326, 'outSR': 4326, 'spatialRel': 'esriSpatialRelIntersects', 'outFields': 'Kuerzel', 'geometryPrecision': 6, 'f': 'geojson'})
     by = {}
@@ -85,14 +93,27 @@ def rock():
         k = f['properties']['Kuerzel']
         if k in UNITS: by.setdefault(UNITS[k], []).append(shapely.make_valid(shape(f['geometry'])).intersection(box(W, S, E, N)))
         elif k.strip() and k != ',,y': print('unknown unit', k)
-    save('rock.geojson', [{'type': 'Feature', 'properties': {'k': k, 'n': n}, 'geometry': mapping(p)} for (k, n), g in sorted(by.items()) for p in shapely.get_parts(shapely.set_precision(shapely.unary_union(g).simplify(.00004), 1e-5)) if p.geom_type == 'Polygon' and p.area > 0])
+    F = [{'type': 'Feature', 'properties': {'k': k, 'n': n}, 'geometry': mapping(p)} for (k, n), g in sorted(by.items()) for p in shapely.get_parts(shapely.set_precision(shapely.unary_union(g).simplify(.00004), 1e-5)) if p.geom_type == 'Polygon' and p.area > 0]
+    save('rock.geojson', F)  # what a tap reads
+    # What the map shows: colors that run into each other over about 200 m, because the borders are no more exact than that.
+    PW = 1300; PH = round(PW * (row(S) - row(N)) / (col(E) - col(W))); px = lambda c: [((col(a) - col(W)) / (col(E) - col(W)) * PW, (row(b) - row(N)) / (row(S) - row(N)) * PH) for a, b in c]; m = (E - W) * KX / PW
+    lay = {k: np.zeros((PH, PW), 'f4') for k in ROCKS}
+    for f in F:
+        k, rings = f['properties']['k'], [px(r) for r in f['geometry']['coordinates']]; xs, ys = zip(*rings[0]); pad = round(4 * BLEND / m)
+        x0, y0, x1, y1 = max(0, int(min(xs)) - pad), max(0, int(min(ys)) - pad), min(PW, int(max(xs)) + pad), min(PH, int(max(ys)) + pad)
+        im = Image.new('L', (x1 - x0, y1 - y0)); d = ImageDraw.Draw(im)
+        for n, r in enumerate(rings): d.polygon([(a - x0, b - y0) for a, b in r], fill=0 if n else 255)
+        a = gaussian_filter(np.asarray(im, 'f4') / 255, BLEND / m); at = lay[k][y0:y1, x0:x1]
+        if k in SMALL: np.maximum(at, a / max(a.max(), .08), out=at)  # small hills and dikes keep their full color in the middle
+        else: at += a
+    hard = sum(lay[k] for k in SMALL); fit = np.maximum(hard, 1)
+    for k in ROCKS: lay[k] = lay[k] / fit if k in SMALL else lay[k] * (1 - np.minimum(hard, 1))
+    sum_ = np.maximum(sum(lay.values()), 1e-4); rgb = sum(lay[k][..., None] * np.array([int(c[i:i + 2], 16) for i in (1, 3, 5)]) for k, c in ROCKS.items()) / sum_[..., None]
+    Image.fromarray(np.dstack([rgb, np.clip(sum_, 0, 1) * 255]).clip(0, 255).round().astype('uint8')).save(OUT + 'rock.webp', quality=88, alpha_quality=80, method=6)
 
 
 # ---------- heights along the paths, and the hill shading
 TILES = 'https://s3.us-west-2.amazonaws.com/us-west-2.opendata.source.coop/mapterhorn/mapterhorn/6-33-21.pmtiles'
-Z = 15; SIZE = 2 ** Z * 512  # 1.5 m per pixel here
-col = lambda lon: (lon + 180) / 360 * SIZE
-row = lambda lat: (1 - np.arcsinh(np.tan(np.radians(lat))) / math.pi) / 2 * SIZE
 
 
 def terrain():

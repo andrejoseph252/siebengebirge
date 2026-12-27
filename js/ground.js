@@ -31,7 +31,7 @@ export const GROUND = {
       cover: ['#F0E8C4', 'Loess and gravel', 'Loose ground that covers the rock, also sand and clay.'],
     },
     trust: [
-      ['How sure is it?', 'It was checked against separate geological studies of 18 hills. On 14 the summit has the same rock. On the Rosenau, Leyberg and Broderkonsberg the right rock is drawn just beside the summit, up to 160 m away. The Löwenburg is a question of names, see below. The edges are not exact. The map was drawn at 1:200,000, so a border can be 100 to 200 m off, and small outcrops are missing.'],
+      ['How sure is it?', 'It was checked against separate geological studies of 18 hills. On 14 the summit has the same rock. On the Rosenau, Leyberg and Broderkonsberg the right rock is drawn just beside the summit, up to 160 m away. The Löwenburg is a question of names, see below. The borders are not exact. The map was drawn at 1:200,000, so a border can be 100 to 200 m off, and small outcrops are missing. That is why the colors run into each other here, and why a tap near a border names every rock it could be. A blended color is not a rock of its own.'],
       ['Two special hills', 'The Löwenburg is drawn as latite. Newer lab work puts its rock between latite and basalt. The Großer Ölberg really is both: a basalt top with trachyte beside it.'],
     ],
     source: `Source: ${link('https://www.bgr.bund.de/EN/Themen/Sammlungen-Grundlagen/GG_geol_Info/Karten/Deutschland/GUEK200/guek200_node_en.html', 'GÜK200')}, © BGR, Hannover, 2015, sheet CC 5502 Köln. Units were grouped for this map.`,
