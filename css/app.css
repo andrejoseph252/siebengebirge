@@ -9,6 +9,7 @@ button, input, textarea, select { font: inherit; letter-spacing: inherit; color:
 button, a, label { touch-action: manipulation; }
 button { border: 0; background: none; padding: 0; cursor: pointer; text-align: inherit; }
 a { color: var(--green); }
+a.row { color: inherit; text-decoration: none; }
 :focus-visible { outline: 2.5px solid #1673E6; outline-offset: 2px; }
 #sheet:focus { outline: none; }
 [hidden] { display: none !important; }

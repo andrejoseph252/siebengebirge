@@ -28,7 +28,7 @@ test('stages cover the whole walk and every turn once', () => {
 });
 test('every drawn route has directions in order, on its line, and a description', () => {
   const g = readJunctions(read('junctions.json')), lines = read('route-lines.json'), about = read('about.json'), ids = new Set(read('routes.json').map(r => r.id));
-  for (const id in about) assert.ok(ids.has(id), id);
+  for (const id in about) { assert.ok(ids.has(id), id); for (const p of about[id].p || []) assert.ok(/^https:\/\//.test(p.u) && p.w && p.n, id); }
   for (const id in lines) {
     const l = lines[id], L = cumulative(l).at(-1), t = directions(l, g), per = t.length / (L / 1000); assert.ok(about[id]?.t, id);
     assert.ok(per > .3 && per < 8, `${id}: ${per.toFixed(1)} turns per km`); t.forEach((x, i) => assert.ok(x.at > 0 && x.at < L && (!i || x.at > t[i - 1].at) && !/undefined/.test(sayTurn(x)), id));

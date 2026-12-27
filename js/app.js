@@ -304,6 +304,8 @@ const metrics = a => `<div class="metrics">${a.map(([v, t, st]) => `<div><b${st 
 const routeMetrics = f => metrics([[km(f.len), 'Distance'], [`${Math.round(f.up / 10) * 10} m`, 'Climb'], [hm(f.min), 'Walking']]);
 const newOld = (f, own = C.green) => `${f.fresh > 50 ? `<span style="--c:${own}">${km(f.fresh)} new</span>` : ''}${f.old > 50 ? `<span style="--c:${C.walked}">${km(f.old)} walked</span>` : ''}`;
 const chips = (key, now, all) => `<div class="seg" role="group">${all.map(([k, t]) => `<button class="chip" data-act="${key}" data-arg="${esc(k)}" aria-pressed="${k === now}">${esc(t)}</button>`).join('')}</div>`;
+/** Other people's reports of the same walk: their photos may not be shown here, so the page links to them. */
+const reports = a => a?.p?.length ? `<h2>Photos on other sites</h2><div class="group">${a.p.map(x => `<a class="row" href="${esc(x.u)}" target="_blank" rel="noopener">${dot('cam')}<span class="grow"><strong>${esc(x.w)}</strong><span class="s">${esc(x.n)}</span></span><span class="chev">${ico('out', 18, 2.2)}</span></a>`).join('')}</div><p class="note">These open in the browser. The pages are in German.</p>` : '';
 const link = (url, t) => `<a href="${url}" target="_blank" rel="noopener">${t}</a>`;
 /** The shape of a route, small enough to recognise it in a list. */
 const shapes = new Map();
@@ -411,6 +413,7 @@ const views = {
     ${f.shut ? '<p class="note alert">This route uses a path you marked as closed.</p>' : ''}
     <h2>${b ? 'Start and end' : 'Where to start'}</h2>${a || b ? `<div class="group">${a ? halfRow(r, a, f.loop ? '' : 'Start') : ''}${b ? halfRow(r, b, 'End') : ''}${a && !P ? (n => n ? row('go', 'stop/' + a.s, dot('time'), `${n.tomorrow ? 'Tomorrow at' : 'Next ride at'} ${toTime(n.at)}`, `From ${stopName(data.settings.home)}, there at ${toTime(n.end)}`) : '')(nextRide(a.s)) : ''}</div>${g.len - f.len > 100 ? `<p class="note">${km(g.len)} and ${hm(g.min)} from stop to stop.</p>` : ''}` : ''}
     ${wayList(r, D)}
+    ${reports(about)}
     ${ss ? `<p class="note">${P ? `Planned for ${dayName(P.date)} at ${P.time}. Sunset is at ${clock(ss)}.` : `Sunset today is at ${clock(ss)} in Germany. ${latest > new Date() ? `Start by ${clock(latest)} to be back at the stop before then, without breaks.` : 'There is not enough daylight left for this one today.'}`}</p>` : ''}
     ${said ? `<p class="note">The publisher gives ${esc(said)}${r.info.start ? `. Official start or course: ${esc(r.info.start)}` : ''}.</p>` : ''}
     <div class="btns">${saved ? `<button class="btn warn" data-act="delRoute" data-arg="${r.id}">${ico('trash', 20)}Delete</button>` : r.info ? '' : `<button class="btn" data-act="saveRoute" data-arg="${r.id}">Save</button>`}<button class="btn" data-act="gpx" data-arg="${r.id}">${ico('down', 20)}GPX file</button>${r.info?.url ? `<a class="btn" href="${esc(r.info.url)}" target="_blank" rel="noopener">Official page</a>` : ''}</div>`,

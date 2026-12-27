@@ -32,7 +32,7 @@ Walks, saved routes, notes and photos stay in your browser and are never sent an
 | `tools/measure_routes.js` | Measures the routes so lists and pages show the same figures |
 | `js/ways.js` | Directions: finds the turns on any line from the forks and crossings it passes |
 | `tools/build_junctions.py` | Collects those forks and crossings, with the names of the ways, into `data/junctions.json` |
-| `data/about.json` | A short description of each official route: `t` what it is like, `u` what is underfoot, `s` signs on the way. Written for this app from the facts on the official pages; their own texts and photos may not be copied |
+| `data/about.json` | A short description of each official route: `t` what it is like, `u` what is underfoot, `s` signs on the way, `p` other people's pages about the same walk with photos (`u` address, `w` site, `n` how it compares). Written for this app from the facts on the official pages; their own texts and photos may not be copied |
 | `js/content.js` | Hills, places, rock, forest and rules |
 | `js/notebook.js` | The notebook: finds, the month ribbon, walks cut open, the field guide and questions |
 | `js/finds.js`, `js/guide.js` | Facts about finds, and the guide with its line drawings |

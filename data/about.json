@@ -1,27 +1,74 @@
 {
 "o-1-rund-um-thomasberg": {
 "t": "A long loop out of the woods and back. It passes the Weilberg quarry, crosses the orchards of the Kasseler Heide and climbs through the Lauterbach valley to the Blauer See, then returns below the Kleiner Ölberg and through the rock towers of the Stenzelberg.",
-"u": "Mostly gravel. Paved through the villages, with two short stretches of forest path."
+"u": "Mostly gravel. Paved through the villages, with two short stretches of forest path.",
+"p": [
+{
+"u": "https://www.ich-geh-wandern.de/rund-um-thomasberg-siebengebirge",
+"w": "ich-geh-wandern.de",
+"n": "The same loop, starting at Heisterbach"
+}
+]
 },
 "o-2-oberdollendorf-and-its-vineyards": {
 "t": "Forest first, wine second. From the abbey the way rounds the Dollendorfer Hardt to a viewpoint over the vines, goes down the wine trail to the old abbey estate Gut Sülz, and comes back up the Mühlental, where 18 mills once stood.",
-"u": "Wide forest tracks, and a lot of pavement in the vineyards and the village."
+"u": "Wide forest tracks, and a lot of pavement in the vineyards and the village.",
+"p": [
+{
+"u": "https://www.ich-geh-wandern.de/durch-die-weinberge-von-oberdollendorf-siebengebirge",
+"w": "ich-geh-wandern.de",
+"n": "The same loop through the vineyards"
+}
+]
 },
 "o-3-heisterbach-abbey-landscape": {
 "t": "In the footsteps of the monks, who settled on the Petersberg in 1189 and moved down to Heisterbach three years later. It takes in the quarries that gave them their stone, two real climbs, and the old pilgrim path.",
-"u": "Narrow and partly stony paths on the Stenzelberg, Nonnenstromberg and Petersberg. Gravel or pavement elsewhere."
+"u": "Narrow and partly stony paths on the Stenzelberg, Nonnenstromberg and Petersberg. Gravel or pavement elsewhere.",
+"p": [
+{
+"u": "https://www.ich-geh-wandern.de/rundwanderung-klosterlandschaft-heisterbach-siebengebirge",
+"w": "ich-geh-wandern.de",
+"n": "The same loop"
+},
+{
+"u": "https://www.bergwelten.com/t/w/36463",
+"w": "bergwelten.com",
+"n": "The same loop, with the tourist office’s photos"
+}
+]
 },
 "o-5-der-wanderklassiker-drachenfels-loop": {
 "t": "The classic first walk. Up the shady Nachtigallental with its old wine cellars in the rock, across to the Milchhäuschen for a rest, past the Wolkenburg to the ruin on the Drachenfels, and down past Schloss Drachenburg.",
-"u": "Firm all the way, gravel or pavement. The way down from the Drachenfels is steep."
+"u": "Firm all the way, gravel or pavement. The way down from the Drachenfels is steep.",
+"p": [
+{
+"u": "https://www.ich-geh-wandern.de/siebengebirge-wanderung-durchs-nachtigallental-bei-k%C3%B6nigswinter",
+"w": "ich-geh-wandern.de",
+"n": "Nachtigallental and Milchhäuschen, then on to the Petersberg"
+}
+]
 },
 "o-6-margarethenhoehe-and-forest-inns": {
 "t": "An easy walk from inn to inn: first down to the Milchhäuschen, then over the road and along the foot of the Nonnenstromberg to the Waidmannsruh. Short, steep side trips lead to views from the Geisberg, the Schallenberg and the Rosenau.",
-"u": "Main forest tracks. One long climb of about 160 m before the Waidmannsruh."
+"u": "Main forest tracks. One long climb of about 160 m before the Waidmannsruh.",
+"p": [
+{
+"u": "https://www.ich-geh-wandern.de/siebengebirge-waldgastst%C3%A4ttentour",
+"w": "ich-geh-wandern.de",
+"n": "The same loop from inn to inn"
+}
+]
 },
 "o-7-around-the-grosser-oelberg": {
 "t": "A quiet circle around the highest hill without going to its top. It drops to Ittenbach, climbs through the woods below the Kleiner Ölberg, and opens onto orchard meadows by the Rosenau with wide views to the Sieg valley.",
-"u": "A mix of forest path, pavement and gravel. The trail through the Jungfernbüsch is faint, so watch the line there."
+"u": "A mix of forest path, pavement and gravel. The trail through the Jungfernbüsch is faint, so watch the line there.",
+"p": [
+{
+"u": "https://www.ich-geh-wandern.de/rund-um-den-gro%C3%9Fen-%C3%B6lberg-siebengebirge",
+"w": "ich-geh-wandern.de",
+"n": "The same loop"
+}
+]
 },
 "o-8-ittenbach-war-cemetery-and-fr-hmesseiche": {
 "t": "Woods of every kind, from open beech to tall conifers, with the stream valley of the Logebach in the middle and wet meadows at the Perlenhardt near the end. The motorway is close by at the start.",
@@ -33,11 +80,25 @@
 },
 "o-13-tretschbachtal-and-loewenburg": {
 "t": "One of the wildest ways up the Löwenburg. A narrow path and wooden walkways follow the Tretschbach through its ravine, the ruin gives the widest view of the range, and the way back runs over the Breiberg to a balcony above the Rhine.",
-"u": "Narrow, steep and slippery when wet. Good shoes matter here."
+"u": "Narrow, steep and slippery when wet. Good shoes matter here.",
+"p": [
+{
+"u": "https://www.gps-tour.info/107661",
+"w": "gps-tour.info",
+"n": "A similar walk through the Tretschbachtal"
+}
+]
 },
 "o-14-einsiedlertal-and-loewenburg": {
 "t": "Up a hidden forest ridge to the Löwenburg and its inn, then down the broad Einsiedlertal, where ore was mined until 1868.",
-"u": "A faint path on the first climb, easy to lose under autumn leaves. Good tracks after the shelter."
+"u": "A faint path on the first climb, easy to lose under autumn leaves. Good tracks after the shelter.",
+"p": [
+{
+"u": "https://www.bergwelten.com/t/w/36465",
+"w": "bergwelten.com",
+"n": "The same loop, with the tourist office’s photos"
+}
+]
 },
 "o-15-servatiushof-fr-hmesseiche-and-logebach": {
 "t": "Past the little chapel of St. Servatius, down a chestnut avenue into the Schmelztal, up through the beeches of the Einsiedlertal, and home through the meadows of the Logebach.",
@@ -45,7 +106,14 @@
 },
 "o-17-leyberg-and-himmerich": {
 "t": "Two summits with two of the best views in the south. Both were quarried, and the straight cuts where wagons ran down on cables still mark their sides. You walk down one of them at the end.",
-"u": "Good tracks, with a rocky path to the top of the Leyberg and a very steep stretch below the Himmerich."
+"u": "Good tracks, with a rocky path to the top of the Leyberg and a very steep stretch below the Himmerich.",
+"p": [
+{
+"u": "https://www.gps-tour.info/35566",
+"w": "gps-tour.info",
+"n": "Both summits, on a longer loop from Bad Honnef station"
+}
+]
 },
 "o-18-schmelze-auge-gottes-and-eischeider-kopf": {
 "t": "Copper country. A sunken lane, worn deep by ore carts, climbs to the crossroads called Auge Gottes. The way back passes the old smelter and a mine entrance, with sweet chestnuts along the path in autumn.",
@@ -66,7 +134,19 @@
 "o-weg-der-10-bergaussichten": {
 "t": "The big one. Ten summit views and five forest inns in one day, over the Löwenburg, Drachenfels, Petersberg, Nonnenstromberg and Großer Ölberg. For strong walkers, on a long summer day.",
 "u": "Mostly firm. Earth paths at the Breiberg, up to the Petersberg and over the Nonnenstromberg.",
-"s": "There are no signs for this route. Follow the line in the app."
+"s": "There are no signs for this route. Follow the line in the app.",
+"p": [
+{
+"u": "https://www.ich-geh-wandern.de/wanderung-zu-den-zehn-bergaussichten-siebengebirge",
+"w": "ich-geh-wandern.de",
+"n": "The ten views on a slightly different line"
+},
+{
+"u": "https://www.bergwelten.com/t/w/36464",
+"w": "bergwelten.com",
+"n": "The same route, with the tourist office’s photos"
+}
+]
 },
 "o-beethovenwanderweg": {
 "t": "Beethoven is said to have crossed the Rhine by boat to walk here. The loop joins three information posts about him at Heisterbach, on the Petersberg and on the Drachenfels, with the Rosenau ruin and the Stenzelberg on the way.",
@@ -80,7 +160,14 @@
 "o-adenauer-wanderweg": {
 "t": "The hills behind Konrad Adenauer’s house, where the first chancellor went to clear his head. From Rhöndorf up to the Schaaffhausenkanzel, over the Breiberg to the Löwenburger Hof, and back by his grave and through the vineyards.",
 "u": "Gravel, with narrow and sometimes muddy paths on the climbs. It ends with 198 steps down.",
-"s": "It is signed on the ground, anticlockwise, with eight information posts."
+"s": "It is signed on the ground, anticlockwise, with eight information posts.",
+"p": [
+{
+"u": "https://www.gps-tour.info/13870",
+"w": "gps-tour.info",
+"n": "Breiberg and Löwenburg on a longer loop from Rhöndorf"
+}
+]
 },
 "o-l-loewenburg": {
 "t": "Through birch, oak and beech, and through former spruce plantations now left to themselves, to the wide view from the Löwenburg.",
@@ -96,7 +183,14 @@
 },
 "o-n-nonnenstromberg": {
 "t": "Short and full of contrast: pioneer plants in the Stenzelberg quarry, then old shady beech forest, block fields and warm oak woods on the Nonnenstromberg.",
-"s": "Follow the wilderness logo. Wooden posts with a letter and a number mark places to stop."
+"s": "Follow the wilderness logo. Wooden posts with a letter and a number mark places to stop.",
+"p": [
+{
+"u": "https://www.gps-tour.info/89361",
+"w": "gps-tour.info",
+"n": "Stenzelberg and Nonnenstromberg on a longer loop"
+}
+]
 },
 "o-p-petersberg": {
 "t": "Old forest on the pilgrim paths around the Petersberg, with beeches whose thick, bulging feet tell how they were once cut for firewood.",
@@ -109,7 +203,14 @@
 "t": "To the best place in the range to see how it was made. In the old quarry wall, dark basalt has pushed into pale volcanic ash and baked its edge red."
 },
 "o-g3-stenzelberg": {
-"t": "A long loop around the Stenzelberg quarry, where rounded stone pillars were left standing because the rock in them was too cracked to build with."
+"t": "A long loop around the Stenzelberg quarry, where rounded stone pillars were left standing because the rock in them was too cracked to build with.",
+"p": [
+{
+"u": "https://www.ich-geh-wandern.de/geotour-ueber-den-stenzelberg-und-das-einkehrhaus-im-siebengebirge-g3",
+"w": "ich-geh-wandern.de",
+"n": "Nearly the same loop"
+}
+]
 },
 "o-g4-eudenberg": {
 "t": "Around a hollowed-out volcano in the quiet northeast. The quarry itself is closed. Part of the way follows the bed of the railway that carried its stone until 1967."
@@ -139,7 +240,14 @@
 "t": "Rock from the bottom of a shallow sea, about 400 million years old, folded and tilted steeply. Fossil shells have been found here."
 },
 "o-g15-erpeler-ley": {
-"t": "Onto a flat-topped volcanic plug above the Rhine. The river planed off its top some 800,000 years ago, and the towers of the lost bridge of Remagen stand opposite."
+"t": "Onto a flat-topped volcanic plug above the Rhine. The river planed off its top some 800,000 years ago, and the towers of the lost bridge of Remagen stand opposite.",
+"p": [
+{
+"u": "https://www.ich-geh-wandern.de/erpeler-ley-rundweg",
+"w": "ich-geh-wandern.de",
+"n": "A short loop over the Ley and through Erpel"
+}
+]
 },
 "o-r1-ponds-and-fields": {
 "t": "A half-hour stroll by the ponds where the Heisterbach monks raised fish, and beside a field that has been farmed for 700 years."
@@ -155,7 +263,14 @@
 },
 "o-r5-nachtigallental-to-drachenfels": {
 "t": "The gentle way up the Drachenfels, laid out in 1861 as a shady promenade, with a memorial to the Cologne singer Willi Ostermann on the way.",
-"u": "Firm in the valley, then a sunken lane that is muddy when wet, then pavement to the top."
+"u": "Firm in the valley, then a sunken lane that is muddy when wet, then pavement to the top.",
+"p": [
+{
+"u": "https://www.ich-geh-wandern.de/siebengebirge-wanderung-durchs-nachtigallental-bei-k%C3%B6nigswinter",
+"w": "ich-geh-wandern.de",
+"n": "The Nachtigallental, then on to the Petersberg"
+}
+]
 },
 "o-r6-eselsweg-to-drachenfels": {
 "t": "The old donkey road from the Rhine to the Drachenfels, past the Nibelungenhalle and Schloss Drachenburg. The shortest way up, and the busiest."
