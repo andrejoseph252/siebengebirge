@@ -35,8 +35,11 @@ Walks, saved routes, notes and photos stay in your browser and are never sent an
 | `data/about.json` | A short description of each official route: `t` what it is like, `u` what is underfoot, `s` signs on the way, `p` other people's pages about the same walk with photos (`u` address, `w` site, `n` how it compares). Written for this app from the facts on the official pages; their own texts and photos may not be copied |
 | `data/pics.json`, `pics/` | Photos of places, all from Wikimedia Commons under free licences: `at` the place, `f` the file, `t` caption, `by` photographer, `ln` and `lic` licence, `src` the original's page, `p` its pin on the map, `x` set when that is the recorded spot of the camera, `o` what is known about the spot. Only photos that may be reused belong here |
 | `js/content.js` | Hills, places, rock, forest and rules |
-| `js/notebook.js` | The notebook: finds, the month ribbon, walks cut open, the field guide and questions |
-| `js/finds.js`, `js/guide.js` | Facts about finds, and the guide with its line drawings |
+| `js/notebook.js` | The notebook: numbered records, cross-sections, the field guide, open questions and sources |
+| `js/section.js`, `js/site.js` | A walk measured every 25 m for height, rock and trees, and the readings of one spot |
+| `js/problems.js`, `js/refs.js` | The published questions, and the numbered list of sources behind every statement |
+| `data/sightings.json` | iNaturalist open data of 27 November 2026, research grade: sightings per month, and by mapped rock where the position is exact to 100 m and inside the reserve |
+| `js/finds.js`, `js/guide.js` | Facts about records, and the guide with its line drawings |
 | `js/pins.js` | Photos on the map, stacked when they are close |
 | `js/photos.js`, `js/zip.js`, `js/camera.js` | Storing photos and reading when and where they were taken, backups with photos, and taking a photo again over the old one |
 | `js/ground.js` | The colorings of the map (forest, rock, bare ground): what each color means, its source, and how far to trust it |

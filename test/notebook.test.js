@@ -3,9 +3,16 @@ import assert from 'node:assert/strict';
 import { zip, unzip } from '../js/zip.js';
 import { exif } from '../js/photos.js';
 import { stackUp } from '../js/pins.js';
-import { nameOf, spots, lean, missingNear, monthOf, inside } from '../js/finds.js';
-import { GUIDE, ITEMS, FIRST_QUESTION, plate } from '../js/guide.js';
-import { ROCKS, HILLS } from '../js/content.js';
+import { nameOf, spots, missingNear, monthOf, inside, table } from '../js/finds.js';
+import { GUIDE, ITEMS, belongs, plate } from '../js/guide.js';
+import { HILLS } from '../js/content.js';
+import fs from 'node:fs';
+import { REFS, cite } from '../js/refs.js';
+import { PROBLEMS } from '../js/problems.js';
+import { GROUND } from '../js/ground.js';
+import { utm, facing, readSite, verdict } from '../js/site.js';
+import { measure, runs, shares, drawSection } from '../js/section.js';
+import { KX, KY, cumulative } from '../js/geo.js';
 
 const read = async f => new Uint8Array(await f());
 test('a backup comes back as it went in, and damage is noticed', async () => {
@@ -32,8 +39,31 @@ test('places get a name, and photos of one spot belong together', () => {
   const s = spots([{ id: 'b', spot: 'a', date: '2026-06' }, { id: 'a', spot: 'a', date: '2026-03' }, { id: 'c', date: '2026-01' }]); assert.deepEqual(s.map(g => g.map(n => n.id)), [['a', 'b'], ['c']]);
   assert.equal(monthOf('2026-04-30T22:30:00Z'), 5); // already May in Germany
 });
-test('the balance and the guide', () => {
-  assert.equal(lean(FIRST_QUESTION.sources.map(s => s.side)), 0); assert.equal(lean(['b', 'b', 'a', undefined]), 1); assert.equal(new Set(ITEMS.map(i => i.id)).size, ITEMS.length);
-  for (const g of GUIDE) if (g.rock) { assert.ok(ROCKS[g.rock]); assert.ok(HILLS.some(h => h.rock === g.rock), g.rock); } for (const i of ITEMS) assert.match(plate(i.art, '#333'), /^<svg.*<\/svg>$/s);
-  const p = HILLS.find(h => h.id === 'stenzelberg').p, names = (m, f = []) => missingNear(p, new Set(f), m)[0]?.items.map(i => i.id) || []; assert.ok(names(4).includes('woodruff')); assert.ok(!names(12).includes('woodruff')); assert.ok(!names(4, ['woodruff']).includes('woodruff')); assert.deepEqual(names(12), ['latite']);
+const J = f => JSON.parse(fs.readFileSync(new URL('../data/' + f, import.meta.url)));
+test('the guide: every item is drawn, stands on a mapped rock and names its sources', () => {
+  const ids = new Set(REFS.map(r => r.id)); assert.equal(new Set(ITEMS.map(i => i.id)).size, ITEMS.length);
+  for (const i of ITEMS) { assert.match(plate(i.art, '#333'), /^<svg.*<\/svg>$/s); for (const r of i.refs || []) assert.ok(ids.has(r), r); for (const k of i.on || []) assert.ok(GROUND.rock.classes[k], k); assert.ok(i.wiki || i.refs?.length, i.id); }
+  for (const g of GUIDE) if (g.cite) assert.ok(ids.has(g.cite));
+  const p = HILLS.find(h => h.id === 'stenzelberg').p, names = (m, f = []) => missingNear(p, new Set(f), m).flatMap(g => g.items.map(i => i.id));
+  assert.ok(names(4).includes('woodruff')); assert.ok(!names(12).includes('woodruff')); assert.ok(!names(4, ['woodruff']).includes('woodruff')); assert.ok(belongs(ITEMS.find(i => i.id === 'barley'), 'basalt'));
+});
+test('every number behind a statement leads to a source', () => {
+  assert.match(cite('jung'), /sources\/jung/); for (const p of PROBLEMS) { assert.ok(!/undefined/.test(p.text + (p.cap || '') + p.now)); for (const [, , r] of p.says || []) assert.ok(REFS.some(q => q.id === r), r); }
+  for (const f of ['notebook', 'problems']) for (const [, l] of fs.readFileSync(new URL(`../js/${f}.js`, import.meta.url), 'utf8').matchAll(/cite\(('[^)]*')\)/g)) for (const id of l.match(/\w+/g)) assert.ok(REFS.some(r => r.id === id), id);
+});
+test('the numbers in the plant question follow from the sightings', () => {
+  const { of, area } = J('sightings.json'), l = ITEMS.filter(i => i.topic === 'forest'), all = l.reduce((a, i) => a + of[i.id].near, 0);
+  const hit = l.reduce((a, i) => a + i.on.reduce((b, k) => b + (of[i.id].rock[k] || 0), 0), 0), chance = l.reduce((a, i) => a + of[i.id].near * i.on.reduce((b, k) => b + area[k], 0), 0);
+  assert.match(PROBLEMS[0].now, new RegExp(`Only ${hit} of the ${all} sightings`)); assert.ok(chance > 3 && chance < 4, chance); for (const i of l) assert.equal(of[i.id].m.reduce((a, b) => a + b), of[i.id].n);
+});
+test('coordinates, slope and rock of a spot', () => {
+  const [e, n] = utm([7.2482, 50.6819]); assert.ok(Math.abs(e - 376242) < 2 && Math.abs(n - 5615915) < 2); assert.deepEqual(utm([9, 0]), [500000, 0]);
+  const tilt = (a, b) => ([x, y]) => 200 + (x - 7) * KX * a + (y - 50) * KY * b; assert.equal(facing(tilt(0, .3), [7, 50]), 'South'); assert.equal(facing(tilt(-.3, 0), [7, 50]), 'East'); assert.equal(facing(tilt(0, .01), [7, 50]), 'Nearly level');
+  const rock = J('rock.geojson').features, s = readSite(HILLS.find(h => h.id === 'petersberg').p, { dem: () => 336, rock, forest: J('forest.geojson').features }); assert.equal(s.rock, 'basalt');
+  assert.equal(verdict('basalt', { rock: 'basalt', near: [] }), 'agrees'); assert.equal(verdict('basalt', { rock: 'tuff', near: ['basalt'] }), 'close'); assert.equal(verdict('latite', { rock: 'tuff', near: ['basalt'] }), 'differs'); assert.equal(verdict('latite', { rock: null, near: [] }), 'none');
+});
+test('a cross-section covers the whole walk once', () => {
+  const pts = [HILLS.find(h => h.id === 'drachenfels').p, HILLS.find(h => h.id === 'oelberg').p], cum = cumulative(pts), f = { len: cum.at(-1), cum, z: [321, 200, 461] }, m = measure(pts, f, J('rock.geojson').features, []), r = runs(m, 'rock'), s = shares(m, 'rock');
+  assert.equal(r[0].a, 0); assert.ok(Math.abs(r.at(-1).b - f.len) < 1e-6); for (let i = 1; i < r.length; i++) { assert.equal(r[i].a, r[i - 1].b); assert.notEqual(r[i].k, r[i - 1].k); } assert.ok(Math.abs(s.reduce((a, q) => a + q.share, 0) - 1) < 1e-9);
+  const d = drawSection(m, { w: 402, marks: [{ no: 1, at: 0, id: 'a' }], hills: [{ name: 'Großer Ölberg', at: f.len, h: 461 }], colors: { rock: {}, forest: {} } }); assert.ok(d.ve > 1); assert.ok(!/NaN|undefined/.test(d.html));
 });

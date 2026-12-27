@@ -10,7 +10,7 @@ export const ROCKS = {
 };
 const H = (id, name, h, lat, lon, text, x = {}) => ({ id, name, h, p: [lon, lat], text, ...x });
 export const HILLS = [
-  H('oelberg', 'Großer Ölberg', 461, 50.68207, 7.24817, 'The highest point of the range, with an inn on the summit.', { seven: 1, extra: ['Open question', 'Official sources disagree about the rock here: one names trachyte, the other basalt columns. Weigh it in your notebook.'] }),
+  H('oelberg', 'Großer Ölberg', 461, 50.68207, 7.24817, 'The highest point of the range, with an inn on the summit.', { seven: 1, extra: ['Two rocks', 'A steep plug of basalt with upright columns forms the summit. Beside it lies a wide mass of trachyte.'] }),
   H('loewenburg', 'Löwenburg', 455, 50.66406, 7.25028, 'A castle ruin with an all-round view. The highest point of the Rheinsteig.', { seven: 1 }),
   H('lohrberg', 'Lohrberg', 433, 50.67195, 7.24869, 'Wooded, with a ring path around it.', { seven: 1, rock: 'trachyte' }),
   H('petersberg', 'Petersberg', 336, 50.68606, 7.20794, 'A grand hotel, a chapel and a Celtic ring wall. Cistercian monks settled here in 1189 before moving down to Heisterbach.', { seven: 1, rock: 'basalt' }),

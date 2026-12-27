@@ -1,35 +1,36 @@
-// The field guide: what grows, lives and lies on each rock. The link between rock and plants follows the excursion guide of
-// Wald und Holz NRW; hills by rock follow that guide and the Geological Survey of NRW. Months are the usual flowering time.
+// The field guide. Features and flowering months follow the article linked on each page, the crystals follow Jung and others (2012),
+// and the link between rock and plants follows the excursion guide of Wald und Holz NRW. See js/refs.js.
 export const TOPICS = { rock: ['Rock', 'rock', '#6B5F4C'], forest: ['Forest', 'tree', '#2E7D3A'], life: ['Animals', 'bird', '#B5124F'], people: ['People', 'castle', '#5B6470'] };
-const g = (id, name, topic, art, text, months) => ({ id, name, topic, art, text, months });
+const g = (id, name, latin, topic, art, look, text, x = {}) => ({ id, name, latin, topic, art, look, text, ...x });
+/* look: what to check on the spot. on: the mapped rocks where it belongs. months: flowering, or when it shows itself. */
 export const GUIDE = [
-  { rock: 'basalt', title: 'On basalt', text: 'Dark rock that carries a richer beech forest.', items: [
-    g('basalt', 'Basalt', 'rock', 'columns', 'Dark gray to black and so fine that you see no crystals. Often split into columns with five or six sides.'),
-    g('barley', 'Wood barley', 'forest', 'barley', 'A tall grass with a bristly ear, like slim barley. It stands in loose groups in the shade.', [6, 7]),
-    g('lords', 'Lords-and-ladies', 'forest', 'lords', 'Arrow-shaped leaves and a pale hood around a dark spike. In late summer only a stalk of red berries is left. Poisonous.', [4, 5]),
-    g('mercury', 'Dog’s mercury', 'forest', 'mercury', 'A low green carpet with toothed leaves in pairs and tiny green flowers on thin stalks. Poisonous.', [3, 4, 5])] },
-  { rock: 'latite', title: 'On latite', text: 'Beech forest with a spring carpet.', items: [
-    g('latite', 'Latite', 'rock', 'stone', 'Gray and in between: paler than basalt, with smaller crystals than trachyte.'),
-    g('woodruff', 'Woodruff', 'forest', 'woodruff', 'Narrow leaves in rings around the stem and small white stars on top. It smells of hay when it wilts.', [4, 5]),
-    g('anemone', 'Wood anemone', 'forest', 'anemone', 'One white flower per stem above three cut leaves. It is over before the beeches close their roof.', [3, 4, 5]),
-    g('coral', 'Coralroot', 'forest', 'coral', 'Pale purple flowers with four petals. Look for the small dark beads where the leaves meet the stem.', [5, 6])] },
-  { rock: 'trachyte', title: 'On trachyte', text: 'Thin, acidic soil. The beech forest is open underneath.', items: [
-    g('trachyte', 'Trachyte', 'rock', 'stone', 'Pale and coarse, with flat, glassy crystals of sanidine. At the Perlenhardt they reach 8 cm.'),
-    g('rush', 'White wood-rush', 'forest', 'rush', 'Grass-like tufts with long white hairs along the leaf edges and loose whitish flowers.', [6, 7]),
-    g('sedge', 'Pill sedge', 'forest', 'sedge', 'Low, dense tufts. The round fruits sit close together on stems that bend to the ground.', [4, 5])] },
-  { rock: null, title: 'Anywhere in the forest', text: 'These move. Listen first.', items: [
-    g('salamander', 'Fire salamander', 'life', 'salamander', 'Black with yellow marks. It comes out when it is mild and wet, mostly at night and on rainy mornings.', [3, 4, 5, 6, 7, 8, 9, 10]),
-    g('black', 'Black woodpecker', 'life', 'black', 'As big as a crow, all black, with a red crown. Its holes in old beeches are oval.'),
-    g('spotted', 'Middle spotted woodpecker', 'life', 'spotted', 'Black and white with a red crown all year. It searches old, rough bark and calls more than it drums.')] },
+  { title: 'Rocks', text: 'Look at fresh faces, not at moss and weathered crust. Leave the hammer at home.', items: [
+    g('trachyte', 'Trachyte', 'Alkali feldspar rock', 'rock', 'stone', ['Pale to light gray', 'Flat, glassy crystals of sanidine', 'Rough to the touch'], 'The sticky magma of the Drachenfels. At the Perlenhardt the crystals reach 8 cm, the largest in the range.', { on: ['trachyte'], refs: ['survey', 'wiki'], wiki: 'Trachyt' }),
+    g('latite', 'Latite', 'Between trachyte and basalt', 'rock', 'stone', ['Bluish gray, or gray with a red tint', 'Small dark crystals of hornblende', 'No large glassy crystals'], 'Stone from the Stenzelberg went into Heisterbach abbey. The stone of the Wolkenburg was prized because it has none of the large crystals that can spoil trachyte.', { on: ['latite'], refs: ['wolkenburg', 'jung'], wiki: 'Latit' }),
+    g('basalt', 'Basalt', 'Low in silica, rich in iron', 'rock', 'columns', ['Dark gray to black', 'Very fine, with crystals of 5 mm at most', 'Split into columns, mostly six-sided'], 'Runny magma from deep below. The columns stand at right angles to the surface where it cooled.', { on: ['basalt'], refs: ['jung', 'wiki'], wiki: 'Basalt' }),
+    g('tuff', 'Tuff', 'Hardened volcanic ash', 'rock', 'tuff', ['Pale, in clear layers', 'White bits of pumice of many sizes', 'Soft, not firmly cemented'], 'Ash and pumice from the first, explosive eruptions. At the Ofenkaulen the layers show that it settled in a lake.', { on: ['tuff'], refs: ['tuff'] }),
+    g('slate', 'Slate and sandstone', 'Lower Devonian', 'rock', 'slate', ['Splits into sheets or beds', 'Layers are tilted or folded'], 'The old seabed under the volcanoes, about 400 million years old. Best seen in the south and in deep valleys.', { on: ['devonian'], refs: ['survey', 'tuff'] })] },
+  { title: 'Plants of basalt', text: 'Rich soil. A dense carpet in spring.', cite: 'forest', items: [
+    g('barley', 'Wood barley', 'Hordelymus europaeus', 'forest', 'barley', ['Upright ear, 5 to 12 cm long, like barley', 'Stiff, rough bristles of 15 to 25 mm', 'Hairy joints on the stem'], 'A grass of 40 to 120 cm that stands in small clumps in the shade.', { on: ['basalt'], months: [6, 7, 8], wiki: 'Waldgerste' }),
+    g('lords', 'Lords-and-ladies', 'Arum maculatum', 'forest', 'lords', ['Broad, arrow-shaped leaves, sometimes spotted', 'Pale green hood rolled around a spike', 'Later a stalk of tight red berries'], 'All parts are very poisonous, the berries above all.', { on: ['basalt'], months: [4, 5], wiki: 'Gefleckter_Aronstab' }),
+    g('mercury', 'Dog’s mercury', 'Mercurialis perennis', 'forest', 'mercury', ['Square stem, bare below and leafy on top', 'Oval leaves, two to three times as long as wide', 'Small green flowers, male and female on separate plants'], 'Forms low green carpets of 15 to 30 cm. Poisonous to grazing animals.', { on: ['basalt'], months: [4, 5], wiki: 'Wald-Bingelkraut' })] },
+  { title: 'Plants of latite and basalt', text: 'Woodruff beech forest, the green one.', cite: 'forest', items: [
+    g('woodruff', 'Woodruff', 'Galium odoratum', 'forest', 'woodruff', ['Six to eight narrow leaves in a ring', 'Small white flowers with four lobes', 'Square stem'], 'The scent of hay only comes when it wilts.', { on: ['latite', 'basalt'], months: [4, 5, 6], wiki: 'Waldmeister' }),
+    g('anemone', 'Wood anemone', 'Anemone nemorosa', 'forest', 'anemone', ['One white flower, usually six to eight petals', 'Three cut leaves in a ring below it'], 'Flowers before the beeches close their roof. 11 to 25 cm high.', { on: ['latite', 'basalt'], months: [3, 4, 5], wiki: 'Buschwindröschen' }),
+    g('coral', 'Coralroot', 'Cardamine bulbifera', 'forest', 'coral', ['Dark, round buds of 3 to 7 mm where leaves meet the stem', 'Pale violet to pink flowers with four petals', 'Lower leaves split like feathers'], 'It spreads by dropping its buds. 30 to 60 cm high.', { on: ['latite', 'basalt'], months: [4, 5, 6], wiki: 'Zwiebel-Zahnwurz' })] },
+  { title: 'Plants of poor ground', text: 'Trachyte, ash and old seabed. Brown and open underneath.', cite: 'forest', items: [
+    g('rush', 'White wood-rush', 'Luzula luzuloides', 'forest', 'rush', ['Long white hairs along the leaf edges', 'Whitish or reddish flowers in loose bunches', 'Flat leaves of 3 to 4 mm'], 'The mark of the wood-rush beech forest, on acid soil without lime. 40 to 70 cm high.', { on: ['trachyte', 'tuff', 'devonian'], months: [5, 6], wiki: 'Weißliche_Hainsimse' }),
+    g('sedge', 'Pill sedge', 'Carex pilulifera', 'forest', 'sedge', ['Low, dense tufts', 'Sharp, three-sided stems of 1 mm that bend over', 'Round, downy fruits close together'], 'Easy to pass by. 10 to 40 cm high.', { on: ['trachyte', 'tuff', 'devonian'], months: [4, 5], wiki: 'Pillen-Segge' })] },
+  { title: 'Animals', text: 'Not tied to one rock. Early and quiet is best.', items: [
+    g('salamander', 'Fire salamander', 'Salamandra salamandra', 'life', 'salamander', ['Smooth, deep black skin', 'Yellow spots or lines, different on every animal'], 'Active at night, and by day in heavy rain. About 10 °C, damp and no wind is salamander weather. Do not touch: the skin is poisonous, and people can carry disease to it.', { months: [3, 4, 5, 6, 7, 8, 9, 10], wiki: 'Feuersalamander' }),
+    g('black', 'Black woodpecker', 'Dryocopus martius', 'life', 'black', ['About as big as a crow, all black', 'Red crown, only at the back of the head on females', 'Nest hole taller than wide, about 13 by 9 cm'], 'Nests mostly in beeches. In flight it calls krrü, krrü, and at rest a long, falling klieeh.', { wiki: 'Schwarzspecht' }),
+    g('spotted', 'Middle spotted woodpecker', 'Leiopicus medius', 'life', 'spotted', ['Red crown on both sexes', 'No black line from cheek to beak', 'Pink under the tail, fading into the belly'], 'It hardly ever drums. Listen for a nasal, quacking call, most of all from mid-March to mid-April. The great spotted woodpecker has the black line and a sharp red patch.', { wiki: 'Mittelspecht' })] },
 ];
-export const ITEMS = GUIDE.flatMap(c => c.items.map(i => ({ ...i, rock: c.rock })));
+export const ITEMS = GUIDE.flatMap(c => c.items);
 /** Without months an item can be found all year. */
 export const inSeason = (item, month) => !item.months || item.months.includes(month);
-
-const Q = 'https://www.wald-und-holz.nrw.de/fileadmin/Naturschutz/Dokumente/Naturwaldzellen/Exkursionsfuehrer_Siebengebirge_50_Jahre_NWZ_in_NRW_red.pdf';
-/** The question that is there from the start. Two official sources disagree. */
-export const FIRST_QUESTION = { id: 'oelberg', text: 'Is the Großer Ölberg trachyte or basalt?', hill: 'oelberg', a: { name: 'Trachyte', sub: 'Pale and coarse', rock: 'trachyte' }, b: { name: 'Basalt', sub: 'Dark, in columns', rock: 'basalt' },
-  sources: [{ text: 'Names it as a place where trachyte comes to the surface', by: 'Excursion guide, Wald und Holz NRW', url: Q, side: 'a' }, { text: 'Lists it with the basalts and notes its well-formed columns', by: 'Geological Survey of NRW', url: 'https://www.gd.nrw.de/wms_html/geotope/GK-5209-005.pdf', side: 'b' }] };
+/** Does it belong on this rock? Animals are not tied to one. */
+export const belongs = (item, rock) => !!item.on?.includes(rock);
 
 /** Line drawings for what is still to be found. */
 export function plate(k, c) {
@@ -44,6 +45,8 @@ export function plate(k, c) {
     rush: () => [-150, -130, -110, -62, -42, -24].map((a, i) => leaf(50, 110, a, 50 + i % 3 * 8, 3)).join('') + s('M50,110C50,80 52,56 54,36 M54,40L38,22 M54,40L52,14 M54,40L70,22 M54,44L76,36', 1.500) + [[38, 22], [34, 26], [52, 14], [57, 16], [70, 22], [74, 25], [76, 36], [44, 18]].map(p => petals(...p, 6, 5, 1.800, '#fff')).join(''),
     sedge: () => [-155, -135, -112, -66, -44, -22].map((a, i) => leaf(50, 110, a, 46 + i % 3 * 9, 2.600)).join('') + s('M50,110C50,80 54,50 56,18', 1.600) + `<ellipse cx="57" cy="18" rx="3" ry="8" fill="#B79B63" stroke="${g}"/>` + [[51, 34], [60, 40], [52, 47]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="5" fill="#C8D79F" stroke="${g}"/>`).join(''),
     stone: () => `<path d="M16,84L26,46L52,28L80,42L88,76L70,96L30,98Z" fill="${c}" opacity=".28"/>` + s('M16,84L26,46L52,28L80,42L88,76L70,96L30,98Z M26,46L50,60L80,42 M50,60L46,97 M50,60L88,76', 2, c),
+    tuff: () => `<path d="M14,34L30,26L74,24L88,36L86,98L16,100Z" fill="${c}" opacity=".22"/>` + s('M14,34L30,26L74,24L88,36L86,98L16,100Z M15,52C36,46 62,56 87,50 M15,70C38,64 60,74 87,67 M16,85C40,80 62,88 86,83', 1.8, c) + [[30, 40, 5], [58, 37, 3.5], [74, 43, 4.5], [42, 60, 3], [66, 62, 5.5], [28, 77, 4], [52, 78, 3], [72, 76, 3.5], [36, 92, 3], [62, 92, 4]].map(([x, y, r]) => `<ellipse cx="${x}" cy="${y}" rx="${r}" ry="${r * .7}" fill="#fff" stroke="${c}" stroke-width="1.2"/>`).join(''),
+    slate: () => `<path d="M12,86L34,28L90,44L72,102Z" fill="${c}" opacity=".22"/>` + s('M12,86L34,28L90,44L72,102Z M17,73L78,89 M21,62L81,78 M25,51L84,67 M29,40L87,56 M45,65L43,79 M62,57L59,72 M50,46L47,57 M36,76L34,91', 1.8, c),
     columns: () => [[18, 30], [34, 16], [50, 24], [66, 12], [82, 34]].map(([x, y], i) => `<path d="M${x - 8},${y}L${x - 3},${y - 6}H${x + 4}L${x + 8},${y}V106H${x - 8}Z" fill="${c}" opacity="${[.3, .42, .26, .38, .3][i]}"/>` + s(`M${x - 8},106V${y}L${x - 3},${y - 6}H${x + 4}L${x + 8},${y}V106 M${x - 8},${y}L${x - 3},${y + 5}H${x + 4}L${x + 8},${y} M${x - 8},${y + 34 + i * 4}l8,3 8,-3`, 1.5, c)).join(''),
     salamander: () => '<path d="M50,12C60,12 63,22 59,31C68,42 68,62 60,74C54,86 62,96 52,110C44,98 46,88 41,76C33,62 33,42 41,31C37,22 40,12 50,12Z" fill="#23282A"/>' + s('M39,38C30,36 26,30 20,32 M61,38C70,36 74,42 81,38 M39,68C30,70 26,78 19,76 M61,68C70,70 73,64 81,68', 5, '#23282A') + [[45, 19, 3], [56, 19, 3], [43, 40, 4], [57, 47, 5], [44, 58, 5], [56, 66, 4], [49, 80, 4], [53, 96, 2.5]].map(([x, y, r]) => `<ellipse cx="${x}" cy="${y}" rx="${r}" ry="${r * 1.4}" fill="#F2C230"/>`).join(''),
     bird: (w) => `<path d="M72,8H92V116H70Z" fill="#CDBB9A"/>` + s('M72,8L70,116 M82,20v20 M80,60v26', 1.500, '#8E7A57') + `<path d="M66,30C58,18 44,20 40,30L22,33L40,38C40,54 36,66 40,82L34,108L48,98C64,90 70,62 66,30Z" fill="${w ? '#38413C' : '#2B302D'}"/><path d="M41,27C46,15 60,16 65,27C56,23 48,24 41,27Z" fill="#C8371E"/><circle cx="48" cy="31" r="2" fill="#fff"/>` + (w ? '<path d="M52,48C60,50 62,60 58,72C50,66 48,56 52,48Z" fill="#fff"/><path d="M44,40C48,46 47,54 44,58" stroke="#fff" stroke-width="4" fill="none"/>' : '') + s('M64,84l9,4 M64,78l9,1', 2, '#6b6b60'),

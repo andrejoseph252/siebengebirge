@@ -1,0 +1,28 @@
+// Published questions about these hills: what each source says and where it stands. The numbers are checked in test/.
+import { cite } from './refs.js';
+export const PROBLEMS = [
+  { id: 'p-plants', title: 'Does the forest floor follow the rock?', short: 'The rule is clear, the evidence is thin',
+    text: `Foresters describe a rule here: woodruff and wood anemone grow around latite and basalt, wood-rush and pill sedge on trachyte and old seabed${cite('forest')}. If it holds, the plants tell you which rock you stand on.`,
+    fig: 'plants', cap: `Public sightings with an exact position inside the reserve${cite('inat')}, by the rock on the map${cite('guek')}. Green cells are where the rule expects the plant. The last column counts all sightings, also around the reserve and without an exact position.`,
+    now: 'Only 7 of the 57 sightings stand on the expected rock. By area alone it would be 3 or 4, so they lean the right way, but this is far too little to decide. Most stand on tuff, and rock borders on the map can be 150 m off.',
+    yours: 'plants', help: 'Identify a plant in the field guide each time the forest floor changes. Positions near a summit count most, because there the rock is certain.' },
+  { id: 'p-map', title: 'How exact is the rock map?', short: 'Drawn at 1:200,000, checked on 18 summits',
+    text: `The rock map in this app was drawn for a scale of 1:200,000${cite('guek')}. On 14 of 18 hills it shows the rock that detailed studies found at the summit. For the ground between them there is no such check yet.`,
+    now: 'Open for almost every slope. A border can lie 100 to 200 m from where it is drawn, and small outcrops are missing.', yours: 'rockmap', help: 'Identify rock where you see it in place, such as in a cliff or a path cut. Loose stones may have come from uphill, or from a road builder.' },
+  { id: 'p-wolkenburg', title: 'Is the Wolkenburg latite or trachyte?', short: 'Maps and the lab give different names',
+    text: 'Both names are in print for the same hill, because one looks at the minerals and history of the rock and the other at its chemistry.',
+    says: [['Latite', 'Listed with the latite domes of the Stenzelberg and Hirschberg', 'survey'], ['Latite', 'The stone from the top, free of the large crystals of the Drachenfels', 'wolkenburg'], ['Trachyte', 'Sample SG 10 holds 62.8% silica, the most of all 24', 'jung']],
+    now: 'Not settled. The sample is one piece of a large hill. In its chemistry it is close to the Drachenfels and far from the Stenzelberg.', help: 'The top is closed. Blocks of Wolkenburg stone in old walls and buildings can be seen up close.' },
+  { id: 'p-order', title: 'What erupted first?', short: 'The classic order meets newer dates',
+    text: `The Geological Survey describes four steps: ash, then trachyte, then latite, then basalt${cite('survey')}. Dating of single rocks gives a longer story.`,
+    fig: 'ages', cap: `Range of measured ages, from argon in the rocks${cite('przybyla')}. The dates are exact to about 0.2 to 0.3 million years.`,
+    now: 'Both can be true. The four steps fit the central hills. Across the whole field, basalt-like magma came up before, during and after the trachyte, over about 7 million years.' },
+  { id: 'p-height', title: 'How much of the Wolkenburg is gone?', short: 'A legend says 30 m, the shape of the hill says less',
+    text: 'The Wolkenburg was quarried for centuries, and the castle on it disappeared with the rock.',
+    says: [['30 m', 'A widely repeated story, already doubted by the geologist Noeggerath in 1844', 'wolkenburg'], ['Up to 17 m', 'Rock taken from the middle of the top, from its shape today', 'wolkenburg'], ['About 6 m', 'How much higher the highest point can have been, at most', 'wolkenburg']],
+    now: 'The study of the shape is the better evidence. The last two numbers fit together: a lot was dug out of the middle, but the rim was never much higher than today.' },
+  { id: 'oelberg', settled: true, title: 'Is the Großer Ölberg trachyte or basalt?', short: 'Both',
+    text: 'Official sources disagree. The forest guide names trachyte, the Geological Survey lists the hill with the basalts.',
+    says: [['Trachyte', 'Trachyte comes to the surface “at the Drachenfels and Großer Ölberg”', 'forest'], ['Basalt', 'Well-formed columns', 'survey'], ['Both', 'A wide mass of trachyte, and a round, upright basalt vent', 'berg'], ['Both', 'Two samples from the hill, with 57.9% and 45.2% silica', 'jung']],
+    now: 'It is both. A steep plug of basalt with upright columns forms the summit, beside a wide mass of trachyte.' },
+];
