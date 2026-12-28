@@ -13,6 +13,7 @@ import { grab } from './tiles.js';
 import { PALETTE, ROCK_COLOR } from './colors.js';
 import { heightAt } from './section.js';
 import { slide } from './scrub.js';
+import { reachFrom, withStreets, isPath } from './reach.js';
 import { GROUND } from './ground.js';
 import { readRock } from './near.js';
 import { about as bareInfo, kept as keptBare, keepAll } from './bare.js';
@@ -266,7 +267,7 @@ function comingUp(w) {
 /** A past walk as a line on the map. */
 const walkLine = id => { const t = data.tracks.find(t => t.id === id); return t && { id: 'walk-' + t.id, name: t.name, tint: C.walked, pts: t.segs.flat() }; };
 function findRoute(id) {
-  if (ui.loop?.id === id) return ui.loop; if (ui.home?.id === id) return ui.home;
+  if (ui.loop?.id === id) return ui.loop; if (ui.home?.id === id) return ui.home; if (ui.far?.walk?.id === id) return ui.far.walk;
   const o = lines[id] && official.find(o => o.id === id); if (o) return o.route ||= { id, name: o.name, pts: lines[id], info: o };
   return data.routes.find(r => r.id === id) || stack.findLast(e => e.r?.id === id)?.r || (ui.walk?.r.id === id ? ui.walk.r : null);
 }
@@ -394,6 +395,70 @@ function skyBind() {
   } });
   el.onkeydown = e => { const s = { ArrowRight: 15, ArrowLeft: -15 }[e.key]; if (s) { e.preventDefault(); ui.sky.min = Math.max(rise, Math.min(set, ui.sky.min + s)); render(); } };
 }
+// ---------- how far one gets
+const FAR = { G: null, id: null, R: null, loading: null }, SUMMIT = 180; // metres: closer than this, a path counts as leading up a hill
+/** The streets are only needed here, so they are fetched when someone asks how far they get. */
+async function farReady(id) {
+  await heights; FAR.streets ||= await getJson('streets'); if (FAR.G?.of !== net) { FAR.G = withStreets(net, FAR.streets); FAR.G.of = net; FAR.id = null; }
+  const way = STOPS.net[id], start = FAR.G.start(id), at = start || way && snap(FAR.G, way.w.at(-1), 100, isPath), key = `${id}:${[...blocked].join()}`; if (!at) return false; if (FAR.id === key) return true;
+  const R = reachFrom(FAR.G, dem, start ? [stopById.get(id).p] : way.w, at, blocked), on = e => isPath(e) && !blocked.has(e.id);
+  R.hills = HILLS.map(h => { const s = snap(FAR.G, h.p, SUMMIT, on), t = s && R.trip(s); return t && { ...h, at: s, off: s.d, min: t.all, there: t.there }; }).filter(Boolean).sort((a, b) => a.min - b.min);
+  Object.assign(FAR, { id: key, R, stop: id }); return true;
+}
+/** What is chosen on that screen: how long, when one leaves, and the place tapped. */
+function far() {
+  const id = startOf(data.settings.start), f = ui.far ||= { T: 180 }; if (f.id !== id) Object.assign(f, { id, pick: null, walk: null, shown: 0 });
+  if (!f.own) { const day = germanDay(), m = Math.ceil(nowMin() / 5) * 5, { rise, set } = light(day), go = m > rise && m < set - 90; Object.assign(f, go ? { day, t0: m } : { day: m < 600 ? day : plusDays(day, 1), t0: 600 }); }
+  f.dusk = light(f.day).set - f.t0; return f;
+}
+const FAR_STEP = 5, FAR_LOW = 30, farTop = () => Math.max(4, Math.min(10, Math.ceil(FAR.R.max / 60))) * 60;
+/** The time one has, from none to the hours it takes to get everywhere. The bar turns dark where the sun has set. */
+function farBar(f) {
+  const w = 353, top = farTop(), X = m => m / top * w, y = 36, x = X(f.T), t = span(f.T), tw = t.length * 7.4 + 24, l = Math.max(0, Math.min(w - tw, x - tw / 2)), d = Math.max(0, Math.min(w, X(f.dusk))), n = top / 60;
+  let s = `<defs><clipPath id="farEnds"><rect y="${y}" width="${w}" height="14" rx="7"/></clipPath><linearGradient id="farLight"><stop offset="0" stop-color="#F0A53A"/><stop offset="1" stop-color="#F8D98A"/></linearGradient></defs><g clip-path="url(#farEnds)"><rect y="${y}" width="${w}" height="14" fill="#5A6196"/><rect y="${y}" width="${d.toFixed(1)}" height="14" fill="url(#farLight)"/><rect id="farRest" x="${x.toFixed(1)}" y="${y}" width="${(w - x).toFixed(1)}" height="14" fill="#fff" opacity=".52"/></g>`;
+  for (let h = 1; h <= n; h++) s += `<text x="${X(h * 60).toFixed(1)}" y="${y + 31}" text-anchor="${h === n ? 'end' : 'middle'}">${h} h</text>`;
+  return `<svg viewBox="0 0 ${w} ${y + 35}" width="100%" style="overflow:visible" aria-hidden="true">${s}<g id="farKnob"><circle cx="${x.toFixed(1)}" cy="${y + 7}" r="9" fill="${C.ink}" stroke="#fff" stroke-width="3"/><rect x="${l.toFixed(1)}" width="${tw.toFixed(1)}" height="27" rx="13.500" fill="${C.ink}"/><text x="${(l + tw / 2).toFixed(1)}" y="18" text-anchor="middle" class="on">${t}</text></g></svg>`;
+}
+/** What the chosen time gives: paths, hills, when one is back, and whether it is still light then. */
+function farRead(f) {
+  const n = FAR.R.hills.filter(h => h.min <= f.T).length, over = f.T - f.dusk, sun = clockAt(f.t0 + f.dusk);
+  return `${metrics([[km(FAR.R.metres(f.T)), 'Paths in reach'], [`${n} of ${FAR.R.hills.length}`, 'Hills'], [toTime(f.t0 + f.T), 'Back by']])}<p class="sub said">${over > 0 ? `<i class="dusk"></i>${over >= f.T ? 'All of it is after sunset' : `The last ${span(Math.ceil(over / 5) * 5)} ${over > 5 ? 'are' : 'is'} after sunset`} (${sun})` : `<i class="day"></i>Light until ${sun}, enough for ${span(Math.floor(f.dusk / 5) * 5)}`}</p>`;
+}
+/** The walk to the tapped place and home again, on other paths if the time allows. */
+function farWalk(f) {
+  if (!f.pick) return null; const q = FAR.R.walk(f.pick.at, f.T), k = q.pts.length + ':' + Math.round(q.len); if (f.walk?.k !== k) f.walk = { k, id: `far-${f.id}-${f.pick.at.e}-${Math.round(f.pick.at.at)}-${k}`, name: f.pick.hill ? f.pick.name : nameFor(q.pts, stopById.get(f.id).n), stop: f.id, pts: q.pts }; return f.walk;
+}
+function farCard(f) {
+  const r = farWalk(f); if (!r) return `<p class="note">Tap a lit path on the map, or a hill below, to see the walk there and back.</p>`; const q = facts(r), t = FAR.R.trip(f.pick.at);
+  return `<div class="group">${row('go', 'route/' + r.id, thumb(r), f.pick.name, `${hm(q.min)} there and back, ${km(q.len)}, ${Math.round(q.up / 10) * 10} m climb`, chev, `<br>${hm(t.there)} to get there${f.pick.note}`)}</div>`;
+}
+const topNote = h => h.off > 80 ? `, path passes ${Math.round(h.off / 10) * 10} m from the top` : '';
+const farHills = () => `<h2>Hills, by time there and back</h2><div class="group" id="farHills">${FAR.R.hills.map(h => row('farHill', h.id, pinIcon(h.rock), h.name, `${hm(h.there)} to get there${topNote(h)}`, `<b class="tt">${hm(h.min)}</b>`)).join('')}</div>`;
+/** Only what depends on the time changes while a finger moves. */
+function farTime(m) {
+  const f = far(), t = Math.max(FAR_LOW, Math.min(farTop(), Math.round(m / FAR_STEP) * FAR_STEP)); if (t === f.T && f.shown === t) return; f.T = t; farDraw(f); const b = drawer.body, el = b.querySelector('#farbar'); if (!el) return;
+  const d = document.createElement('div'); d.innerHTML = farBar(f); for (const id of ['#farRest', '#farKnob']) el.querySelector(id).replaceWith(d.querySelector(id)); el.setAttribute('aria-valuetext', span(t)); b.querySelector('#farRead').innerHTML = farRead(f);
+  if (f.pick) { const was = f.walk?.k; farWalk(f); if (f.walk.k !== was) { drawRoute(f.walk); b.querySelector('#farCard').innerHTML = farCard(f); $('#acts').querySelector('.main')?.setAttribute('data-arg', 'route/' + f.walk.id); } } farReach(f);
+}
+const farReach = f => drawer.body.querySelectorAll('#farHills .row').forEach((e, i) => e.classList.toggle('later', FAR.R.hills[i].min > f.T));
+let farRun = 0;
+/** Light the paths. On opening, the light runs out from the stop. */
+function farDraw(f) {
+  cancelAnimationFrame(farRun); if (f.shown || matchMedia('(prefers-reduced-motion: reduce)').matches) { f.shown = f.T; return M.glowTo({ time: f.T, dusk: f.dusk, calm: +!!f.pick }); }
+  const t0 = performance.now(), step = t => { const k = Math.min(1, Math.max(0, t - t0) / 1100), e = 1 - (1 - k) ** 3; M.glowTo({ time: f.T * e, dusk: f.dusk, calm: 0 }); if (k < 1) farRun = requestAnimationFrame(step); else f.shown = f.T; }; farRun = requestAnimationFrame(step);
+}
+function farBind() {
+  const f = far(); if (FAR.stop !== f.id || !FAR.R) return; if (FAR.on !== FAR.id) { FAR.on = FAR.id; M.glow(FAR.R.lines); f.shown = 0; } farDraw(f); farReach(f);
+  const el = drawer.body.querySelector('#farbar'); if (!el) return; slide(el, { start: uncover, move: x => { const q = el.getBoundingClientRect(); farTime((x - q.left) / q.width * farTop()); } });
+  el.onkeydown = e => { const s = { ArrowRight: 15, ArrowLeft: -15 }[e.key]; if (s) { e.preventDefault(); farTime(f.T + s); } };
+}
+function farOff() { if (!FAR.on) return; FAR.on = null; cancelAnimationFrame(farRun); M.glow(null); }
+/** A place someone tapped, on the map or in the list. If it takes longer than the time chosen, the time grows to fit. */
+function farPick(at, hill) {
+  const f = far(), t = FAR.R.trip(at); if (!t) return toast('No open path leads there from this stop.'); const near = hill || [...HILLS, ...SPOTS].map(p => ({ p, d: dist(p.p, at.p) })).filter(x => x.d < 120).sort((a, b) => a.d - b.d)[0]?.p;
+  f.pick = { at, name: near ? near.name : 'This spot', hill: !!near, note: hill ? topNote(hill) : '' }; if (t.all > f.T) f.T = Math.min(farTop(), Math.ceil(t.all / FAR_STEP) * FAR_STEP); farWalk(f); f.shown ||= f.T; uncover(); render(); drawer.body.scrollTo({ top: 0, behavior: 'smooth' }); M.fit(bounds(f.walk.pts), room(), { duration: 650 });
+}
+
 /** When a route would be walked: as planned, right now if the light lasts, or on the next morning. */
 function setOff(id, f) {
   const p = plans().find(p => p.route === id); if (p) return { day: p.date, t0: toMin(p.time), how: 'as planned' }; const day = germanDay(), m = Math.ceil(nowMin() / 5) * 5, { rise, set } = light(day);
@@ -556,7 +621,7 @@ const views = {
     const times = HOURS.map(([t, to]) => { const l = on.filter(o => mins(o) > from && mins(o) <= to); from = to; return [t, l]; }), n = data.routes.length;
     return { bar: 'tabs', head: title('Routes', '', ''),
       body: `<div class="btns first"><button class="btn main" data-act="go" data-arg="suggest">Suggest a loop</button><button class="btn" data-act="go" data-arg="draw">Draw my own</button></div>
-    <div class="cards">${n ? card('group/saved', badge('check'), 'Your routes', `${n} saved`, 'wide') : ''}${groups().map(g => card('group/' + g, badge(GROUPS[g]?.[1] || 'route'), GROUPS[g]?.[0] || g, reachOf(g))).join('')}</div>
+    <div class="cards">${card('far', badge('time', '#B86A00'), 'How far can I get?', 'Every path within the time you have', 'wide')}${n ? card('group/saved', badge('check'), 'Your routes', `${n} saved`, 'wide') : ''}${groups().map(g => card('group/' + g, badge(GROUPS[g]?.[1] || 'route'), GROUPS[g]?.[0] || g, reachOf(g))).join('')}</div>
     ${[...times, ['Not on the map yet', off]].filter(([, l]) => l.length).map(([t, l]) => `<h2>${t}</h2><div class="group">${l.map(routeRow).join('')}</div>`).join('')}
     ${credits()}` };
   },
@@ -606,7 +671,7 @@ const views = {
     ${B?.rows.length ? `<h2${n || rare ? '' : ' class="first"'}>${B.today ? 'Next departures' : `Departures on ${dayName(B.day)}`}</h2><div class="group">${B.rows.slice(0, 8).map(x => `<div class="dep">${tag(x)}<span class="grow"><strong>${esc(x.head)}</strong><span class="s">${x.at.slice(0, 4).map((m, i) => i ? toTime(m) : `<b>${toTime(m)}</b>`).join('  ')}</span></span></div>`).join('')}</div>${t.f ? `<p class="note">About ${t.f[0]} departures on a normal weekday, ${t.f[1]} on a Saturday and ${t.f[2]} on a Sunday.</p>` : ''}` : B ? '<p class="note">No more departures today or tomorrow.</p>' : '<p class="note">The timetable in the app does not cover this stop.</p>'}
     ${stopLinks(t)}${from.length ? `<h2>Routes from here</h2><div class="group">${from.map(({ o, w }) => row('go', 'route/' + o.id, shape(findRoute(o.id), o.no), o.name, `${km(o.m[0])}, ${hm(o.m[2])}, ${away(w)}`)).join('')}</div>` : ''}
     ${T?.has(id) && id !== home ? `<div class="btns small"><button class="btn" data-act="setHome" data-arg="${id}">${ico('home', 18)}I come from here</button></div>` : ''}`,
-      bar: STOPS.net[id] ? `<button class="btn main" data-act="loopFrom" data-arg="${id}">Suggest a loop from here</button>` : '' };
+      bar: STOPS.net[id] ? `<button class="btn" data-act="farFrom" data-arg="${id}">How far?</button><button class="btn main" data-act="loopFrom" data-arg="${id}">Suggest a loop</button>` : '' };
   },
   /** A route on a chosen day: when to leave, what is open, and whether it stays light. */
   plan(id) {
@@ -640,6 +705,14 @@ const views = {
       body: `<div class="group">${(t => row('go', 'begin', sign(t), t.n, 'Start and finish', '<span class="edit">Change</span>'))(stopById.get(startOf(s.start)))}</div><label class="far"><span class="between"><span>About how far?</span><b id="kmOut">${s.km} km</b></span><input type="range" id="km" min="4" max="25" value="${s.km}"></label>
     ${l ? `<div class="group">${row('go', 'route/' + l.id, thumb(l), l.name, `${km(f.len)}, ${Math.round(f.up / 10) * 10} m climb, ${hm(f.min)}`, chev, `<br><span class="new">${km(f.fresh)} new</span>`)}</div>` : '<p class="note alert">No loop of this length from here. Try another length or stop.</p>'}`,
       bar: `<button class="btn" data-act="another">${ico('again', 20)}Another</button><button class="btn main" data-act="go" data-arg="route/${l?.id}" ${l ? '' : 'disabled'}>Open</button>` };
+  },
+  /** Every path one gets to and home from in the time one has. */
+  far() {
+    const f = far(), stop = stopById.get(f.id), head = title('How far can I get?', `There and back from ${esc(stop.n)}`), from = row('go', 'begin', sign(stop), stop.n, 'Start and finish', '<span class="edit">Change</span>');
+    if (FAR.stop !== f.id || FAR.id !== `${f.id}:${[...blocked].join()}` || FAR.G?.of !== net) { farReady(f.id).then(ok => { if (ui.view !== 'far') return; if (ok) render(); else { FAR.none = f.id; render(); } }).catch(() => toast('The streets could not be loaded. Try again with a signal.')); return { head, bar: 'tabs', body: `<div class="group">${from}</div><p class="note">${FAR.none === f.id ? 'No permitted paths can be reached on foot from this stop. Choose another one.' : 'Working out the times…'}</p><div style="height:60vh"></div>` }; }
+    return { head, bar: f.pick ? `<button class="btn" data-act="farClear">Clear</button><button class="btn main" data-act="go" data-arg="route/${farWalk(f).id}">Open this walk</button>` : 'tabs', see: f.pick ? '#farCard' : '#farRead', body: `<div class="farbar" id="farbar" role="slider" tabindex="0" aria-label="Time for the walk" aria-valuemin="${FAR_LOW}" aria-valuemax="${farTop()}" aria-valuenow="${f.T}" aria-valuetext="${span(f.T)}">${farBar(f)}</div><div id="farRead">${farRead(f)}</div>
+    <div id="farCard">${farCard(f)}</div><div class="group">${from}</div><div class="pick"><label><span>Day</span><input type="date" id="farDate" value="${f.day}" min="${germanDay()}"></label><label><span>Leaving at</span><input type="time" id="farTime" value="${toTime(f.t0)}"></label></div>
+    ${farHills()}<h2>How the times are made</h2><p class="about">Walking times follow the German standard for hiking signs: 4 km an hour on the flat, and more for every climb and descent. Breaks are not counted. Lit paths are the permitted ones; the thin lines are streets and official routes that lead to them. Busy roads through the hills are left out.</p>` };
   },
   /** Where a suggested loop starts and ends. */
   begin() {
@@ -755,7 +828,7 @@ function scaleBar() { const m = 78271 * Math.cos(50.67 * Math.PI / 180) / 2 ** M
 const stack = [], kept = {}, mouse = matchMedia('(pointer: fine)').matches; let keys = 0;
 const parse = path => { const [v, ...a] = path.split('/'); ui.view = views[v] ? v : 'map'; ui.arg = a.join('/') || null; };
 const WITH_ROUTE = new Set(['route', 'stops', 'plan']);
-const routeOf = () => WITH_ROUTE.has(ui.view) ? findRoute(ui.arg) : ui.view === 'suggest' ? ui.loop : ui.view === 'draw' ? ui.draw?.r : ui.view === 'track' ? walkLine(ui.arg) : ui.view === 'section' ? nb.cutLine() : ui.view === 'walk' ? ui.walk?.r : ui.view === 'step' ? findRoute(ui.arg.slice(0, ui.arg.lastIndexOf('/'))) : null;
+const routeOf = () => WITH_ROUTE.has(ui.view) ? findRoute(ui.arg) : ui.view === 'suggest' ? ui.loop : ui.view === 'far' ? ui.far?.walk : ui.view === 'draw' ? ui.draw?.r : ui.view === 'track' ? walkLine(ui.arg) : ui.view === 'section' ? nb.cutLine() : ui.view === 'walk' ? ui.walk?.r : ui.view === 'step' ? findRoute(ui.arg.slice(0, ui.arg.lastIndexOf('/'))) : null;
 const camera = () => { const c = M.map.getCenter(); return { center: [c.lng, c.lat], zoom: M.map.getZoom() }; };
 const remember = () => { const e = stack.at(-1); if (e) Object.assign(e, { snap: drawer.snap, scroll: drawer.body?.scrollTop || 0, cam: camera(), free: ui.free }); };
 const go = (path, replace, tapped) => open(path === 'progress' ? 'map' : path, TAB[path] ? 'root' : replace ? 'replace' : 'push', tapped);
@@ -796,7 +869,7 @@ function render(reframe) { const v = now(); bars(v); drawer.update(v); overlay()
 function overlay() {
   const r = routeOf(), all = ui.view === 'routes' || ui.view === 'group', only = group(); drawRoute(r, ui.view === 'walk' ? ui.walk?.at : null); { const k = wanted(), t = ui.view === 'trace' ? ui.arg : null; if (k !== overlay.ground) applyGround(); else if (k === 'bare') legend(); if (t !== overlay.trace) { overlay.trace = t; M.traces(TRACES, t); } } drawHills(); const sel = ui.view === 'stop' ? ui.arg : null; if (sel !== overlay.stop) { overlay.stop = sel; M.halts(STOPS.stops, sel); }
   if (r || ui.view === 'draw') M.set('stops', ui.view === 'draw' ? ui.draw?.stops.map(s => point(s.p)) || [] : ui.view === 'track' || ui.view === 'section' || r.stop || picked(r).a ? [] : [point(r.pts[0])]); drawWay(ui.view === 'walk' || ui.view === 'draw' || ui.view === 'track' || ui.view === 'section' ? null : r);
-  M.set('pick', ui.view === 'path' && net?.edges[ui.arg] ? [line(net.edges[ui.arg].pts)] : []); { const x = ui.view === 'step' && stepAt(ui.arg); M.set('cursor', x ? [point(x.p)] : []); } if (ui.view !== 'section' && along() == null) M.spot(null);
+  M.set('pick', ui.view === 'path' && net?.edges[ui.arg] ? [line(net.edges[ui.arg].pts)] : []); { const x = ui.view === 'step' && stepAt(ui.arg); M.set('cursor', x ? [point(x.p)] : ui.view === 'far' && ui.far?.pick ? [point(ui.far.pick.at.p)] : []); } if (ui.view !== 'section' && along() == null) M.spot(null);
   for (const l of ['walked', 'walked-case']) M.map.setPaintProperty(l, 'line-opacity', r && ui.view !== 'section' ? .4 : 1);
   // On the Routes tab the map shows the same routes as the list.
   M.busy(only === 'all'); const key = all ? only + data.routes.length : ''; if (key !== overlay.key) {
@@ -807,7 +880,7 @@ function overlay() {
   }
   if (ui.view === 'route' && r) scrub(begun(r)); if (ui.view === 'track' && r) scrub(r); M.focus(ui.view === 'begin' ? 'stops' : topic(), TOPIC_SPOTS[topic()]); if (!!TOPIC_SPOTS[topic()] !== overlay.spots) { overlay.spots = !overlay.spots; applyLayers(); }
   if (all) fillFresh(); drawPins(); nb.bind(drawer.body);
-  drawSky(); if (ui.view === 'sky') skyBind(); else if (beam.shown) { beam.shown = ''; clearTimeout(beam.rest); M.sun(null); }
+  drawSky(); if (ui.view === 'sky') skyBind(); else if (beam.shown) { beam.shown = ''; clearTimeout(beam.rest); M.sun(null); } if (ui.view === 'far') farBind(); else farOff();
   wholeBtn();
 }
 /** The tabs are there from the first moment, before anything has loaded. */
@@ -832,6 +905,8 @@ function reach(pts) {
   const q = room(), w = innerWidth, h = innerHeight, xy = pts.map(p => M.map.project(p)); if (!xy.some(({ x, y }) => x < q.left - 10 || x > w - q.right + 10 || y < q.top - 20 || y > h - q.bottom)) return;
   const [[a, b], [c, d]] = bounds(pts); look([(a + c) / 2, (b + d) / 2], M.map.getZoom(), 450);
 }
+/** The hills around the stop one starts from. */
+const farBox = () => { const [[a, b], [c, d]] = HEART, p = stopById.get(startOf(data.settings.start)).p; return [[Math.min(a, p[0]), Math.min(b, p[1])], [Math.max(c, p[0]), Math.max(d, p[1])]]; };
 const HEART = [[7.183, 50.652], [7.272, 50.699]]; // the seven hills, where the shadows are
 /** Show what the current screen is about: a route, a place, or the whole reserve. */
 function frame() {
@@ -848,6 +923,7 @@ function frame() {
   else if (ui.view === 'topic' && ui.arg === 'photos' && PICS.length) M.fit(bounds(PICS.map(p => p.p)), pinRoom(), { duration: 650 });
   else if (ui.view === 'topic' && ui.arg === 'traces' && TRACES.length) M.fit(bounds(TRACES.map(t => t.p)), room(), { duration: 650 });
   else if (ui.view === 'topic' && TOPIC_SPOTS[ui.arg]) M.fit(bounds(spotsOf(...TOPIC_SPOTS[ui.arg]).map(s => s.p)), room(), { maxZoom: 13.4, duration: 650 });
+  else if (ui.view === 'far') M.fit(farBox(), room(), { duration: 650 });
   else if (ui.view === 'sky') M.fit(HEART, room(), { duration: 650 });
   else if (listing(ui.view) || ui.view === 'begin') home(650);
 }
@@ -1043,6 +1119,8 @@ const act = {
   raise: () => drawer.set(drawer.snap === 'peek' ? 'half' : 'peek'),
   whole: () => { ui.free = false; stack.at(-1).moved = true; locate(false); frame(); wholeBtn(); },
   from: async a => { const [id, k, s] = a.split('|'), f = data.settings.from; f[id] = { ...f[id], [k]: s }; await save('settings'); render(true); },
+  farFrom: async id => { data.settings.start = id; ui.home = null; await save('settings'); go('far'); },
+  farHill: id => { const h = FAR.R.hills.find(h => h.id === id); farPick(h.at, h); }, farClear: () => { Object.assign(ui.far, { pick: null, walk: null }); render(true); },
   loopFrom: async id => { data.settings.start = id; ui.seed = 1; ui.home = null; await save('settings'); go('suggest'); },
   savePlan: async () => {
     const p = ui.plan; let r = findRoute(p.route), id = r.id;
@@ -1100,7 +1178,7 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-act]
 // Small numbers and photos are buttons without being <button>, so they need their own keys.
 document.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches?.('[role=button][data-act]:not(button)')) { e.preventDefault(); e.target.click(); } });
 document.addEventListener('input', e => { if (e.target.id === 'km') $('#kmOut').textContent = e.target.value + ' km'; });
-document.addEventListener('change', async e => {   if (/^plan(Date|Time)$/.test(e.target.id) && ui.plan) { if (e.target.value) { if (e.target.id === 'planTime') { ui.plan.time = e.target.value; ui.plan.own = true; } else { ui.plan.date = e.target.value; if (!ui.plan.own) onArrival(findRoute(ui.plan.route)); } } return render(); } if (e.target.id === 'km') { data.settings.km = +e.target.value; ui.seed = 1; ui.home = null; await save('settings'); render(true); } });
+document.addEventListener('change', async e => { if (/^far(Date|Time)$/.test(e.target.id) && ui.far) { if (e.target.value) { Object.assign(ui.far, { own: true }, e.target.id === 'farTime' ? { t0: toMin(e.target.value) } : { day: e.target.value }); render(); } return; }   if (/^plan(Date|Time)$/.test(e.target.id) && ui.plan) { if (e.target.value) { if (e.target.id === 'planTime') { ui.plan.time = e.target.value; ui.plan.own = true; } else { ui.plan.date = e.target.value; if (!ui.plan.own) onArrival(findRoute(ui.plan.route)); } } return render(); } if (e.target.id === 'km') { data.settings.km = +e.target.value; ui.seed = 1; ui.home = null; await save('settings'); render(true); } });
 
 function tap(e) {
   if (!dem) return heights.then(() => tap(e));
@@ -1108,6 +1186,7 @@ function tap(e) {
   if (ui.view === 'draw') { if (!net) return; const s = snap(net, e.lngLat.toArray(), 250); if (!s) return toast('No permitted path near there.'); ui.draw.stops.push(s); return redraw(); }
   if (ui.view === 'walk') return;
   if (ui.view === 'begin') { const id = M.hit(e, ['stations', 'stations-minor', 'halts'], 12)[0]?.properties.id; if (id) STOPS.net[id] ? act.start(id) : toast('No permitted paths start close to this stop.'); return; }
+  if (ui.view === 'far') { if (!FAR.R || FAR.on !== FAR.id) return; const h = M.hit(e, ['hills', 'hills-minor'], 12)[0], k = h && FAR.R.hills.find(x => x.id === h.properties.id); if (k) return farPick(k.at, k); const s = snap(FAR.G, e.lngLat.toArray(), 30 * 78271 * Math.cos(50.67 * Math.PI / 180) / 2 ** M.map.getZoom(), q => isPath(q) && !blocked.has(q.id)); return s ? farPick(s) : toast('No permitted path near there.'); }
   const again = !!stack.at(-1).tapped, t0 = ground === 'bare' && M.hit(e, ['traces'], 12)[0]; if (t0) return go('trace/' + t0.properties.id, again || ui.view === 'trace', true);
   const h = M.hit(e, ['hills', 'hills-minor', 'spots'], 10)[0]; // a second tap replaces the first card
   if (h) return go('place/' + h.properties.id, again, true);

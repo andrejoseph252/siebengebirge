@@ -4,6 +4,7 @@ import { PALETTE, ROCK_COLOR } from './colors.js';
 import { HILLS, SPOTS, STARTS } from './content.js';
 import { GROUND } from './ground.js';
 import { about, tile } from './bare.js';
+import { glow } from './glow.js';
 import { grab, openTiles } from './tiles.js';
 const SPOT_SIZE = ['interpolate', ['linear'], ['zoom'], 12.9, .75, 15.5, 1];
 ml.setWorkerUrl(new URL('../vendor/maplibre-gl-worker.mjs', import.meta.url).href);
@@ -200,6 +201,9 @@ export async function createMap(el, pad) {
       if (!map.getSource('sun')) { const [w, s, e, n] = f.box; map.addSource('sun', { type: 'canvas', canvas: c, animate: false, coordinates: [[w, n], [e, n], [e, s], [w, s]] }); map.addLayer({ id: 'sun', type: 'raster', source: 'sun', paint: { 'raster-fade-duration': 0 } }, 'contour-10'); }
       else { map.setLayoutProperty('sun', 'visibility', 'visible'); const q = map.getSource('sun'); q.play(); q.pause(); map.triggerRepaint(); }
     },
+    /** Light up the paths within reach (js/glow.js), or put the light out. Then time and dusk, in minutes, say how far it goes and from where it is dark; calm lets a walk stand out against it. */
+    glow(lines) { if (!lines) { this.lit?.lines(null); return; } if (!this.lit) { this.lit = glow(); map.addLayer(this.lit, 'pick'); } this.lit.lines(lines); },
+    glowTo(state) { if (this.lit) { Object.assign(this.lit.state, state); map.triggerRepaint(); } },
     spot(p) { at = p; dot.hidden = !p; place(); },
     fit(b, pad, opt = {}) { map.fitBounds(b, { padding: pad, maxZoom: 15, duration: 700, ...opt }); },
     hills(done, sel, rocks) { set('hills', HILLS.map((h, i) => point(h.p, { id: h.id, name: h.name, h: String(h.h), minor: !h.seven, icon: rocks ? (h.rock ? 'hill-' + h.rock : 'hill') : done.has(h.id) ? 'hill-done' : 'hill', sel: h.id === sel || !!sel?.includes?.(h.id) && Array.isArray(sel), rank: i }))); },

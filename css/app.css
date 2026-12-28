@@ -503,6 +503,9 @@ sup [role]::after { content: ''; position: absolute; inset: -14px -9px; }
 #sky:not(.away) ~ #legend { top: 56px; }
 .daybar { position: relative; margin-top: 2px; touch-action: pan-y; cursor: crosshair; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 .daybar text { font-size: 12px; font-weight: 500; letter-spacing: 0; fill: var(--soft); } .daybar .tp { font-size: 15px; font-weight: 600; letter-spacing: -.3px; fill: var(--ink); } .daybar .on { font-size: 13px; font-weight: 600; fill: #fff; }
+.farbar { position: relative; margin-top: 2px; touch-action: pan-y; cursor: ew-resize; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; } .farbar text { font-size: 12px; font-weight: 500; letter-spacing: 0; fill: var(--soft); } .farbar .on { font-size: 13px; font-weight: 600; fill: #fff; }
+.said .day, .said .dusk { width: 11px; height: 11px; border-radius: 6px; flex: none; background: #F0A53A; } .said .dusk { background: #5A6196; }
+#farCard { margin: 14px 0 12px; } #farCard + .group + .pick { margin-top: 12px; } #farHills .row { transition: opacity .2s; } #farHills .later { opacity: .42; } #farHills .tt { font-weight: 600; letter-spacing: -.3px; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .said { display: flex; align-items: center; gap: 7px; margin-top: 10px; font-size: 15px; }
 .week .row { gap: 12px; } .week [aria-pressed=true] { background: #E3EBDF; } .week .tt { min-width: 52px; text-align: right; font-weight: 600; letter-spacing: -.3px; font-variant-numeric: tabular-nums; }
 .hrs { border-radius: 6px; overflow: hidden; }

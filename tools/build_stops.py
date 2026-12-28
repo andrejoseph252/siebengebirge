@@ -13,13 +13,10 @@ Writes data/times.json (see tools/timetable.py) and data/stops.json:
 import collections, json, os, re, sys
 import timetable
 import numpy as np, shapely, pyarrow.parquet as pq
-from scipy.sparse import coo_matrix
-from scipy.sparse.csgraph import connected_components, dijkstra
-from scipy.spatial import cKDTree
+from scipy.sparse.csgraph import dijkstra
+from walkable import DATA, K, ground, read, xy
 
-OV, TIMES = sys.argv[1:3]; HERE = os.path.dirname(os.path.abspath(__file__)); DATA = os.path.join(HERE, '..', 'data')
-read = lambda f: json.load(open(os.path.join(DATA, f)))
-K = np.array([70550, 111230.]); xy = lambda p: np.asarray(p, float)[..., :2] * K  # metres, as in js/geo.js
+OV, TIMES = sys.argv[1:3]; HERE = os.path.dirname(os.path.abspath(__file__))
 NAMES = json.load(open(os.path.join(HERE, 'stop_names.json')))  # better names than the ones on the map
 BOX = (7.12, 50.555, 7.38, 50.765)
 
@@ -53,27 +50,9 @@ DULL = np.array([dull(s) for s in stops])
 
 byid = {s['id']: s for s in stops}
 
-# ---- ground to walk on: roads and paths, but inside the reserve only the permitted ones and the official routes
-paths = read('paths.json')['lines']; reserve = shapely.make_valid(shapely.geometry.shape(next(f for f in read('../tools/map/reserve.geojson')['features'] if f['properties']['k'] == 'in')['geometry']))
-allowed = shapely.union_all([shapely.LineString(xy(l)) for l in [*paths, *read('route-lines.json').values()]]).buffer(22); inside = shapely.transform(reserve, lambda a: a * K)
-shapely.prepare(allowed); shapely.prepare(inside)
-ids = {}; pts = []; ei = []; ej = []; ew = []
-def node(p):
-    k = (round(p[0], 6), round(p[1], 6)); i = ids.get(k)
-    if i is None: i = ids[k] = len(pts); pts.append(p)
-    return i
-WAY = dict(primary=1.5, secondary=1.35, tertiary=1.15)  # busy roads only where nothing better is near
-for x in pq.read_table(f'{OV}/segment.parquet').to_pylist():
-    c = x['class']
-    if x['subtype'] != 'road' or c in ('motorway', 'trunk', 'raceway', 'bridleway'): continue
-    if any(r['access_type'] == 'denied' and not (r.get('when') or {}).get('mode') and not (r.get('when') or {}).get('heading') and not (r.get('when') or {}).get('vehicle') for r in x['access_restrictions'] or []): continue
-    g = shapely.from_wkb(x['geometry']); a = np.asarray(g.coords)[:, :2]; m = shapely.LineString(xy(a))
-    if c in ('path', 'track', 'footway', 'steps', 'cycleway', 'service', 'pedestrian', 'unknown') and inside.intersects(m) and m.intersection(inside).difference(allowed).length > 15: continue
-    w = WAY.get(c, 1); n = [node(p) for p in a]; d = np.hypot(*np.diff(xy(a), axis=0).T)
-    ei += n[:-1]; ej += n[1:]; ew += (d * w + .01).tolist()
-P = np.array(pts); G = coo_matrix((ew + ew, (ei + ej, ej + ei)), (len(P), len(P))).tocsr(); part = connected_components(G)[1]; main = part == np.bincount(part).argmax(); tree = cKDTree(np.where(main[:, None], xy(P), 1e9))  # small islands lead nowhere
+# ---- ground to walk on
+paths = read('paths.json')['lines']; P, G, tree, _ = ground(OV)
 print(len(stops), 'stops,', len(P), 'places to walk')
-# coo adds up doubled lines, which only makes a rare parallel way look longer
 
 at = tree.query(xy([s['p'] for s in stops]))  # a stop's nearest place on the ground
 def dense(l):

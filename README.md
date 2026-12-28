@@ -34,11 +34,13 @@ Walks, saved routes, notes and photos stay in your browser and are never sent an
 | `tools/build_details.py` | Buildings, wood edges, rock faces, viewpoints and benches for a close look |
 | `tools/measure_routes.js` | Measures the routes so lists and pages show the same figures |
 | `js/ways.js` | Directions: finds the turns on any line from the forks and crossings it passes |
+| `tools/build_streets.py` | Collects the streets that lead from the stops to the permitted paths into `data/streets.json`. `tools/walkable.py` holds the ground one may walk on, which it shares with `tools/build_stops.py` |
 | `tools/build_junctions.py` | Collects those forks and crossings, with the names of the ways, into `data/junctions.json` |
 | `data/about.json` | A short description of each official route: `t` what it is like, `u` what is underfoot, `s` signs on the way, `p` other people's pages about the same walk with photos (`u` address, `w` site, `n` how it compares). Written for this app from the facts on the official pages; their own texts and photos may not be copied |
 | `data/pics.json`, `pics/` | Photos of places, all from Wikimedia Commons under free licences: `at` the place, `f` the file, `t` caption, `by` photographer, `ln` and `lic` licence, `src` the original's page, `p` its pin on the map, `x` set when that is the recorded spot of the camera, `o` what is known about the spot. Only photos that may be reused belong here |
 | `js/content.js` | Hills, places, rock, forest and rules |
 | `js/notebook.js` | The notebook: numbered records, cross-sections, the field guide, open questions and sources |
+| `js/reach.js`, `js/glow.js` | "How far can I get?": the time there and back for every point of the permitted paths from a stop, with climbs, and the layer that lights them up on the map's own canvas. Dragging the time only changes one number for the graphics chip |
 | `js/sky.js` | The weather: reads the forecast of [Open-Meteo](https://open-meteo.com/en/docs/dwd-api) for a spot by the Rhine and one on the Großer Ölberg, and says in a few words how long it stays dry. The last forecast is kept in `localStorage.sky` |
 | `js/light.js`, `js/sun.js` | Where the sun stands, and where it gets past the hills. `light.js` runs as a worker: a coarse picture while the finger moves, the full one when it rests |
 | `js/scrub.js` | A finger along a height profile or cross-section, shown on the map at the same time. The profile comes first on a page so that both fit at half height; from full height the drawer comes down |

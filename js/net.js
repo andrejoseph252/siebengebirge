@@ -62,7 +62,7 @@ export function coverage(net, tracks, tol = 40, share = .8) {
   return out;
 }
 
-class Heap {
+export class Heap {
   constructor() { this.a = []; }
   push(k, v) { const a = this.a; let i = a.length; a.push([k, v]); while (i) { const p = (i - 1) >> 1; if (a[p][0] <= a[i][0]) break; [a[p], a[i]] = [a[i], a[p]]; i = p; } }
   pop() { const a = this.a, r = a[0], l = a.pop(); if (a.length) { a[0] = l; let i = 0; for (;;) { let c = 2 * i + 1; if (c >= a.length) break; if (c + 1 < a.length && a[c + 1][0] < a[c][0]) c++; if (a[i][0] <= a[c][0]) break;[a[i], a[c]] = [a[c], a[i]]; i = c; } } return r; }
