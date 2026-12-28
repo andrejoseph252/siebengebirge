@@ -22,7 +22,7 @@ export function createPins(map, tapped, size = 48) {
     }
     place();
   }
-  function place() { for (const { el, p } of els.values()) { const [x, y] = at(p), out = x < -60 || y < -20 || x > innerWidth + 60 || y > innerHeight + 90; el.style.display = out ? 'none' : ''; if (!out) { el.style.transform = `translate(${(x - size / 2).toFixed(1)}px,${(y - size - 10).toFixed(1)}px)`; el.style.zIndex = el.classList.contains('on') ? 9999 : Math.round(y); } } }
+  function place() { for (const { el, p } of els.values()) { const [x, y] = at(p), out = x < -60 || y < -20 || x > innerWidth + 60 || y > innerHeight + 90; el.style.display = out ? 'none' : ''; if (!out) { el.style.transform = `translate(${(x - size / 2).toFixed(1)}px,${(y - size - 10).toFixed(1)}px)`; const z = el.classList.contains('on') ? 9999 : Math.round(y); if (el.z !== z) el.style.zIndex = el.z = z; } } }
   map.on('move', () => { if (Math.abs(map.getZoom() - zoom) > .2) group(); else place(); }); map.on('moveend', () => { if (map.getZoom() !== zoom) group(); }); map.on('resize', place);
   let was = ''; return { quiet(on) { box.classList.toggle('quiet', on); }, set(list, chosen = null) { const key = list.map(o => o.id + o.key + o.p).join() + '|' + chosen; if (key === was) return; was = key; items = list; sel = chosen; group(); } };
 }

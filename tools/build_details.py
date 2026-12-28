@@ -3,7 +3,7 @@
 Input (not committed): OV, a folder with the Overture Maps extracts building, infrastructure, land and land_use.
 Usage: python3 tools/build_details.py OV
 Needs: numpy shapely pyarrow
-Writes data/detail.geojson with k = building, wood, vine or cliff, and data/places.geojson with k = view, water, toilet, shelter, table or bench and n, a name.
+Writes tools/map/detail.geojson (run `npm run tiles` afterwards) with k = building, wood, vine or cliff, and data/places.geojson with k = view, water, toilet, shelter, table or bench and n, a name.
 """
 import json, os, sys
 import numpy as np, shapely, pyarrow.parquet as pq, pyarrow.compute as pc
@@ -11,7 +11,7 @@ import numpy as np, shapely, pyarrow.parquet as pq, pyarrow.compute as pc
 OV = sys.argv[1]; DATA = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'data'); K = np.array([70550, 111230.])
 read = lambda f: json.load(open(f'{DATA}/{f}'))
 ways = shapely.MultiLineString([np.array(l) * K for l in [*read('paths.json')['lines'], *read('route-lines.json').values()]])
-reserve = shapely.transform(shapely.make_valid(shapely.geometry.shape(next(f for f in read('reserve.geojson')['features'] if f['properties']['k'] == 'in')['geometry'])), lambda a: a * K)
+reserve = shapely.transform(shapely.make_valid(shapely.geometry.shape(next(f for f in read('../tools/map/reserve.geojson')['features'] if f['properties']['k'] == 'in')['geometry'])), lambda a: a * K)
 close, wide = ways.buffer(130), shapely.union(reserve, ways.simplify(20).buffer(400)); shapely.prepare(close); shapely.prepare(wide)
 def rows(name, ok, zone, more=()):
     t = pq.read_table(f'{OV}/{name}.parquet', columns=['geometry', 'subtype', 'class', 'names', *more]); t = t.filter(ok(t)); out = []
@@ -33,11 +33,11 @@ for g in shapely.get_parts(wood.boundary.difference(wide.boundary.buffer(2))):
 for g, _ in rows('land_use', isin('class', 'vineyard'), wide): add(shapely.make_valid(g), 1.5, k='vine')
 for g, _ in rows('land', isin('class', 'cliff'), wide):
     if 'Line' in g.geom_type: add(g, 1, k='cliff')
-json.dump(dict(type='FeatureCollection', features=feats), open(f'{DATA}/detail.geojson', 'w'), separators=(',', ':'))
+json.dump(dict(type='FeatureCollection', features=feats), open(f'{DATA}/../tools/map/detail.geojson', 'w'), separators=(',', ':'))
 
 KIND = dict(viewpoint='view', observation='view', drinking_water='water', toilets='toilet', shelter='shelter', picnic_table='table', bench='bench'); out = []
 for g, x in rows('infrastructure', isin('class', *KIND), close):
     c = shapely.centroid(g); k = KIND[x['class']]; name = (x['names'] or {}).get('primary') or ''
     if k != 'bench' or reserve.contains(c): out.append((k, name, [round(c.x / K[0], 5), round(c.y / K[1], 5)]))
 json.dump(dict(type='FeatureCollection', features=[dict(type='Feature', properties=dict(k=k, n=n), geometry=dict(type='Point', coordinates=p)) for k, n, p in out]), open(f'{DATA}/places.geojson', 'w'), ensure_ascii=False, separators=(',', ':'))
-import collections; print(n, 'buildings,', len(feats) - n, 'edges,', os.path.getsize(f'{DATA}/detail.geojson') // 1024, 'KB;', collections.Counter(k for k, _, _ in out), os.path.getsize(f'{DATA}/places.geojson') // 1024, 'KB')
+import collections; print(n, 'buildings,', len(feats) - n, 'edges,', os.path.getsize(f'{DATA}/../tools/map/detail.geojson') // 1024, 'KB;', collections.Counter(k for k, _, _ in out), os.path.getsize(f'{DATA}/places.geojson') // 1024, 'KB')

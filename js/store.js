@@ -4,7 +4,7 @@ let db;
 const tx = async (mode, fn) => { db ||= await open(); return new Promise((ok, no) => { const t = db.transaction('kv', mode), q = fn(t.objectStore('kv')); t.oncomplete = () => ok(q?.result); t.onerror = t.onabort = () => no(t.error); }); };
 export const EMPTY = { tracks: [], routes: [], marks: {}, closed: {}, hills: {}, notes: [], questions: [], plans: [], settings: { start: '56401', home: '61101', km: 10, from: {}, paint: '', layers: { contours: true, reserve: true, tracks: true, spots: true, halts: true, finds: true } } };
 export const data = structuredClone(EMPTY);
-export async function load() { for (const k of Object.keys(EMPTY)) { const v = await tx('readonly', s => s.get(k)); if (v !== undefined) data[k] = v; } older(); }
+export async function load() { const got = {}; await tx('readonly', s => { for (const k of Object.keys(EMPTY)) { const q = s.get(k); q.onsuccess = () => { if (q.result !== undefined) got[k] = q.result; }; } }); Object.assign(data, got); older(); }
 /** Settings saved by an earlier version may lack what was added since. */
 const older = () => { data.settings.from ||= {}; data.settings.home ||= EMPTY.settings.home; if (!/^\d+$/.test(data.settings.start)) data.settings.start = EMPTY.settings.start; };
 export const save = (...keys) => tx('readwrite', s => { for (const k of keys) s.put(structuredClone(data[k]), k); });

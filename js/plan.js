@@ -2,8 +2,10 @@
 import { cumulative, nearestOnLine, slice, climb, walkingMinutes } from './geo.js';
 
 const ZONE = 'Europe/Berlin';
-export const germanDay = (d = new Date()) => d.toLocaleDateString('sv-SE', { timeZone: ZONE }); // 2026-12-27
-export const germanTime = d => d.toLocaleTimeString('en-GB', { timeZone: ZONE, hour: '2-digit', minute: '2-digit' });
+// Setting up a date format takes a phone longer than a whole screen, so each is made once.
+const DAY = new Intl.DateTimeFormat('sv-SE', { timeZone: ZONE }), TIME = new Intl.DateTimeFormat('en-GB', { timeZone: ZONE, hour: '2-digit', minute: '2-digit' });
+export const germanDay = (d = new Date()) => DAY.format(d); // 2026-12-27
+export const germanTime = d => TIME.format(d);
 /** The moment a German day and clock time stand for, whatever zone the phone is in. */
 export function moment(day, time) {
   const want = Date.parse(`${day}T${time}:00Z`); let t = want;

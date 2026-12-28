@@ -3,7 +3,7 @@ export const KX = 70550, KY = 111230; // metres per degree at 50.67° N
 export const AREA = [7.10, 50.565, 7.40, 50.77]; // west, south, east, north of the detailed map
 export const WIDE = [6.95, 50.38, 7.51, 50.87]; // the plainer map around it
 export const RESERVE = [[7.1485, 50.6244], [7.3061, 50.7424]]; // corners of the nature reserve
-export const dist = (a, b) => Math.hypot((a[0] - b[0]) * KX, (a[1] - b[1]) * KY);
+export const dist = (a, b) => { const x = (a[0] - b[0]) * KX, y = (a[1] - b[1]) * KY; return Math.sqrt(x * x + y * y); }; // much quicker than Math.hypot, and this runs all the time
 
 export function cumulative(pts) {
   const c = new Float64Array(pts.length);
@@ -39,15 +39,14 @@ export function slice(pts, cum, d0, d1) {
 
 /** Nearest place on a line: { d: metres away, at: metres along, p } */
 export function nearestOnLine(pts, cum, p) {
-  let best = { d: Infinity, at: 0, p: pts[0] };
+  let D = Infinity, n = 1, T = 0; const px = p[0] * KX, py = p[1] * KY; let ax = pts[0][0] * KX - px, ay = pts[0][1] * KY - py; // measured from p
   for (let i = 1; i < pts.length; i++) {
-    const a = pts[i - 1], b = pts[i], ux = (b[0] - a[0]) * KX, uy = (b[1] - a[1]) * KY;
-    const vx = (p[0] - a[0]) * KX, vy = (p[1] - a[1]) * KY, L2 = ux * ux + uy * uy;
-    const t = L2 ? Math.max(0, Math.min(1, (ux * vx + uy * vy) / L2)) : 0;
-    const d = Math.hypot(vx - ux * t, vy - uy * t);
-    if (d < best.d) best = { d, at: cum[i - 1] + (cum[i] - cum[i - 1]) * t, p: [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t] };
+    const bx = pts[i][0] * KX - px, by = pts[i][1] * KY - py, ux = bx - ax, uy = by - ay, L2 = ux * ux + uy * uy;
+    let t = L2 ? -(ux * ax + uy * ay) / L2 : 0; t = t < 0 ? 0 : t > 1 ? 1 : t; const x = ax + ux * t, y = ay + uy * t, d = x * x + y * y;
+    if (d < D) { D = d; n = i; T = t; } ax = bx; ay = by;
   }
-  return best;
+  if (D === Infinity || pts.length < 2) return { d: Infinity, at: 0, p: pts[0] };
+  const a = pts[n - 1], b = pts[n]; return { d: Math.sqrt(D), at: cum[n - 1] + (cum[n] - cum[n - 1]) * T, p: [a[0] + (b[0] - a[0]) * T, a[1] + (b[1] - a[1]) * T] };
 }
 
 export function bounds(pts) {
@@ -58,7 +57,9 @@ export function bounds(pts) {
 
 /** Elevation lookup from the grid made by tools/build_basemap.py. */
 export function makeDem(meta, buffer) {
-  const g = new Int16Array(buffer), { west, north, step, cols, rows, scale } = meta;
+  const { west, north, step, cols, rows, scale } = meta, n = cols * rows, b = new Uint8Array(buffer), g = new Int16Array(n);
+  // Stored as the difference to what the neighbors to the west and north suggest, low bytes first, which makes the download a third of the size.
+  for (let j = 0, k = 0; j < rows; j++) for (let i = 0, row = 0; i < cols; i++, k++) { const z = b[k] | b[n + k] << 8; row += z & 1 ? -(z + 1) / 2 : z / 2; g[k] = row + (j ? g[k - cols] : 0); }
   return ([lon, lat]) => {
     const x = (lon - west) / step, y = (north - lat) / step;
     if (!(x >= 0 && y >= 0 && x < cols - 1 && y < rows - 1)) return null;

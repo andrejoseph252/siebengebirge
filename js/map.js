@@ -1,9 +1,10 @@
 import * as ml from '../vendor/maplibre-gl.mjs';
-import { AREA, WIDE } from './geo.js';
+import { AREA, RESERVE, WIDE } from './geo.js';
 import { PALETTE, ROCK_COLOR } from './colors.js';
 import { HILLS, SPOTS, STARTS } from './content.js';
 import { GROUND } from './ground.js';
 import { about, tile } from './bare.js';
+import { grab, openTiles } from './tiles.js';
 const SPOT_SIZE = ['interpolate', ['linear'], ['zoom'], 12.9, .75, 15.5, 1];
 ml.setWorkerUrl(new URL('../vendor/maplibre-gl-worker.mjs', import.meta.url).href);
 
@@ -84,17 +85,15 @@ const ROUTE_COLOR = ['match', ['get', 'k'], 'old', C.walked, 'done', C.walked, [
 const style = {
   version: 8,
   sources: {
-    'relief-wide': image('relief-wide', WIDE), relief: image('relief', AREA), shade: image('shade', AREA), rock: image('rock', AREA),
-    ...Object.fromEntries(['around', 'contours', 'water', 'roads', 'tracks', 'reserve', 'towns', 'rail'].map(k => [k, { type: 'geojson', data: `${D}${k}.geojson` }])),
-    ...Object.fromEntries(['net', 'all', 'badges', 'route', 'pick', 'detail', 'places', 'hills', 'spots', 'me', 'stops', 'halts', 'stations', 'access', 'from', 'cursor', 'forest', 'here', 'traces', 'trace'].map(k => [k, { type: 'geojson', data: EMPTY, ...(k === 'detail' && { tolerance: .2 }) }])),
+    'relief-wide': image('relief-wide', WIDE), relief: image('relief', AREA),
+    land: { type: 'vector', tiles: ['land://{z}/{x}/{y}'], minzoom: 9, maxzoom: 14, bounds: WIDE }, // everything drawn from TILED, cut by tools/build_tiles.js
+    ...Object.fromEntries(['net', 'all', 'badges', 'route', 'pick', 'places', 'hills', 'spots', 'me', 'stops', 'halts', 'stations', 'access', 'from', 'cursor', 'forest', 'here', 'traces', 'trace'].map(k => [k, { type: 'geojson', data: EMPTY }])),
   },
   layers: [
     { id: 'bg', type: 'background', paint: { 'background-color': '#F4F7E8' } },
     { id: 'relief-wide', type: 'raster', source: 'relief-wide', paint: { 'raster-fade-duration': 0 } },
     { id: 'relief', type: 'raster', source: 'relief', paint: { 'raster-fade-duration': 0 } },
     ground('forest'),
-    { id: 'rock', type: 'raster', source: 'rock', layout: { visibility: 'none' }, paint: { 'raster-fade-duration': 0, 'raster-opacity': ['interpolate', ['linear'], ['zoom'], 13.5, .84, 16, .6] } }, // its borders are blended, see tools/build_ground.py
-    { id: 'shade', type: 'raster', source: 'shade', layout: { visibility: 'none' }, paint: { 'raster-fade-duration': 0, 'raster-opacity': .78 } },
     { id: 'vine', type: 'fill', source: 'detail', filter: ['==', ['get', 'k'], 'vine'], minzoom: 13.4, paint: { 'fill-pattern': 'vine', 'fill-opacity': ['interpolate', ['linear'], ['zoom'], 13.4, 0, 14.2, .8] } },
     lyr('wood', 'detail', { 'line-color': '#4E8A55', 'line-opacity': ['interpolate', ['linear'], ['zoom'], 13.8, 0, 14.8, .55], 'line-width': W(.6, 1, 2) }, { filter: ['==', ['get', 'k'], 'wood'], minzoom: 13.8 }),
     lyr('contour-10', 'contours', { 'line-color': '#1F5A36', 'line-opacity': .16, 'line-width': .7 }, { filter: ['==', ['get', 'k'], 0], minzoom: 14.2 }),
@@ -160,23 +159,37 @@ const style = {
     { id: 'me', type: 'circle', source: 'me', paint: { 'circle-radius': 9, 'circle-color': C.blue, 'circle-stroke-color': '#fff', 'circle-stroke-width': 3.5 } },
   ],
 };
-style.layers.forEach(l => { if (l.minzoom === undefined) delete l.minzoom; });
+const TILED = new Set(['around', 'contours', 'water', 'roads', 'tracks', 'reserve', 'towns', 'rail', 'detail']);
+style.layers.forEach(l => { if (l.minzoom === undefined) delete l.minzoom; if (TILED.has(l.source)) { l['source-layer'] = l.source; l.source = 'land'; } });
+/** Pictures of the ground that only take up memory once someone asks for them. */
+const LATER = {
+  rock: { 'raster-fade-duration': 0, 'raster-opacity': ['interpolate', ['linear'], ['zoom'], 13.5, .84, 16, .6] }, // its borders are blended, see tools/build_ground.py
+  shade: { 'raster-fade-duration': 0, 'raster-opacity': .78 },
+};
+/** The two files of tiles: one for the overview, one for a closer look. Each is fetched once and stays in memory. */
+const packs = {}, pack = k => packs[k] ||= grab(`data/${k}.tiles`).then(r => { if (!r.ok) throw new Error(k); return r.arrayBuffer(); }).then(openTiles).catch(e => { delete packs[k]; throw e; });
+const FAR = 11; // the last zoom in far.tiles
+ml.addProtocol('land', async ({ url }) => { const id = url.slice(7); return { data: (await pack(parseInt(id) > FAR ? 'near' : 'far')).tile(id) }; });
+ml.addProtocol('bare', async ({ url }) => ({ data: await tile(url.slice(7)) }));
+pack('far').catch(() => {}); // on its way while the map gets ready
 
 const SPOT_SIGN = { Inn: 'inn', Viewpoint: 'view', Ruin: 'ruin', Building: 'ruin', Spring: 'water', Tree: 'tree', Rock: 'rock', Valley: 'tree', Water: 'water', Chapel: 'ruin', Landmark: 'ruin' };
-export async function createMap(el) {
-  const map = new ml.Map({ container: el, style, center: [7.235, 50.672], zoom: 12.4, minZoom: 9.6, maxZoom: 17.5, maxBounds: [[WIDE[0], WIDE[1]], [WIDE[2], WIDE[3]]], attributionControl: false, dragRotate: false, pitchWithRotate: false, touchPitch: false, fadeDuration: 120 });
+/** pad is the room to leave around the reserve in the first view. */
+export async function createMap(el, pad) {
+  const map = new ml.Map({ container: el, style, bounds: RESERVE, fitBoundsOptions: { padding: pad }, minZoom: 9.6, maxZoom: 17.5, maxBounds: [[WIDE[0], WIDE[1]], [WIDE[2], WIDE[3]]], attributionControl: false, dragRotate: false, pitchWithRotate: false, touchPitch: false, fadeDuration: 120 });
   map.touchZoomRotate.disableRotation(); map.keyboard.disableRotation();
   const add = (n, i) => map.addImage(n, ...i);
   await new Promise(ok => map.once('style.load', ok));
   add('hill', pin(false)); add('hill-done', pin(true)); for (const c of [C.green, ...PALETTE]) add('arrow-' + c, arrow(c)); for (const [k, c] of Object.entries(ROCK_COLOR)) add('hill-' + k, pin(true, c)); for (const n of ['old', C.walked]) add('arrow-' + n, arrow(C.walked)); add('cone', cone); for (const big of [false, true]) { const k = big ? '-big' : ''; add('halt' + k, halt(big)); add('train' + k, station(big, true)); add('tram' + k, station(big, false)); }
   for (const [k, v] of Object.entries(SIGN)) add('p-' + k, signIcon(v)); add('vine', vine); for (const k of Object.keys(TRACE)) for (const s of ['spot', 'match']) add(`t-${k}-${s}`, traceIcon(k, s === 'spot'));
-  ml.addProtocol('bare', async ({ url }) => ({ data: await tile(url.slice(7)) }));
-  // Close-up detail is only fetched once someone looks closely.
-  const closer = async () => { if (map.getZoom() < 13.2) return; map.off('zoom', closer); for (const k of ['detail', 'places']) fetch(`${D}${k}.geojson`).then(r => r.json()).then(j => { if (k === 'places') { const own = SPOTS.map(s => s.p); j.features = j.features.filter(f => f.properties.k === 'bench' || !own.some(p => Math.hypot((p[0] - f.geometry.coordinates[0]) * 70550, (p[1] - f.geometry.coordinates[1]) * 111230) < 60)); } map.getSource(k).setData(j); }).catch(() => map.on('zoom', closer)); };
-  map.on('zoom', closer);
-  const loaded = new Set(); let gone; const set = (id, f) => map.getSource(id).setData(fc(f));
+  // What a closer look needs comes in once the overview stands.
+  const closer = () => { pack('near').catch(() => {}); fetch(`${D}places.geojson`).then(r => r.json()).then(j => { const own = SPOTS.map(s => s.p); j.features = j.features.filter(f => f.properties.k === 'bench' || !own.some(p => Math.hypot((p[0] - f.geometry.coordinates[0]) * 70550, (p[1] - f.geometry.coordinates[1]) * 111230) < 60)); map.getSource('places').setData(j); }).catch(() => addEventListener('online', closer, { once: true })); };
+  map.once('idle', closer); addEventListener('online', () => map.refreshTiles('land')); // tiles that could not be fetched get another try
+  const loaded = new Set(), last = {}; let gone;
+  /** Screens hand over all they show every time. Only what has changed goes to the map, because everything else would be cut and placed again for nothing. */
+  const set = (id, f) => { const now = JSON.stringify(f); if (last[id] === now || !f.length && last[id] === undefined) return; last[id] = now; map.getSource(id).setData(fc(f)); };
   return {
-    map, set,
+    map, set, first: pack('far').catch(() => {}),
     fit(b, pad, opt = {}) { map.fitBounds(b, { padding: pad, maxZoom: 15, duration: 700, ...opt }); },
     hills(done, sel, rocks) { set('hills', HILLS.map((h, i) => point(h.p, { id: h.id, name: h.name, h: String(h.h), minor: !h.seven, icon: rocks ? (h.rock ? 'hill-' + h.rock : 'hill') : done.has(h.id) ? 'hill-done' : 'hill', sel: h.id === sel || !!sel?.includes?.(h.id) && Array.isArray(sel), rank: i }))); },
     spots() { set('spots', SPOTS.map(s => point(s.p, { id: s.id, name: s.name, k: SPOT_SIGN[s.kind], kind: s.kind }))); },
@@ -199,10 +212,11 @@ export async function createMap(el) {
         try { const b = await about(); if (!map.getLayer('bare')) { map.addSource('bare', { type: 'raster', tiles: ['bare://{z}/{x}/{y}'], tileSize: 512, minzoom: b.min, maxzoom: b.max, bounds: b.bounds }); map.addLayer({ id: 'bare', type: 'raster', source: 'bare', paint: { 'raster-fade-duration': 160 } }, 'vine'); } } catch { return false; }
         if (this.on !== on) return true; // something else was chosen in the meantime
       }
-      for (const k of Object.keys(GROUND)) if (map.getLayer(k)) see(k, k === on); see('shade', land); for (const k of ['wood', 'vine']) see(k, !land && !bare); for (const k of ['cliff', 'cliff-teeth', 'veil']) see(k, !bare); see('traces', bare); for (const k of ['hills', 'hills-minor']) map.setPaintProperty(k, 'icon-opacity', bare ? 0 : 1); // only their names
+      if (land && !map.getLayer('shade')) for (const [k, paint] of Object.entries(LATER)) { map.addSource(k, image(k, AREA)); map.addLayer({ id: k, type: 'raster', source: k, layout: { visibility: 'none' }, paint }, 'vine'); }
+      for (const k of Object.keys(GROUND)) if (map.getLayer(k)) see(k, k === on); if (map.getLayer('shade')) see('shade', land); for (const k of ['wood', 'vine']) see(k, !land && !bare); for (const k of ['cliff', 'cliff-teeth', 'veil']) see(k, !bare); see('traces', bare); for (const k of ['hills', 'hills-minor']) map.setPaintProperty(k, 'icon-opacity', bare ? 0 : 1); // only their names
       // Thin paths, so that they do not cover the ground they run on.
       map.setPaintProperty('net-case', 'line-width', bare ? W(1.3, 2.4, 4.4) : NET[0]); map.setPaintProperty('net', 'line-width', bare ? W(.7, 1.4, 2.8) : NET[1]);
-      if (on === 'forest' && !loaded.has(on)) { loaded.add(on); try { const r = await fetch(`${D}${on}.geojson`); if (!r.ok) throw 0; map.getSource(on).setData(await r.json()); } catch { loaded.delete(on); return false; } }
+      if (on === 'forest' && !loaded.has(on)) { loaded.add(on); try { const u = `${D}${on}.geojson`, r = await fetch(u); if (!r.ok) throw 0; await r.arrayBuffer(); map.getSource(on).setData(u); /* read by the map's worker, so the screen stays smooth */ } catch { loaded.delete(on); return false; } }
       return true;
     },
     /** Many routes at once are drawn thinner. */

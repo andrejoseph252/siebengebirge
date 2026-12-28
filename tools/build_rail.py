@@ -3,7 +3,7 @@
 Input (not committed): OV, a folder with the Overture Maps extract segment (OpenStreetMap data).
 Usage: python3 tools/build_rail.py OV
 Needs: numpy scipy shapely pyarrow
-Writes data/rail.geojson with k = tram or train. Each is one line, though most of the way has two tracks.
+Writes tools/map/rail.geojson (run `npm run tiles` afterwards) with k = tram or train. Each is one line, though most of the way has two tracks.
 """
 import json, os, sys
 import numpy as np, shapely, pyarrow.parquet as pq, pyarrow.compute as pc
@@ -33,4 +33,4 @@ for k, (kinds, via) in LINES.items():
         while way[-1] != u: way.append(prev[way[-1]])
         line += way[::-1][1 if line else 0:]
     g = shapely.simplify(shapely.LineString(P[line]), 3); out.append(dict(type='Feature', properties=dict(k=k), geometry=dict(type='LineString', coordinates=[[round(x / K[0], 5), round(y / K[1], 5)] for x, y in g.coords])))
-json.dump(dict(type='FeatureCollection', features=out), open(f'{DATA}/rail.geojson', 'w'), separators=(',', ':')); print(os.path.getsize(f'{DATA}/rail.geojson'), 'bytes')
+json.dump(dict(type='FeatureCollection', features=out), open(f'{DATA}/../tools/map/rail.geojson', 'w'), separators=(',', ':')); print(os.path.getsize(f'{DATA}/../tools/map/rail.geojson'), 'bytes')

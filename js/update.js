@@ -5,14 +5,15 @@ let ready = false, reloading = false, asked = false, reg = null;
 export const reload = () => { if (!reloading) { reloading = true; location.reload(); } };
 
 /** Look for a new version when the app opens, when it comes back to the screen, and now and then while it stays open.
-    A new one starts by itself when busy() is false and nothing has been touched yet; otherwise found() is called. */
-export function watch({ busy, found }) {
+    A new one starts by itself when busy() is false and nothing has been touched yet; otherwise found() is called.
+    On the very first visit the copy waits for drawn, so that it does not slow down the map. */
+export function watch({ busy, found, first: drawn }) {
   if (!on) return; let first = !sw.controller, touched = false; // the very first copy is no news
   addEventListener('pointerdown', () => { touched = true; }, { once: true });
   const look = () => reg?.update().catch(() => {}), swap = () => { if (ready && !busy()) reload(); };
   sw.addEventListener('controllerchange', () => { if (first) { first = false; return; } ready = true; if (!asked) touched || busy() ? found() : reload(); });
   document.addEventListener('visibilitychange', () => { swap(); if (!document.hidden) look(); }); setInterval(look, 20 * 60000);
-  sw.register('sw.js', { updateViaCache: 'none' }).then(r => { reg = r; }).catch(() => {});
+  (first ? drawn : Promise.resolve()).then(() => sw.register('sw.js', { updateViaCache: 'none' })).then(r => { reg = r; }).catch(() => {});
 }
 
 /** The button: brings the newest version, whatever state the stored copy is in. Gives back 'same', 'offline' or 'soon' (not fully published yet), or reloads the app. */

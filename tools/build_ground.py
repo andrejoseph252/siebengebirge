@@ -58,7 +58,7 @@ def forest():
     lab = sieve(lab, 120, connectivity=4)
     # only around the reserve and the routes, to keep the file small
     q = (h // 4, w // 4); Tq = from_bounds(W, S, E, N, q[1], q[0]); far = lambda gs: distance_transform_edt(rasterize(gs, q, transform=Tq, all_touched=True) == 0) * 20
-    res = [f['geometry'] for f in load('reserve.geojson')['features'] if f['properties']['k'] == 'in']
+    res = [f['geometry'] for f in load('../tools/map/reserve.geojson')['features'] if f['properties']['k'] == 'in']
     lines = [{'type': 'LineString', 'coordinates': [p[:2] for p in l]} for l in load('route-lines.json').values() if len(l) > 1]
     z = np.kron((far(res) < 1500) | (far(lines) < 700), np.ones((4, 4), bool)); z = np.pad(z, ((0, h - z.shape[0]), (0, w - z.shape[1])), mode='edge'); lab[~z] = 0
     got = [(shape(p), int(v)) for p, v in shapes(lab, mask=lab > 0, connectivity=4, transform=T)]

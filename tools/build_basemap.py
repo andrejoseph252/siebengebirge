@@ -14,7 +14,7 @@ from PIL import Image
 from relief import paint
 
 DEM, OV = sys.argv[1:3]
-OUT = os.path.join(os.path.dirname(__file__), '..', 'data'); os.makedirs(OUT, exist_ok=True)
+OUT = os.path.join(os.path.dirname(__file__), '..', 'data'); os.makedirs(OUT, exist_ok=True); MAP = os.path.join(os.path.dirname(__file__), 'map')  # run `npm run tiles` after a change there
 W, S, E, N = 7.10, 50.565, 7.40, 50.77  # keep in step with AREA in js/geo.js
 BOX = shapely.box(W, S, E, N)
 raw = np.fromfile(DEM, '>i2').reshape(3601, 3601).astype(float)
@@ -23,7 +23,8 @@ rd = lambda t: pq.read_table(f'{OV}/{t}.parquet').to_pylist()
 # ---- elevation grid used by the app for climbs and profiles (int16, about 30 m)
 r0, r1, c0, c1 = round((51 - N) * 3600), round((51 - S) * 3600), round((W - 7) * 3600), round((E - 7) * 3600)
 dem = gaussian_filter(raw, .8)[r0:r1 + 1, c0:c1 + 1]
-np.round(dem * 10).astype('<i2').tofile(f'{OUT}/dem.bin')
+d = np.diff(np.diff(np.round(dem * 10).astype(int), axis=0, prepend=0), axis=1, prepend=0); d = np.where(d < 0, -2 * d - 1, 2 * d)  # small numbers pack well; makeDem in js/geo.js undoes it
+open(f'{OUT}/dem.bin', 'wb').write((d & 255).astype('u1').tobytes() + (d >> 8).astype('u1').tobytes())
 json.dump(dict(west=W, north=N, step=1 / 3600, cols=dem.shape[1], rows=dem.shape[0], scale=.1), open(f'{OUT}/dem.json', 'w'))
 
 # ---- land features
@@ -39,13 +40,13 @@ reserve = shapely.union_all([geo(x) for x in use if x['class'] == 'species_manag
 # ---- relief image, and a small copy for the pictures in lists
 if '--lines' not in sys.argv:
     im = paint(raw, 7, (W, S, E, N), 3800, forest, built, vine)
-    im.save(f'{OUT}/relief.webp', quality=82, method=4)
+    im.resize((im.width // 2, round(im.height / 2)), Image.LANCZOS).save(f'{OUT}/relief.webp', quality=84, method=6)  # it is so soft that half the size looks the same, and a phone holds 47 MB less in memory
     im.resize((900, round(900 * im.height / im.width)), Image.LANCZOS).save(f'{OUT}/relief-small.webp', quality=80, method=6)
 
 # ---- vector layers
 def rnd(g, tol): return shapely.set_precision(shapely.simplify(g, tol), 1e-5)
 def fc(name, feats):
-    p = f'{OUT}/{name}.geojson'
+    p = f'{MAP}/{name}.geojson'
     json.dump(dict(type='FeatureCollection', features=feats), open(p, 'w'), separators=(',', ':'), ensure_ascii=False)
     print(name, len(feats), os.path.getsize(p) // 1024, 'KB')
 def F(g, **p): return dict(type='Feature', properties=p, geometry=json.loads(shapely.to_geojson(g)))

@@ -2,15 +2,11 @@
 // Pure functions, tested in test/. Nothing below the ground is drawn, because no map in the app knows what is there.
 import { pointAt } from './geo.js';
 import { ROCK_COLOR } from './colors.js';
-import { readRock } from './near.js';
+import { holds, readRock } from './near.js';
 
 const STEP = 25, BLUR = 150;
-/** The class of the shape around a point. The bounds of every shape are kept, so that a long walk stays quick. */
-export function classAt(features, p) {
-  const f = features.find(f => (f.box ||= f.geometry.coordinates[0].reduce((b, [x, y]) => [Math.min(b[0], x), Math.min(b[1], y), Math.max(b[2], x), Math.max(b[3], y)], [Infinity, Infinity, -Infinity, -Infinity])) && f.box[0] <= p[0] && f.box[2] >= p[0] && f.box[1] <= p[1] && f.box[3] >= p[1] && within(p, f.geometry.coordinates));
-  return f?.properties.k || null;
-}
-const within = (p, rings) => { let on = false; for (const r of rings) for (let i = 0, j = r.length - 1; i < r.length; j = i++) if (r[i][1] > p[1] !== r[j][1] > p[1] && p[0] < (r[j][0] - r[i][0]) * (p[1] - r[i][1]) / (r[j][1] - r[i][1]) + r[i][0]) on = !on; return on; };
+/** The class of the shape around a point. */
+export const classAt = (features, p) => features.find(f => holds(f, p))?.properties.k || null;
 
 /** Readings every 25 m. near names every rock within reach of the map's error. */
 export function measure(pts, f, rock, forest) {

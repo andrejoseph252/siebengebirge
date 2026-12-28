@@ -1,5 +1,5 @@
 // The permitted path network: coverage, routing and loop suggestions. Pure functions, tested in test/.
-import { cumulative, dist, nearestOnLine, resample, slice, KX, KY } from './geo.js';
+import { bounds, cumulative, dist, nearestOnLine, resample, slice, KX, KY } from './geo.js';
 
 const key = p => p[0].toFixed(5) + ',' + p[1].toFixed(5);
 
@@ -12,7 +12,7 @@ export function buildNetwork(lines, names) {
     const a = node(pts[0]), b = node(pts[pts.length - 1]);
     let id = [key(pts[0]), key(pts[pts.length - 1]), Math.round(len)].join('|');
     const n = ids.get(id) || 0; ids.set(id, n + 1); if (n) id += '#' + n;
-    const e = { i: edges.length, id: names?.[i] ?? id, a, b, pts, cum, len };
+    const e = { i: edges.length, id: names?.[i] ?? id, a, b, pts, cum, len, box: bounds(pts).flat() };
     edges.push(e); nodes[a].out.push(e.i); if (b !== a) nodes[b].out.push(e.i);
   }
   // connected parts, so start points can avoid small islands
@@ -25,18 +25,19 @@ export function buildNetwork(lines, names) {
   return { nodes, edges, part, main, total: edges.reduce((s, e) => s + e.len, 0), grid: lineGrid(edges) };
 }
 
-const C = 200; // grid cell in metres
-const cell = p => [Math.floor(p[0] * KX / C), Math.floor(p[1] * KY / C)];
+const C = 200, EVERY = 50; // grid cell, and how far apart lines are entered in it, in metres
+const cell = p => [Math.floor(p[0] * KX / C), Math.floor(p[1] * KY / C)], at = (x, y) => x * 1e5 + y;
 function lineGrid(edges) {
   const g = new Map();
-  for (const e of edges) for (const p of resample(e.pts, 50)) { const [x, y] = cell(p), k = x + ':' + y; let s = g.get(k); if (!s) g.set(k, s = new Set()); s.add(e.i); }
+  for (const e of edges) for (const p of resample(e.pts, EVERY)) { const [x, y] = cell(p), k = at(x, y); let s = g.get(k); if (!s) g.set(k, s = new Set()); s.add(e.i); }
   return g;
 }
 /** Nearest place on the network, or null when it is further than `max` metres. */
 export function snap(net, p, max = 400, ok = () => true) {
-  const [x, y] = cell(p), r = Math.ceil(max / C) + 1, seen = new Set(); let best = null;
-  for (let i = x - r; i <= x + r; i++) for (let j = y - r; j <= y + r; j++) for (const k of net.grid.get(i + ':' + j) || []) {
+  const [x, y] = cell(p), r = Math.ceil((max + EVERY) / C), seen = new Set(); let best = null;
+  for (let i = x - r; i <= x + r; i++) for (let j = y - r; j <= y + r; j++) for (const k of net.grid.get(at(i, j)) || []) {
     if (seen.has(k)) continue; seen.add(k); const e = net.edges[k]; if (!ok(e)) continue;
+    const [w, s, o, u] = e.box, far = best ? best.d : max; if ((w - p[0]) * KX > far || (p[0] - o) * KX > far || (s - p[1]) * KY > far || (p[1] - u) * KY > far) continue;
     const n = nearestOnLine(e.pts, e.cum, p); if (n.d <= max && (!best || n.d < best.d)) best = { e: k, at: n.at, d: n.d, p: n.p };
   }
   return best;

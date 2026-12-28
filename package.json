@@ -1,1 +1,1 @@
-{ "name": "siebengebirge", "private": true, "type": "module", "scripts": { "test": "node --test", "stamp": "node tools/stamp.js", "start": "npx http-server -c-1 -p 8080 ." } }
+{ "name": "siebengebirge", "private": true, "type": "module", "scripts": { "test": "node --test", "tiles": "node tools/build_tiles.js", "stamp": "node tools/stamp.js", "start": "npx http-server -c-1 -p 8080 ." } }

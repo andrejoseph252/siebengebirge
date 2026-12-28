@@ -60,7 +60,9 @@ export function makeTimes(file, places) {
   }
   const id = i => file.stops[i];
   /** A ride from one stop to another: leaving at a time or later (after), or arriving by one (by). Legs are rides or short walks; null when there is none. */
-  function ride(a, b, day, { after, by, least }) {
+  const known = new Map(); // a screen asks for the same few rides each time it is drawn
+  function ride(a, b, day, o) { const k = [a, b, day, o.after, o.by, o.least].join(); if (!known.has(k)) { if (known.size > 200) known.clear(); known.set(k, find(a, b, day, o)); } return known.get(k); }
+  function find(a, b, day, { after, by, least }) {
     const from = index.get(a), to = index.get(b); if (from == null || to == null || from === to || !covers(day)) return null;
     const legs = [];
     if (by == null) {

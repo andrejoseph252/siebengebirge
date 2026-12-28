@@ -54,7 +54,7 @@ DULL = np.array([dull(s) for s in stops])
 byid = {s['id']: s for s in stops}
 
 # ---- ground to walk on: roads and paths, but inside the reserve only the permitted ones and the official routes
-paths = read('paths.json')['lines']; reserve = shapely.make_valid(shapely.geometry.shape(next(f for f in read('reserve.geojson')['features'] if f['properties']['k'] == 'in')['geometry']))
+paths = read('paths.json')['lines']; reserve = shapely.make_valid(shapely.geometry.shape(next(f for f in read('../tools/map/reserve.geojson')['features'] if f['properties']['k'] == 'in')['geometry']))
 allowed = shapely.union_all([shapely.LineString(xy(l)) for l in [*paths, *read('route-lines.json').values()]]).buffer(22); inside = shapely.transform(reserve, lambda a: a * K)
 shapely.prepare(allowed); shapely.prepare(inside)
 ids = {}; pts = []; ei = []; ej = []; ew = []

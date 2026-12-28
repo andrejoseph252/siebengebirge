@@ -26,7 +26,7 @@ px = lambda lon, lat: ((lon + 180) / 360 * SIZE, (1 - math.asinh(math.tan(math.r
 
 
 def land():
-    f = [shape(g['geometry']) for g in json.load(open(ROOT + 'data/reserve.geojson'))['features'] if g['properties']['k'] == 'in']
+    f = [shape(g['geometry']) for g in json.load(open(ROOT + 'tools/map/reserve.geojson'))['features'] if g['properties']['k'] == 'in']
     m = [transform(g, lambda q: q * [KX, KY]) for g in f] + [Point(p['p'][0] * KX, p['p'][1] * KY).buffer(p['r']) for p in json.load(open(ROOT + 'data/traces.json'))]
     g = unary_union(m).buffer(REACH).simplify(5)
     return [[px(x / KX, y / KY) for x, y in a.exterior.coords] for a in getattr(g, 'geoms', [g])]

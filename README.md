@@ -12,6 +12,7 @@ Walks, saved routes, notes and photos stay in your browser and are never sent an
 
     npm start        # serve on http://localhost:8080
     npm test         # logic, data and offline list
+    npm run tiles    # after a change in tools/map/ (first: npm i --no-save geojson-vt vt-pbf)
     npm run stamp    # after any change, so phones pick up the new version
 
 | Where | What |
@@ -19,6 +20,8 @@ Walks, saved routes, notes and photos stay in your browser and are never sent an
 | `js/net.js` | Path network: coverage, routing, loop suggestions |
 | `js/geo.js` | Distances, elevation, GPX |
 | `js/map.js` | Map style and layers |
+| `js/tiles.js`, `data/far.tiles`, `data/near.tiles` | The lines of the map as vector tiles, many in one file: one for the overview, one for a closer look |
+| `tools/map/`, `tools/build_tiles.js` | What those tiles are cut from (roads, water, contours, buildings and so on), and the cutting. A test tells when the tiles are out of date |
 | `js/app.js` | Screens and actions |
 | `js/sheet.js` | The drawer: a head that stays, a body that scrolls, three heights, gestures |
 | `js/colors.js` | Route and rock colors. `node tools/color_routes.js` hands them out so that neighboring routes differ |
@@ -49,9 +52,16 @@ Walks, saved routes, notes and photos stay in your browser and are never sent an
 | `data/traces.json` | Quarries, sunken lanes, castles and lost buildings that show in the bare ground: `k` kind, `when`, `p` spot, `r` rough size in meters, `s` `spot` when the record gives the spot and `match` when it was matched from the record's description, `t` what it is, `look` what to look for, `a` access, `x` set when closed, `u` the records. Only places with a record belong here |
 | `js/bare.js`, `bare/` | The tiles of the bare ground (10 MB). They are not in the offline list; a tile stays on the phone once seen, and the page of the layer can fetch all |
 | `tools/build_bare.py` | Draws those tiles from the 1 m terrain models. Run it again when a place in `traces.json` lies outside the drawn area |
-| `tools/build_basemap.py` | Draws the base map in `data/` from open data |
+| `tools/build_basemap.py` | Draws the base map in `tools/map/` and the relief in `data/` from open data |
 | `tools/build_surroundings.py` | Draws the plainer map around the detailed one |
-| `tools/build_rail.py` | Draws tram 66 and the railway along the Rhine (`data/rail.geojson`) |
+| `tools/build_rail.py` | Draws tram 66 and the railway along the Rhine (`tools/map/rail.geojson`) |
+
+## Keeping it fast
+
+- The first view needs little: `far.tiles`, two small pictures of the relief, the paths, routes and stops. Everything else comes in after it, see `start()` in `js/app.js`. A new file that is only needed later belongs there too.
+- The first view is kept as a picture in the browser. `index.html` shows it at once, and the live map takes its place when it is ready.
+- `index.html` names every file in `js/`, so that all of them load side by side. A test checks the list.
+- Pictures on the map stay in memory unpacked (4 bytes per pixel), so they are no larger than they need to be, and those of a layer are only added when it is switched on.
 
 A path segment counts as walked when a track stays within 40 m of it for at least 80% of its length.
 
@@ -59,7 +69,7 @@ A path segment counts as walked when a track stays within 40 m of it for at leas
 
 - Permitted paths (`data/paths.json`): traced from the [official reserve trail map](https://naturpark-rheinland.de/wp-content/uploads/Faltblatt_Wanderwege.pdf), © mr-kartographie, and drawn along the same paths in OpenStreetMap. Used here for a personal project; ask them before reusing it.
 - Official route lines (`data/route-lines.json`): GPX files published by [Tourismus Siebengebirge](https://www.siebengebirge.com/index.php/wandern) and the [VVS](https://www.vv-siebengebirge.de/wege-zur-wildnis/). They state no licence, so ask before reusing them.
-- Base map vectors in `data/` are derived from [Overture Maps](https://docs.overturemaps.org/attribution/) and © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), under the [Open Database License](https://opendatacommons.org/licenses/odbl/1-0/).
+- Base map vectors in `tools/map/` and `data/*.tiles` are derived from [Overture Maps](https://docs.overturemaps.org/attribution/) and © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), under the [Open Database License](https://opendatacommons.org/licenses/odbl/1-0/).
 - Timetable: [Verkehrsverbund Rhein-Sieg](https://www.vrs.de/fahren/fahrplanauskunft/opendata-/-openservice), Datenlizenz Deutschland Zero 2.0.
 - Terrain: [Mapzen terrain tiles](https://github.com/tilezen/joerd/blob/master/docs/attribution.md).
 - Forest (`data/forest.geojson`): [Tree Species Germany 2022](https://doi.org/10.15489/smh8w3j8i962), DLR, CC BY 4.0. Species were grouped and edges smoothed.

@@ -46,17 +46,21 @@ export function createSheet(el, bar, { onSnap, onBack, onDrop, onMove, canGoBack
   }
   /** 0 = floating card, 1 = joined to the edges of the screen. */
   const joined = () => clamp((h - H.peek) / 90);
+  let was = '';
   function paint() {
-    if (wide()) { el.style.transform = pages.style.clipPath = surface.style.cssText = body.style.opacity = ''; bar.style.setProperty('--foot', 1); onMove(0); return; }
+    if (wide()) { el.style.transform = pages.style.clipPath = surface.style.cssText = body.style.opacity = ''; bar.style.setProperty('--foot', 1); was = ''; onMove(0); return; }
     let p = joined(); if (from) p = from.p + (p - from.p) * from.k; shown = p;
     const m = EDGE * (1 - p), tall = p === 1 ? max + OVER : h - EDGE + (EDGE + 30) * p;
     el.style.transform = `translate3d(0,${(max - h).toFixed(2)}px,0)`;
-    surface.style.cssText = `left:${m}px;right:${m}px;height:${tall}px;--a:${(.92 + .08 * p).toFixed(3)}`; surface.classList.toggle('solid', p === 1);
-    pages.style.clipPath = p === 1 ? '' : `inset(0 ${m}px ${Math.max(0, max + OVER - tall)}px ${m}px round ${RADIUS}px)`;
-    body.style.opacity = clamp(p * 1.6); bar.style.setProperty('--foot', p.toFixed(3));
+    const look = `${p}|${tall}|${m}`; // once joined to the edges only the position changes, which costs next to nothing
+    if (look !== was) {
+      was = look; surface.style.cssText = `left:${m}px;right:${m}px;height:${tall}px;--a:${(.92 + .08 * p).toFixed(3)}`; surface.classList.toggle('solid', p === 1);
+      pages.style.clipPath = p === 1 ? '' : `inset(0 ${m}px ${Math.max(0, max + OVER - tall)}px ${m}px round ${RADIUS}px)`; bar.style.setProperty('--foot', p.toFixed(3));
+    }
+    body.style.opacity = clamp(p * 1.6);
     onMove(h, clamp((h - vh * .6) / (max - vh * .6 || 1)));
   }
-  function stop() { cancelAnimationFrame(frame); frame = 0; }
+  function stop() { cancelAnimationFrame(frame); cancelAnimationFrame(soon); frame = soon = 0; }
   /** A critically damped spring that starts at the speed of the finger and can be caught at any time. */
   function settle(speed = 0) {
     stop(); const to = H[snap]; pages.classList.toggle('locked', !wide() && snap !== 'full'); el.dataset.snap = snap;
@@ -77,7 +81,8 @@ export function createSheet(el, bar, { onSnap, onBack, onDrop, onMove, canGoBack
     const s = ORDER.reduce((a, b) => Math.abs(H[b] - h) < Math.abs(H[a] - h) ? b : a); if (opt.whole && opt.drop && s === 'peek') return onDrop(); // of use only when all of it shows
     set(s, speed);
   }
-  const drag = raw => { from = null; h = raw > H.full ? H.full + (raw - H.full) * .22 : raw < H.peek ? H.peek - (H.peek - raw) * (opt.drop ? .8 : .22) : raw; paint(); };
+  let soon = 0; // a finger can report more often than the screen draws
+  const drag = raw => { from = null; h = raw > H.full ? H.full + (raw - H.full) * .22 : raw < H.peek ? H.peek - (H.peek - raw) * (opt.drop ? .8 : .22) : raw; soon ||= requestAnimationFrame(() => { soon = 0; paint(); }); };
 
   // ---------- touch
   let t = null, dragged = 0, edge = 0;

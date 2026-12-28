@@ -5,6 +5,7 @@ Usage: python3 tools/build_surroundings.py DEM OV
 """
 import json, os, sys
 import numpy as np, shapely, pyarrow.parquet as pq
+from PIL import Image
 from relief import paint
 
 DEM, OV = sys.argv[1:3]
@@ -18,7 +19,7 @@ geo = lambda x: shapely.make_valid(shapely.from_wkb(x['geometry']))
 polys = lambda rows, ok: [g for x in rows if ok(x) for g in [geo(x).intersection(BOX)] if g.area > 0]
 land, use, water, segs, divs = (rd(t) for t in ('land', 'land_use', 'water', 'segment', 'division'))
 paint(raw, 6, WIDE, 2400, polys(land, lambda x: x['subtype'] == 'forest'), polys(use, lambda x: x['subtype'] in ('residential', 'developed', 'education')),
-      polys(use, lambda x: x['class'] == 'vineyard'), 1.6).save(f'{OUT}/relief-wide.webp', quality=80, method=6)
+      polys(use, lambda x: x['class'] == 'vineyard'), 1.6).resize((1200, 1655), Image.LANCZOS).save(f'{OUT}/relief-wide.webp', quality=84, method=6)
 
 rnd = lambda g, tol: shapely.set_precision(shapely.simplify(g, tol), 1e-5)
 F = lambda g, **p: dict(type='Feature', properties=p, geometry=json.loads(shapely.to_geojson(g)))
@@ -37,6 +38,6 @@ seen = set()
 for x in divs:
     n = (x['names'] or {}).get('primary'); p = shapely.from_wkb(x['geometry'])
     if n in TOWNS and n not in seen and BOX.contains(p) and not INNER.contains(p): seen.add(n); fs.append(F(shapely.set_precision(p, 1e-4), n=n.split(' (')[0], k=TOWNS[n]))
-p = f'{OUT}/around.geojson'
+p = os.path.join(os.path.dirname(__file__), 'map', 'around.geojson')  # run `npm run tiles` afterwards
 json.dump(dict(type='FeatureCollection', features=fs), open(p, 'w'), separators=(',', ':'), ensure_ascii=False)
 print(len(fs), 'features,', os.path.getsize(p) // 1024, 'KB; relief', os.path.getsize(f'{OUT}/relief-wide.webp') // 1024, 'KB; towns', seen)
