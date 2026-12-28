@@ -866,18 +866,21 @@ function enter(e, dir) {
 }
 /** Refresh in place. Only what changed is touched, so nothing jumps. */
 function render(reframe) { const v = now(); bars(v); drawer.update(v); overlay(); if (reframe) { ui.free = false; frame(); } }
+/** With every route showing, the numbered loops lead and the rest stay thin behind them. */
+const leads = (o, set) => set !== 'all' || o.g === 'Numbered loops', shownOf = set => set === 'saved' ? [] : official.filter(o => lines[o.id] && (set === 'all' || o.g === set)).sort((a, b) => leads(a, set) - leads(b, set));
+/** The lines of one collection on the map. */
+function routeLines(set) {
+  const key = `${set} ${data.routes.map(r => r.id + colorOf(r) + r.pts.length)}`; if (key === overlay.key) return; overlay.key = key;
+  M.set('all', [...shownOf(set).map(o => line(lines[o.id], { id: o.id, c: PALETTE[o.c], o: o.o, thin: !leads(o, set) })), ...(set === 'all' || set === 'saved' ? data.routes.map(r => line(r.pts, { id: r.id, c: colorOf(r), o: 0, thin: false })) : [])]);
+}
 function overlay() {
   const r = routeOf(), all = ui.view === 'routes' || ui.view === 'group', only = group(); drawRoute(r, ui.view === 'walk' ? ui.walk?.at : null); { const k = wanted(), t = ui.view === 'trace' ? ui.arg : null; if (k !== overlay.ground) applyGround(); else if (k === 'bare') legend(); if (t !== overlay.trace) { overlay.trace = t; M.traces(TRACES, t); } } drawHills(); const sel = ui.view === 'stop' ? ui.arg : null; if (sel !== overlay.stop) { overlay.stop = sel; M.halts(STOPS.stops, sel); }
   if (r || ui.view === 'draw') M.set('stops', ui.view === 'draw' ? ui.draw?.stops.map(s => point(s.p)) || [] : ui.view === 'track' || ui.view === 'section' || r.stop || picked(r).a ? [] : [point(r.pts[0])]); drawWay(ui.view === 'walk' || ui.view === 'draw' || ui.view === 'track' || ui.view === 'section' ? null : r);
   M.set('pick', ui.view === 'path' && net?.edges[ui.arg] ? [line(net.edges[ui.arg].pts)] : []); { const x = ui.view === 'step' && stepAt(ui.arg); M.set('cursor', x ? [point(x.p)] : ui.view === 'far' && ui.far?.pick ? [point(ui.far.pick.at.p)] : []); } if (ui.view !== 'section' && along() == null) M.spot(null);
   for (const l of ['walked', 'walked-case']) M.map.setPaintProperty(l, 'line-opacity', r && ui.view !== 'section' ? .4 : 1);
   // On the Routes tab the map shows the same routes as the list.
-  M.busy(only === 'all'); const key = all ? only + data.routes.length : ''; if (key !== overlay.key) {
-    // With every route showing, the numbered loops lead and the rest stay thin behind them.
-    overlay.key = key; const every = only === 'all', lead = o => !every || o.g === 'Numbered loops', shown = all ? listed().filter(o => lines[o.id]).sort((a, b) => lead(a) - lead(b)) : [];
-    M.set('all', [...shown.map(o => line(lines[o.id], { id: o.id, c: PALETTE[o.c], o: o.o, thin: !lead(o) })), ...(all && (every || only === 'saved') ? data.routes.map(r => line(r.pts, { id: r.id, c: colorOf(r), o: 0, thin: false })) : [])]);
-    M.set('badges', shown.filter(lead).map(o => point(o.b, { id: o.id, c: PALETTE[o.c], no: o.no || '', n: o.no ? '' : o.name })));
-  }
+  if (all) routeLines(only); M.routes(all, only !== 'all'); clearTimeout(overlay.soon); if (!all) overlay.soon = setTimeout(() => { if (!M.map.isMoving() && !document.querySelector('.dragging')) routeLines('all'); }, 900); // ready before the tab is pressed
+  { const key = all ? only : ''; if (key !== overlay.badges) { overlay.badges = key; M.set('badges', all ? shownOf(only).filter(o => leads(o, only)).map(o => point(o.b, { id: o.id, c: PALETTE[o.c], no: o.no || '', n: o.no ? '' : o.name })) : []); } }
   if (ui.view === 'route' && r) scrub(begun(r)); if (ui.view === 'track' && r) scrub(r); M.focus(ui.view === 'begin' ? 'stops' : topic(), TOPIC_SPOTS[topic()]); if (!!TOPIC_SPOTS[topic()] !== overlay.spots) { overlay.spots = !overlay.spots; applyLayers(); }
   if (all) fillFresh(); drawPins(); nb.bind(drawer.body);
   drawSky(); if (ui.view === 'sky') skyBind(); else if (beam.shown) { beam.shown = ''; clearTimeout(beam.rest); M.sun(null); } if (ui.view === 'far') farBind(); else farOff();
@@ -1192,7 +1195,7 @@ function tap(e) {
   if (h) return go('place/' + h.properties.id, again, true);
   const t = M.hit(e, ['from', 'stations', 'stations-minor', 'halts'], 10)[0]; if (t && !(stack.at(-1).path === 'stop/' + t.properties.id)) { if (ui.view === 'stops') { const id = t.properties.id, o = stopsOf(findRoute(ui.arg)), k = ['a', 'b'].find(k => o[k]?.some(w => w.s === id)); if (k) return act.from(`${ui.arg}|${k}|${id}`); } return go('stop/' + t.properties.id, again, true); }
   if (ui.view === 'plan' || ui.view === 'stops') return;
-  if (ui.view === 'routes' || ui.view === 'group') { const a = (M.hit(e, ['badges', 'badge-name'], 10)[0] || M.hit(e, ['all'], 10)[0]); if (a) return go('route/' + a.properties.id, false, true); }
+  if (ui.view === 'routes' || ui.view === 'group') { const a = (M.hit(e, ['badges', 'badge-name'], 10)[0] || M.hit(e, ['all', 'all-thin'], 10)[0]); if (a) return go('route/' + a.properties.id, false, true); }
   const root = listing(ui.view) || again, s = net && root && snap(net, e.lngLat.toArray(), 18 * 78271 * Math.cos(50.67 * Math.PI / 180) / 2 ** M.map.getZoom());
   if (s && M.map.getZoom() > (ground ? 13.5 : 11.8)) return go('path/' + s.e, again, true);
   if (s && !again && !ground) { ui.free = true; wholeBtn(); return look(e.lngLat.toArray(), 13); } // too small to pick a path here, so go closer first

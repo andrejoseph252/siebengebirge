@@ -71,7 +71,6 @@ const cone = icon(96, (x, m) => { const g = x.createRadialGradient(m, m, 6, m, m
 const W = (a, b, c) => ['interpolate', ['exponential', 1.5], ['zoom'], 11, a, 14, b, 17, c];
 const NET = [W(1.5, 3.3, 9), W(.8, 2, 6.4)]; // the permitted paths and their edge
 const SIDE = (a, b, c) => ['interpolate', ['exponential', 1.5], ['zoom'], 11, ['*', ['get', 'o'], a], 14, ['*', ['get', 'o'], b], 17, ['*', ['get', 'o'], c]]; // routes on the same path run side by side
-const THIN = (a, b) => W(...a.map((v, i) => ['case', ['get', 'thin'], v, b[i]]));
 const lyr = (id, source, paint, x = {}) => ({ id, source, type: 'line', layout: { 'line-cap': 'round', 'line-join': 'round', ...x.layout }, paint, ...(x.filter && { filter: x.filter }), ...(x.minzoom && { minzoom: x.minzoom }) });
 const label = (id, source, field, size, color, x = {}) => ({ id, source, type: 'symbol', layout: { 'text-field': field, 'text-font': x.bold ? BOLD : FONT, 'text-size': size, 'text-max-width': 9, ...x.layout }, paint: { 'text-color': color, 'text-halo-color': C.halo, 'text-halo-width': 1.6, 'text-halo-blur': .6, ...x.paint }, ...(x.filter && { filter: x.filter }), ...(x.minzoom && { minzoom: x.minzoom }) });
 
@@ -121,8 +120,10 @@ const style = {
     lyr('net', 'net', { 'line-color': ['case', ['get', 'c'], '#C9CDC4', '#FFFFFF'], 'line-width': NET[1] }, { filter: ['!=', ['get', 'w'], true] }),
     lyr('walked-case', 'net', { 'line-color': '#FFFFFF', 'line-width': W(4.4, 6.4, 13) }, { filter: ['==', ['get', 'w'], true] }),
     lyr('walked', 'net', { 'line-color': C.walked, 'line-width': W(2.6, 3.6, 8) }, { filter: ['==', ['get', 'w'], true] }),
-    lyr('all-case', 'all', { 'line-color': '#FFFFFF', 'line-opacity': .9, 'line-width': W(2.6, 4.6, 9), 'line-offset': SIDE(2.6, 4, 6) }),
-    lyr('all', 'all', { 'line-color': ['get', 'c'], 'line-width': W(1.4, 2.6, 5), 'line-offset': SIDE(2.6, 4, 6) }),
+    // The routes of the Routes tab. The lines behind the leading ones have their own layers, so that all of them can be shown and hidden without being built again.
+    ...[['-thin', true, W(1.8, 3.4, 7), W(1, 2, 4)], ['', false, W(4.2, 6.2, 10), W(2.4, 3.6, 6)]].flatMap(([x, thin, wide, w]) => [
+      lyr('all-case' + x, 'all', { 'line-color': '#FFFFFF', 'line-opacity': 0, 'line-width': wide, 'line-offset': SIDE(2.6, 4, 6) }, { filter: ['==', ['get', 'thin'], thin] }),
+      lyr('all' + x, 'all', { 'line-color': ['get', 'c'], 'line-opacity': 0, 'line-width': w, 'line-offset': SIDE(2.6, 4, 6) }, { filter: ['==', ['get', 'thin'], thin] })]),
     lyr('pick', 'pick', { 'line-color': C.blue, 'line-opacity': .5, 'line-width': W(7, 10, 18) }),
     lyr('access-case', 'access', { 'line-color': '#FFFFFF', 'line-width': W(4.6, 7, 12) }),
     lyr('access', 'access', { 'line-color': C.ink, 'line-width': W(2.2, 3.2, 5.5), 'line-dasharray': [.1, 1.9] }),
@@ -205,7 +206,11 @@ export async function createMap(el, pad) {
     glow(lines) { if (!lines) { this.lit?.lines(null); return; } if (!this.lit) { this.lit = glow(); map.addLayer(this.lit, 'pick'); } this.lit.lines(lines); },
     glowTo(state) { if (this.lit) { Object.assign(this.lit.state, state); map.triggerRepaint(); } },
     spot(p) { at = p; dot.hidden = !p; place(); },
-    fit(b, pad, opt = {}) { map.fitBounds(b, { padding: pad, maxZoom: 15, duration: 700, ...opt }); },
+    /** A short way goes straight there, in step with the drawer. A long one rises on the way, to show where it leads. */
+    fit(b, pad, opt = {}) {
+      const o = { padding: pad, maxZoom: 15, duration: 700, ...opt }, to = map.cameraForBounds(b, o), near = to && Math.abs(to.zoom - map.getZoom()) < 1 && map.getBounds().contains(to.center);
+      map.fitBounds(b, near ? { ...o, linear: true, duration: Math.min(o.duration, 480), easing: t => 1 - (1 - t) ** 3 } : o);
+    },
     hills(done, sel, rocks) { set('hills', HILLS.map((h, i) => point(h.p, { id: h.id, name: h.name, h: String(h.h), minor: !h.seven, icon: rocks ? (h.rock ? 'hill-' + h.rock : 'hill') : done.has(h.id) ? 'hill-done' : 'hill', sel: h.id === sel || !!sel?.includes?.(h.id) && Array.isArray(sel), rank: i }))); },
     spots() { set('spots', SPOTS.map(s => point(s.p, { id: s.id, name: s.name, k: SPOT_SIGN[s.kind], kind: s.kind }))); },
     /** The places in the bare ground, and a circle around the one that is open. */
@@ -234,10 +239,10 @@ export async function createMap(el, pad) {
       if (on === 'forest' && !loaded.has(on)) { loaded.add(on); try { const u = `${D}${on}.geojson`, r = await fetch(u); if (!r.ok) throw 0; await r.arrayBuffer(); map.getSource(on).setData(u); /* read by the map's worker, so the screen stays smooth */ } catch { loaded.delete(on); return false; } }
       return true;
     },
-    /** Many routes at once are drawn thinner. */
-    busy(on) {
-      map.setPaintProperty('all', 'line-width', on ? THIN([1, 2, 4], [2.4, 3.6, 6]) : W(2.6, 3.8, 6)); map.setPaintProperty('all-case', 'line-width', on ? THIN([1.8, 3.4, 7], [4.2, 6.2, 10]) : W(4.6, 6.6, 10));
-      map.setPaintProperty('all', 'line-opacity', on ? ['case', ['get', 'thin'], .5, 1] : 1); map.setPaintProperty('all-case', 'line-opacity', on ? ['case', ['get', 'thin'], .5, .95] : .95);
+    /** Show or hide the routes of the Routes tab. They fade, and stay ready while hidden. A few on their own are drawn a little wider. */
+    routes(on, few) {
+      if (on) { map.setPaintProperty('all', 'line-width', few ? W(2.6, 3.8, 6) : W(2.4, 3.6, 6)); map.setPaintProperty('all-case', 'line-width', few ? W(4.6, 6.6, 10) : W(4.2, 6.2, 10)); }
+      for (const [l, o] of [['all', 1], ['all-case', .95], ['all-thin', .5], ['all-case-thin', .5]]) map.setPaintProperty(l, 'line-opacity', on ? o : 0);
     },
     /** A route appears and disappears softly. Its line is only removed once it has faded. */
     fade(on) {

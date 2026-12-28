@@ -6,6 +6,8 @@
  * far as that leaves a third of the screen to the map.
  * Gestures follow OnTrack and CFB Board: below full height any vertical drag moves the drawer; at full height the body
  * scrolls, and pulling down from its top moves the drawer. At peek it floats as a card; as it rises it joins the edges.
+ * It moves on its own as browser animations of position and opacity only, which stay even while the map keeps the page busy.
+ * For that the card and the panel that is joined to the edges are two surfaces, one fading over the other.
  */
 const GRAB = 20, OVER = 140, ORDER = ['peek', 'half', 'full'], RADIUS = 36, EDGE = 8;
 const still = matchMedia('(prefers-reduced-motion: reduce)');
@@ -26,11 +28,11 @@ export function morph(from, to) {
 }
 
 export function createSheet(el, bar, { onSnap, onBack, onDrop, onMove, canGoBack }) {
-  el.innerHTML = '<div class="surface"></div><div class="pages"></div><button class="grab" aria-label="Resize panel"></button>';
-  const [surface, pages, grab] = el.children, probe = document.createElement('div');
+  el.innerHTML = '<div class="surface float"></div><div class="surface dock"></div><div class="pages"></div><button class="grab" aria-label="Resize panel"></button>';
+  const [card, dock, pages, grab] = el.children, foot = document.createElement('i'), probe = document.createElement('div'); foot.className = 'foot'; bar.prepend(foot); el.style.visibility = 'hidden'; // until there is something to show
   probe.style.cssText = 'position:fixed;visibility:hidden;pointer-events:none;width:0;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)'; document.body.append(probe);
   let vh = 0, sb = 0, max = 0, H = { peek: 0, half: 0, full: 0 }, barTop = 0, snap = 'peek', page = null, body = null, opt = {};
-  let h = 0, frame = 0, from = null, shown = 0;
+  let h = 0, frame = 0, run = null, shown = 0;
   const wide = () => innerWidth >= 760;
 
   function measure() {
@@ -47,34 +49,37 @@ export function createSheet(el, bar, { onSnap, onBack, onDrop, onMove, canGoBack
     if (full - half < 60 || (opt.whole && full < vh * .72)) half = full; H = { peek, half, full }; body.style.height = `${full - peek}px`;
   }
   /** 0 = floating card, 1 = joined to the edges of the screen. */
-  const joined = () => clamp((h - H.peek) / 90);
-  let was = '';
-  function paint() {
-    if (wide()) { el.style.transform = pages.style.clipPath = surface.style.cssText = body.style.opacity = ''; bar.style.setProperty('--foot', 1); was = ''; onMove(0); return; }
-    let p = joined(); if (from) p = from.p + (p - from.p) * from.k; shown = p;
-    const m = EDGE * (1 - p), tall = p === 1 ? max + OVER : h - EDGE + (EDGE + 30) * p;
-    el.style.transform = `translate3d(0,${(max - h).toFixed(2)}px,0)`;
-    const look = `${p}|${tall}|${m}`; // once joined to the edges only the position changes, which costs next to nothing
-    if (look !== was) {
-      was = look; surface.style.cssText = `left:${m}px;right:${m}px;height:${tall}px;--a:${(.92 + .08 * p).toFixed(3)}`; surface.classList.toggle('solid', p === 1);
-      pages.style.clipPath = p === 1 ? '' : `inset(0 ${m}px ${Math.max(0, max + OVER - tall)}px ${m}px round ${RADIUS}px)`; bar.style.setProperty('--foot', p.toFixed(3));
-    }
-    body.style.opacity = clamp(p * 1.6);
-    onMove(h, clamp((h - vh * .6) / (max - vh * .6 || 1)));
+  const joined = h => clamp((h - H.peek) / 90);
+  const place = h => `translate3d(0,${(max - h).toFixed(2)}px,0)`, solid = p => clamp(p * 2), text = p => clamp(p * 2 - .5); // the panel is there before the words on it
+  const cut = h => { const to = `${Math.max(0, h - EDGE).toFixed(1)}px`; if (card.style.height !== to) card.style.height = to; };
+  const moved = () => onMove(h, clamp((h - vh * .6) / (max - vh * .6 || 1)));
+  function paint(p = joined(h)) {
+    if (wide()) { el.style.transform = card.style.height = body.style.opacity = ''; foot.style.opacity = 1; el.classList.remove('joined'); onMove(0); return; }
+    shown = p; el.style.transform = place(h); if (p < 1) cut(h); el.classList.toggle('joined', p === 1);
+    dock.style.opacity = foot.style.opacity = solid(p); body.style.opacity = text(p); moved();
   }
-  function stop() { cancelAnimationFrame(frame); cancelAnimationFrame(soon); frame = soon = 0; }
-  /** A critically damped spring that starts at the speed of the finger and can be caught at any time. */
-  function settle(speed = 0) {
+  /** Stop where it is now. */
+  function stop() {
+    cancelAnimationFrame(frame); cancelAnimationFrame(soon); frame = soon = 0; if (!run) return;
+    const now = run.now(); for (const a of run.all) a.cancel(); run = null; h = now.h; paint(now.p);
+  }
+  /** A critically damped spring that starts at the speed of the finger, or of the motion it takes over, and can be caught at any time. */
+  function settle(speed = run ? run.speed() : 0, rise = false) {
     stop(); const to = H[snap]; pages.classList.toggle('locked', !wide() && snap !== 'full'); el.dataset.snap = snap;
     if (snap !== 'full' && body?.scrollTop) body.scrollTo({ top: 0, behavior: still.matches || wide() ? 'auto' : 'smooth' });
-    if (still.matches || wide()) { h = to; from = null; return paint(); }
-    const w = 15, x0 = h - to, c = speed * 1000 + w * x0, t0 = performance.now(); from = { p: shown, k: 0 };
-    const step = now => {
-      const t = Math.max(0, now - t0) / 1000, e = Math.exp(-w * t), x = (x0 + c * t) * e; h = to + x; from.k = 1 - (1 + w * t) * e;
-      if (t > .3 && Math.abs(x) < .3 && from.k > .995) { h = to; from = null; frame = 0; return paint(); }
-      paint(); frame = requestAnimationFrame(step);
-    };
+    const x0 = h - to, p0 = shown, end = joined(to), odd = p0 - joined(h); // another page can have another low height, so the look may start a little off
+    if (still.matches || wide() || (Math.abs(x0) < .3 && Math.abs(speed) < .02 && Math.abs(p0 - end) < .005)) { h = to; return paint(); }
+    const w = 19, c = speed * 1000 + w * x0;
+    const at = ms => { const t = ms / 1000, e = Math.exp(-w * t), h = to + (x0 + c * t) * e; return { h, p: clamp(joined(h) + odd * (1 + w * t) * e) }; };
+    let ms = 300; while (ms < 1200 && (Math.abs(at(ms).h - to) > .3 || Math.abs(at(ms).p - end) > .005)) ms += 20;
+    const steps = Array.from({ length: ms / 20 + 1 }, (_, i) => i * 20 < ms ? at(i * 20) : { h: to, p: end }), go = (n, f) => n.animate(steps.map(f), { duration: ms, easing: 'linear', fill: 'both' });
+    const all = [go(el, s => ({ transform: place(s.h) })), go(dock, s => ({ opacity: solid(s.p) })), go(foot, s => ({ opacity: solid(s.p) })), go(body, s => ({ opacity: text(s.p) }))], time = () => Math.min(ms, +all[0].currentTime || 0);
+    const me = run = { all, now: () => at(time()), speed: () => (at(time() + 1).h - at(time()).h) };
+    el.classList.toggle('joined', p0 === 1 && end === 1); if (rise) cut(to);
+    // Only what the page itself has to draw follows here: the lower edge of the card and the buttons over the map.
+    const step = () => { if (run !== me) return; const t = time(), s = at(t); h = s.h; shown = s.p; if (s.p < 1 && !rise) cut(Math.max(h, at(t + 16).h)); moved(); frame = requestAnimationFrame(step); };
     frame = requestAnimationFrame(step);
+    all[0].onfinish = () => { if (run !== me) return; cancelAnimationFrame(frame); frame = 0; run = null; h = to; paint(); for (const a of all) a.cancel(); };
   }
   function set(s, speed = 0, quiet) { const was = snap; snap = s; settle(speed); if (!quiet && was !== s) onSnap(s); }
   function release(speed) {
@@ -84,7 +89,7 @@ export function createSheet(el, bar, { onSnap, onBack, onDrop, onMove, canGoBack
     set(s, speed);
   }
   let soon = 0; // a finger can report more often than the screen draws
-  const drag = raw => { from = null; h = raw > H.full ? H.full + (raw - H.full) * .22 : raw < H.peek ? H.peek - (H.peek - raw) * (opt.drop ? .8 : .22) : raw; soon ||= requestAnimationFrame(() => { soon = 0; paint(); }); };
+  const drag = raw => { h = raw > H.full ? H.full + (raw - H.full) * .22 : raw < H.peek ? H.peek - (H.peek - raw) * (opt.drop ? .8 : .22) : raw; soon ||= requestAnimationFrame(() => { soon = 0; paint(); }); };
 
   // ---------- touch
   let t = null, dragged = 0, edge = 0;
@@ -132,7 +137,7 @@ export function createSheet(el, bar, { onSnap, onBack, onDrop, onMove, canGoBack
   grab.addEventListener('click', () => step());
   function step() { const up = ORDER.find(s => H[s] > H[snap] + 4); set(up || (H.half < H.full - 4 ? 'half' : 'peek')); }
 
-  addEventListener('resize', () => { measure(); sizes(); stop(); h = H[snap]; from = null; paint(); });
+  addEventListener('resize', () => { stop(); measure(); sizes(); h = H[snap]; if (page) paint(); });
   measure();
 
   const fill = (n, { head, body: b }) => { n.firstElementChild.innerHTML = head; n.lastElementChild.firstElementChild.innerHTML = b; };
@@ -144,23 +149,23 @@ export function createSheet(el, bar, { onSnap, onBack, onDrop, onMove, canGoBack
     get target() { return H[snap]; }, get half() { return H.half; },
     /** Bring in new content. dir: 1 = deeper, -1 = back, 0 = another tab. */
     show(v, { dir = 0, to = 'half', scroll = 0 } = {}) {
-      const old = page; cancelAnimationFrame(glide); opt = v; page = blank(); fill(page, v); body = page.lastElementChild; pages.append(page);
+      const old = page, speed = run ? run.speed() : 0; cancelAnimationFrame(glide); stop(); opt = v; page = blank(); fill(page, v); body = page.lastElementChild; pages.append(page);
       body.addEventListener('scroll', e => e.target.parentNode.classList.toggle('scrolled', e.target.scrollTop > 4), { passive: true });
       sizes(); if (H[to] === H.full && to !== 'peek') to = 'full'; snap = to; if (snap === 'full') body.scrollTop = scroll;
       if (old) {
         old.inert = true; old.style.pointerEvents = 'none'; const x = edge; edge = 0;
         if (still.matches) old.remove();
         else {
-          old.animate([{ opacity: old.style.opacity || 1, transform: `translateX(${x}px)` }, { opacity: 0, transform: `translateX(${x ? x + 90 : -36 * dir}px)` }], { duration: 130, easing: 'ease-out', fill: 'forwards' }).finished.catch(() => {}).then(() => old.remove());
-          page.animate([{ opacity: 0, transform: `translateX(${x ? -24 : 36 * dir}px)` }, { opacity: 1, transform: 'none' }], { duration: 280, delay: 40, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'backwards' });
+          old.animate([{ opacity: old.style.opacity || 1, transform: `translateX(${x}px)` }, { opacity: 0, transform: `translateX(${x ? x + 90 : -36 * dir}px)` }], { duration: 100, easing: 'ease-out', fill: 'forwards' }).finished.catch(() => {}).then(() => old.remove());
+          page.animate([{ opacity: 0, transform: `translateX(${x ? -24 : 36 * dir}px)` }, { opacity: 1, transform: 'none' }], { duration: 260, delay: 60, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'backwards' });
         }
-      } else h = H[to] * .4;
-      settle();
+      } else { el.style.visibility = ''; if (!still.matches) page.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220, delay: 160, easing: 'ease-out', fill: 'backwards' }); } // the words come once the card is nearly in place, not over the tabs
+      settle(speed, !old);
     },
     /** New facts on the same screen: change only what differs. */
     update(v) {
       opt = v; const next = blank(); fill(next, v); morph(page.firstElementChild, next.firstElementChild); morph(body.firstElementChild, next.lastElementChild.firstElementChild);
-      if (t?.mode === 'sheet') return; const was = H[snap]; sizes(); if (Math.abs(H[snap] - was) > .5) settle(); else paint();
+      if (t?.mode === 'sheet') return; const was = H[snap]; sizes(); if (Math.abs(H[snap] - was) > .5) settle(); else if (!run) paint();
     },
   };
 }

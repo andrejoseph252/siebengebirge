@@ -67,6 +67,8 @@ Walks, saved routes, notes and photos stay in your browser and are never sent an
 - The first view is kept as a picture in the browser. `index.html` shows it at once, and the live map takes its place when it is ready.
 - `index.html` names every file in `js/`, so that all of them load side by side. A test checks the list.
 - Pictures on the map stay in memory unpacked (4 bytes per pixel), so they are no larger than they need to be, and those of a layer are only added when it is switched on.
+- The drawer moves as browser animations of position and opacity (`settle()` in `js/sheet.js`), which stay even while the map keeps the page busy. Do not move it, or change its size, frame by frame from a script.
+- The lines of the Routes tab are built shortly after the app has opened and only faded in when the tab is pressed.
 
 A path segment counts as walked when a track stays within 40 m of it for at least 80% of its length.
 
