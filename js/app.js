@@ -10,6 +10,8 @@ import { BUILT } from './version.js';
 import { createMap, line, point, C } from './map.js';
 import { grab } from './tiles.js';
 import { PALETTE, ROCK_COLOR } from './colors.js';
+import { heightAt } from './section.js';
+import { slide } from './scrub.js';
 import { GROUND } from './ground.js';
 import { readRock } from './near.js';
 import { about as bareInfo, kept as keptBare, keepAll } from './bare.js';
@@ -301,16 +303,36 @@ function chart(r, at, small) {
   if (at != null) g += `<circle cx="${X(at)}" cy="${Y(zat(at))}" r="6.500" fill="${C.blue}" stroke="#fff" stroke-width="2.5"/>`;
   if (!small) {
     for (const p of f.hills) g += `<circle cx="${X(p.at)}" cy="${Y(zat(p.at))}" r="4" fill="${own}" stroke="#fff" stroke-width="2"/>`;
-    const p = [...f.hills].sort((m, n) => n.h - m.h)[0], d = p ? p.at : f.d[f.z.indexOf(hi)];
-    g += `<g id="mark">${mark(X(d), Y(zat(d)), p ? `${p.name}, ${p.h} m` : `${Math.round(hi)} m`, w, top + h, own)}</g><text x="0" y="${top + h + 18}">Start</text><text x="${w}" y="${top + h + 18}" text-anchor="end">${km(f.len)}</text>`;
+    const p = [...f.hills].sort((m, n) => n.h - m.h)[0], on = along(), d = on != null ? Math.min(f.len, on) : p ? p.at : f.d[f.z.indexOf(hi)];
+    g += `<g id="mark">${mark(X(d), Y(zat(d)), on != null ? `${km(d)}, ${Math.round(zat(d))} m` : p ? `${p.name}, ${p.h} m` : `${Math.round(hi)} m`, w, top + h, on != null ? C.ink : own)}</g><text x="0" y="${top + h + 18}">Start</text><text x="${w}" y="${top + h + 18}" text-anchor="end">${km(f.len)}</text>`;
   }
   return `<div class="chart" ${small ? '' : 'id="chart"'}><svg viewBox="0 0 ${w} ${top + h + (small ? 0 : 22)}" width="100%" style="overflow:visible" role="img" aria-label="Height profile, from ${Math.round(lo)} to ${Math.round(hi)} metres">${g}</svg></div>`;
 }
 function mark(x, y, t, w, base, own) { const tw = t.length * 7 + 22, l = Math.max(0, Math.min(w - tw, x - tw / 2)); return `<path d="M${x},26V${base}" stroke="${C.ink}" opacity=".35"/><circle cx="${x}" cy="${y}" r="5.500" fill="${own}" stroke="#fff" stroke-width="2.500"/><rect x="${l}" width="${tw}" height="27" rx="13.500" fill="${C.ink}"/><text x="${l + tw / 2}" y="18" text-anchor="middle" style="stroke:none;fill:#fff;font-size:13px;font-weight:600">${esc(t)}</text>`; }
+/** How far along the open route the finger last was, in meters. */
+const along = () => ui.along?.path === stack.at(-1)?.path ? ui.along?.d : null;
+/** A finger on the height profile shows the same spot on the map. */
 function scrub(r) {
-  const el = drawer.body.querySelector('#chart'); if (!el) return; const svg = el.querySelector('svg'), f = facts(r), lo = Math.min(...f.z), hi = Math.max(...f.z), a = Math.floor((lo - 15) / 50) * 50, b = Math.max(hi + 12, a + 120);
-  const mv = e => { const q = svg.getBoundingClientRect(), t = Math.max(0, Math.min(1, (e.clientX - q.left) / q.width)), z = f.z[Math.round(t * (f.z.length - 1))]; el.querySelector('#mark').innerHTML = mark(t * 362, 152 - (z - a) / (b - a) * 108, `${km(t * f.len)}, ${Math.round(z)} m`, 362, 152, colorOf(r)); M.set('cursor', [point(pointAt(r.pts, f.cum, t * f.len))]); };
-  el.onpointerdown = e => { el.setPointerCapture(e.pointerId); mv(e); }; el.onpointermove = e => { if (sheet.classList.contains('dragging')) return; if (e.pointerType === 'mouse' || e.buttons) mv(e); };
+  const el = drawer.body.querySelector('#chart'), f = facts(r); if (along() != null) M.spot(pointAt(r.pts, f.cum, along())); if (!el) return;
+  const svg = el.querySelector('svg'), lo = Math.min(...f.z), hi = Math.max(...f.z), a = Math.floor((lo - 15) / 50) * 50, b = Math.max(hi + 12, a + 120);
+  slide(el, { start: uncover, move: x => {
+    const q = svg.getBoundingClientRect(), t = Math.max(0, Math.min(1, (x - q.left) / q.width)), z = heightAt(f, t * f.len); ui.along = { path: stack.at(-1).path, d: t * f.len };
+    el.querySelector('#mark').innerHTML = mark(t * 362, 152 - (z - a) / (b - a) * 108, `${km(t * f.len)}, ${Math.round(z)} m`, 362, 152, C.ink); spotAt(pointAt(r.pts, f.cum, t * f.len));
+  } });
+}
+/** The open drawer covers the map, so it comes down to where both can be seen. */
+function uncover() { if (!drawer.wide && drawer.snap === 'full') drawer.set('half'); }
+let chase = 0;
+/** Mark a spot of the route on the map. When the map was moved away from it, the map comes along. */
+function spotAt(p) {
+  M.spot(p); cancelAnimationFrame(chase); let n = 0; const q = room(), over = (v, a, b) => v < a ? v - a : v > b ? v - b : 0;
+  const step = () => {
+    if (M.map.isMoving()) { if (++n < 90) chase = requestAnimationFrame(step); return; } // the route is just being brought into view
+    const { x, y } = M.map.project(p), dx = over(x, q.left - 20, innerWidth - q.right + 20), dy = over(y, q.top - 20, innerHeight - q.bottom + 10); if (Math.hypot(dx, dy) < 1 || ++n > 90) return;
+    if (ui.follow) { ui.follow = false; $('#locateBtn').setAttribute('aria-pressed', 'false'); }
+    const k = Math.hypot(dx, dy) < 3 || matchMedia('(prefers-reduced-motion: reduce)').matches ? 1 : .22; M.map.panBy([dx * k, dy * k], { duration: 0 }); chase = requestAnimationFrame(step);
+  };
+  step();
 }
 
 // ---------- screens
@@ -433,7 +455,7 @@ const views = {
   /** One past walk. */
   track(id) {
     const t = data.tracks.find(t => t.id === id), r = t && walkLine(id); if (!r) return views.map(); const f = facts(r), finds = nb.ofWalk(t).map(e => e.n), first = net && Math.min(f.len, gained(t));
-    return { tint: C.walked, head: `${title(esc(t.name), new Date(t.date).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', ...TZ }))}${metrics([[km(f.len), 'Distance'], [`${Math.round(f.up / 10) * 10} m`, 'Climb'], [first ? km(first) : '0 km', 'First time']])}`,
+    return { see: '#chart', tint: C.walked, head: `${title(esc(t.name), new Date(t.date).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', ...TZ }))}${metrics([[km(f.len), 'Distance'], [`${Math.round(f.up / 10) * 10} m`, 'Climb'], [first ? km(first) : '0 km', 'First time']])}`,
       body: `${chart(r)}
     ${f.hills.length ? `<h2>Hills</h2><div class="group">${f.hills.map(h => row('go', 'place/' + h.id, pinIcon(h.rock), h.name, `${h.h} m`)).join('')}</div>` : ''}
     <h2>Records</h2>${finds.length ? nb.grid(finds) : '<p class="sub">Photos and notes from this day will show here.</p>'}
@@ -482,10 +504,10 @@ const views = {
   route(id) {
     const r = findRoute(id); if (!r) return views.routes(); const f = facts(r), saved = data.routes.includes(r), D = door(r), g = facts(D), { a, b } = picked(r), P = plans().find(p => p.route === id), kind = f.loop ? 'loop' : 'one way', on = P?.date || germanDay(), ss = sunset(on), latest = ss && new Date(Math.floor((ss - g.min * 6e4) / 3e5) * 3e5);
     const about = ABOUT[r.info?.id || r.official]; const said = r.info && [r.info.lenText, r.info.climbText && `${r.info.climbText} of climb`, r.info.time].filter(Boolean).join(', ');
-    return { tint: colorOf(r), head: `${title(`${r.info?.no ? `<i class="sign" aria-hidden="true">${r.info.no}</i>` : ''}${esc(r.name)}`, r.info ? /loop/i.test(r.info.g) ? esc(groupName(r.info)) : `${esc(groupName(r.info))}, ${kind}` : kind[0].toUpperCase() + kind.slice(1))}${routeMetrics(f)}`,
-      body: `${strip(picsOn(D))}${about ? `<p class="about">${esc(about.t)}</p>` : r.info?.note ? `<p class="about">${esc(r.info.note)}</p>` : ''}${about?.u || about?.s ? `<p class="note">${esc([about.u, about.s].filter(Boolean).join(' '))}</p>` : ''}
-    ${chart(begun(r))}<div class="key">${newOld(f, colorOf(r))}${f.off > 150 ? `<span style="--c:#A9B2AB">${km(f.off)} off the reserve paths</span>` : ''}</div>
+    return { see: '#chart', tint: colorOf(r), head: `${title(`${r.info?.no ? `<i class="sign" aria-hidden="true">${r.info.no}</i>` : ''}${esc(r.name)}`, r.info ? /loop/i.test(r.info.g) ? esc(groupName(r.info)) : `${esc(groupName(r.info))}, ${kind}` : kind[0].toUpperCase() + kind.slice(1))}${routeMetrics(f)}`,
+      body: `${chart(begun(r))}<div class="key">${newOld(f, colorOf(r))}${f.off > 150 ? `<span style="--c:#A9B2AB">${km(f.off)} off the reserve paths</span>` : ''}</div>
     ${f.shut ? '<p class="note alert">This route uses a path you marked as closed.</p>' : ''}
+    ${strip(picsOn(D))}${about ? `<p class="about">${esc(about.t)}</p>` : r.info?.note ? `<p class="about">${esc(r.info.note)}</p>` : ''}${about?.u || about?.s ? `<p class="note">${esc([about.u, about.s].filter(Boolean).join(' '))}</p>` : ''}
     <div class="btns small"><button class="btn" data-act="cutOpen" data-arg="${esc(r.id)}">${ico('hill', 19)}Rock and trees along it</button></div>
     <h2>${b ? 'Start and end' : 'Where to start'}</h2>${a || b ? `<div class="group">${a ? halfRow(r, a, f.loop ? '' : 'Start') : ''}${b ? halfRow(r, b, 'End') : ''}${a && !P ? (n => n ? row('go', 'stop/' + a.s, dot('time'), `${n.tomorrow ? 'Tomorrow at' : 'Next ride at'} ${toTime(n.at)}`, `From ${stopName(data.settings.home)}, there at ${toTime(n.end)}`) : '')(nextRide(a.s)) : ''}</div>${g.len - f.len > 100 ? `<p class="note">${km(g.len)} and ${hm(g.min)} from stop to stop.</p>` : ''}` : ''}
     ${wayList(r, D)}
@@ -629,7 +651,7 @@ const views = {
   },
 };
 const nb = createNotebook({
-  data, save, ui, esc, ico, row, title, km, day, clock, uid, ask, toast, show, hide, facts, walkLine, pinIcon, go: (...a) => go(...a), back: () => back(), render: f => render(f), climbed: () => climbed, map: () => M.map, setMap: (...a) => M.set(...a), inWalk: () => !!ui.walk && ui.view === 'walk',
+  data, save, ui, esc, ico, row, title, km, day, clock, uid, ask, toast, show, hide, facts, walkLine, pinIcon, go: (...a) => go(...a), back: () => back(), render: f => render(f), climbed: () => climbed, map: () => M.map, spot: p => M.spot(p), spotAt: p => spotAt(p), uncover: () => uncover(), inWalk: () => !!ui.walk && ui.view === 'walk',
   /** Any walk or route by its id; without one, the next idea. */ routeAt: id => id ? walkLine(id) || (id === ui.home?.id ? ui.home : findRoute(id)) : ui.home ||= makeLoop(data.settings.start, data.settings.km, 1 + plans().length), routeGroups: () => [...(data.routes.length ? [['Your routes', data.routes]] : []), ...[...new Set(official.map(o => o.g))].map(g => [g, official.filter(o => o.g === g && lines[o.id])]).filter(g => g[1].length)], shape: (...a) => shape(...a), share: (...a) => share(...a), dem: () => dem, grounds, zoomTo: pts => { ui.free = true; M.fit(bounds(pts), room(), { maxZoom: 17 }); wholeBtn(); },
   changed: () => { nb.answers(); drawPins(); }, top: () => { drawer.body.scrollTop = 0; }, /** Views that belong with the map leave room for it; the others keep their height. */
   rise: low => { if (!drawer.wide && (low ? drawer.snap !== 'half' : drawer.snap === 'peek')) drawer.set('half'); },
@@ -693,7 +715,7 @@ function render(reframe) { const v = now(); bars(v); drawer.update(v); overlay()
 function overlay() {
   const r = routeOf(), all = ui.view === 'routes' || ui.view === 'group', only = group(); drawRoute(r, ui.view === 'walk' ? ui.walk?.at : null); { const k = wanted(), t = ui.view === 'trace' ? ui.arg : null; if (k !== overlay.ground) applyGround(); else if (k === 'bare') legend(); if (t !== overlay.trace) { overlay.trace = t; M.traces(TRACES, t); } } drawHills(); const sel = ui.view === 'stop' ? ui.arg : null; if (sel !== overlay.stop) { overlay.stop = sel; M.halts(STOPS.stops, sel); }
   if (r || ui.view === 'draw') M.set('stops', ui.view === 'draw' ? ui.draw?.stops.map(s => point(s.p)) || [] : ui.view === 'track' || ui.view === 'section' || r.stop || picked(r).a ? [] : [point(r.pts[0])]); drawWay(ui.view === 'walk' || ui.view === 'draw' || ui.view === 'track' || ui.view === 'section' ? null : r);
-  M.set('pick', ui.view === 'path' && net?.edges[ui.arg] ? [line(net.edges[ui.arg].pts)] : []); { const x = ui.view === 'step' && stepAt(ui.arg); M.set('cursor', x ? [point(x.p)] : []); }
+  M.set('pick', ui.view === 'path' && net?.edges[ui.arg] ? [line(net.edges[ui.arg].pts)] : []); { const x = ui.view === 'step' && stepAt(ui.arg); M.set('cursor', x ? [point(x.p)] : []); } if (ui.view !== 'section' && along() == null) M.spot(null);
   for (const l of ['walked', 'walked-case']) M.map.setPaintProperty(l, 'line-opacity', r && ui.view !== 'section' ? .4 : 1);
   // On the Routes tab the map shows the same routes as the list.
   M.busy(only === 'all'); const key = all ? only + data.routes.length : ''; if (key !== overlay.key) {

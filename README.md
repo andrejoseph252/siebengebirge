@@ -39,6 +39,7 @@ Walks, saved routes, notes and photos stay in your browser and are never sent an
 | `data/pics.json`, `pics/` | Photos of places, all from Wikimedia Commons under free licences: `at` the place, `f` the file, `t` caption, `by` photographer, `ln` and `lic` licence, `src` the original's page, `p` its pin on the map, `x` set when that is the recorded spot of the camera, `o` what is known about the spot. Only photos that may be reused belong here |
 | `js/content.js` | Hills, places, rock, forest and rules |
 | `js/notebook.js` | The notebook: numbered records, cross-sections, the field guide, open questions and sources |
+| `js/scrub.js` | A finger along a height profile or cross-section, shown on the map at the same time. The profile comes first on a page so that both fit at half height; from full height the drawer comes down |
 | `js/section.js`, `js/site.js` | A walk measured every 25 m for height, rock and trees, and the readings of one spot |
 | `js/problems.js`, `js/refs.js` | The published questions, and the numbered list of sources behind every statement |
 | `data/sightings.json` | iNaturalist open data of 27 November 2026, research grade: sightings per month, and by mapped rock where the position is exact to 100 m and inside the reserve |

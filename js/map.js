@@ -185,11 +185,15 @@ export async function createMap(el, pad) {
   // What a closer look needs comes in once the overview stands.
   const closer = () => { pack('near').catch(() => {}); fetch(`${D}places.geojson`).then(r => r.json()).then(j => { const own = SPOTS.map(s => s.p); j.features = j.features.filter(f => f.properties.k === 'bench' || !own.some(p => Math.hypot((p[0] - f.geometry.coordinates[0]) * 70550, (p[1] - f.geometry.coordinates[1]) * 111230) < 60)); map.getSource('places').setData(j); }).catch(() => addEventListener('online', closer, { once: true })); };
   map.once('idle', closer); addEventListener('online', () => map.refreshTiles('land')); // tiles that could not be fetched get another try
+  // The spot a finger points at on a height profile. It lies above the photos, and moves without waiting for the map.
+  const dot = document.createElement('i'); dot.className = 'spot'; dot.hidden = true; map.getCanvasContainer().append(dot); let at = null;
+  const place = () => { if (at) { const { x, y } = map.project(at); dot.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`; } }; map.on('move', place); map.on('resize', place);
   const loaded = new Set(), last = {}; let gone;
   /** Screens hand over all they show every time. Only what has changed goes to the map, because everything else would be cut and placed again for nothing. */
   const set = (id, f) => { const now = JSON.stringify(f); if (last[id] === now || !f.length && last[id] === undefined) return; last[id] = now; map.getSource(id).setData(fc(f)); };
   return {
     map, set, first: pack('far').catch(() => {}),
+    spot(p) { at = p; dot.hidden = !p; place(); },
     fit(b, pad, opt = {}) { map.fitBounds(b, { padding: pad, maxZoom: 15, duration: 700, ...opt }); },
     hills(done, sel, rocks) { set('hills', HILLS.map((h, i) => point(h.p, { id: h.id, name: h.name, h: String(h.h), minor: !h.seven, icon: rocks ? (h.rock ? 'hill-' + h.rock : 'hill') : done.has(h.id) ? 'hill-done' : 'hill', sel: h.id === sel || !!sel?.includes?.(h.id) && Array.isArray(sel), rank: i }))); },
     spots() { set('spots', SPOTS.map(s => point(s.p, { id: s.id, name: s.name, k: SPOT_SIGN[s.kind], kind: s.kind }))); },

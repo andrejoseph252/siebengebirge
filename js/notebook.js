@@ -11,9 +11,9 @@ import { thumb, picture, shrink, putPhoto, exif } from './photos.js';
 import { lookCloser, retake } from './camera.js';
 import { readSite, verdict } from './site.js';
 import { measure, drawSection, heightAt, shares, runs } from './section.js';
+import { slide } from './scrub.js';
 import { REFS, cite } from './refs.js';
 import { PROBLEMS } from './problems.js';
-import { point } from './map.js';
 
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const ROCK = GROUND.rock.classes, TREES = GROUND.forest.classes, low = t => t[0].toLowerCase() + t.slice(1), colorsOf = c => Object.fromEntries(Object.entries(c).map(([k, v]) => [k, v[0]])), PAINT = { rock: colorsOf(ROCK), forest: colorsOf(TREES) };
@@ -168,7 +168,7 @@ export function createNotebook(x) {
     },
     section(id) {
       const c = sectionOf(id); if (!c) return { bar: 'tabs', head: title('Cross-section'), body: '<p class="sub">Your walks will appear here.</p>' }; const d = sectionFor(c), f = facts(c.r); if (d && (ui.at == null || ui.cut !== c.id)) { ui.cut = c.id; ui.at = d.m.reduce((a, q) => q.z > a.z ? q : a).d; }
-      return { bar: 'tabs', head: title('Cross-section', `${esc(c.t ? c.t.name : c.r.name)}${c.t ? `, ${day(c.t.date)}` : ''}`), body: `${d ? `<div class="sx" id="sx" data-key="${esc(d.key)}">${d.html}</div><div class="rd" id="rd">${here(d)}</div>` : wait}
+      return { bar: 'tabs', see: '#rd', head: title('Cross-section', `${esc(c.t ? c.t.name : c.r.name)}${c.t ? `, ${day(c.t.date)}` : ''}`), body: `${d ? `<div class="sx" id="sx" data-key="${esc(d.key)}">${d.html}</div><div class="rd" id="rd">${here(d)}</div>` : wait}
       <div class="group" style="margin:16px 0 4px">${row('go', 'choose', `<span class="tile">${ico('route', 21)}</span>`, 'Another walk or route', 'Any of them can be cut like this')}</div>
       ${d ? `${shareTable(d, 'rock', ROCK, 'Filled or quarried ground', 'Rock at the surface')}${shareTable(d, 'forest', TREES, 'No forest', 'Trees')}
       ${d.finds.length ? `<h2>Records along the way</h2><table class="tb rec"><tbody>${d.finds.sort((a, b) => a.at - b.at).map(e => recRow(e.n, e.at)).join('')}</tbody></table>` : ''}
@@ -290,10 +290,9 @@ export function createNotebook(x) {
       rib.onkeydown = e => { const s = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (s) { e.preventDefault(); const m = Math.max(1, Math.min(12, (ui.from === ui.till ? ui.from : s > 0 ? 0 : 13) + s)); set(m, m); } };
     }
     const sx = body.querySelector('#sx'); if (sx && drawn) {
-      const d = drawn, r = sectionOf()?.r, hair = sx.querySelector('#hair'), show = () => { const X = d.X(ui.at), z = heightAt(d.f, ui.at); hair.firstChild.setAttribute('transform', `translate(${X},0)`); hair.lastChild.setAttribute('transform', `translate(${X},${d.Y(z)})`); const h = here(d), el = body.querySelector('#rd'); if (el.was !== h) el.innerHTML = el.was = h; if (r) x.setMap('cursor', [point(pointAt(r.pts, d.f.cum, ui.at))]); };
-      const mv = e => { ui.at = d.at((e.clientX - sx.getBoundingClientRect().left) * d.w / sx.clientWidth); show(); }; show();
-      sx.onpointerdown = e => { sx.setPointerCapture(e.pointerId); sx.from = [e.clientX, e.clientY, e.target.closest('[data-find]')?.dataset.find]; mv(e); }; sx.onpointermove = e => { if (sheet.classList.contains('dragging')) return; if (e.pointerType === 'mouse' || e.buttons) mv(e); };
-      sx.onpointerup = e => { const [a, b, id] = sx.from || []; if (id && Math.hypot(e.clientX - a, e.clientY - b) < 7) go('find/' + id); };
+      const d = drawn, r = sectionOf()?.r, hair = sx.querySelector('#hair'), show = moved => { const X = d.X(ui.at), z = heightAt(d.f, ui.at); hair.firstChild.setAttribute('transform', `translate(${X},0)`); hair.lastChild.setAttribute('transform', `translate(${X},${d.Y(z)})`); const h = here(d), el = body.querySelector('#rd'); if (el.was !== h) el.innerHTML = el.was = h; if (r) (moved ? x.spotAt : x.spot)(pointAt(r.pts, d.f.cum, ui.at)); };
+      const mv = cx => { ui.at = d.at((cx - sx.getBoundingClientRect().left) * d.w / sx.clientWidth); show(true); }; show();
+      slide(sx, { start: x.uncover, move: mv, tap: e => { const id = e.target.closest('[data-find]')?.dataset.find; if (id) go('find/' + id); return !!id; } });
     }
     if (ui.view === 'sources' && ui.arg && body.at !== ui.arg) { body.at = ui.arg; body.querySelector('#ref-' + ui.arg)?.scrollIntoView({ block: 'center' }); }
     const two = body.querySelector('#two'); if (two) {

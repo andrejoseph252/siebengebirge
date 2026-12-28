@@ -2,7 +2,8 @@
  * The drawer. One panel stays on screen for the whole app and only its content changes. It has three parts that never
  * trade places: a head that stays in view, a body that scrolls, and the bar at the bottom of the screen (tabs or actions).
  * Three heights: peek shows head and bar, half is the same height on every screen, full leaves a strip of map.
- * A view with `whole` is short and shows all of itself at half height.
+ * A view with `whole` is short and shows all of itself at half height. `see` names a part that half height should reach, as
+ * far as that leaves a third of the screen to the map.
  * Gestures follow OnTrack and CFB Board: below full height any vertical drag moves the drawer; at full height the body
  * scrolls, and pulling down from its top moves the drawer. At peek it floats as a card; as it rises it joins the edges.
  */
@@ -42,6 +43,7 @@ export function createSheet(el, bar, { onSnap, onBack, onDrop, onMove, canGoBack
     const top = GRAB + head.offsetHeight, rest = inner.childElementCount ? inner.offsetHeight : 0;
     if (wide()) { body.style.height = ''; return; }
     const peek = Math.min(max, top + barTop), full = Math.min(max, peek + rest); let half = clamp(Math.max(Math.round(vh * .5), Math.min(400, vh * .62)), peek, full);
+    const see = opt.see && page.querySelector(opt.see); if (see) half = clamp(Math.min(GRAB + see.getBoundingClientRect().bottom - page.getBoundingClientRect().top + body.scrollTop + barTop + 8, vh * .66), half, full);
     if (full - half < 60 || (opt.whole && full < vh * .72)) half = full; H = { peek, half, full }; body.style.height = `${full - peek}px`;
   }
   /** 0 = floating card, 1 = joined to the edges of the screen. */
@@ -89,8 +91,8 @@ export function createSheet(el, bar, { onSnap, onBack, onDrop, onMove, canGoBack
   const track = (e, at) => { const dt = Math.max(1, e.timeStamp - t.time); t.v = t.v * .4 + (at - t.last) / dt * .6; t.last = at; t.time = e.timeStamp; };
   const start = e => {
     if (wide() || e.touches.length !== 1 || e.target.closest('input, textarea, select, .hold')) { t = null; return; }
-    const p = e.touches[0], caught = !!frame && Math.abs(h - H[snap]) > 12; if (caught) stop(); // nearly at rest: a quick tap still counts cancelAnimationFrame(glide);
-    t = { x: p.clientX, y: p.clientY, h, caught, mode: p.clientX < 28 && canGoBack() ? 'edge' : null, last: p.clientX < 28 && canGoBack() ? p.clientX : p.clientY, time: e.timeStamp, v: 0, bar: !!e.target.closest('.grab, #bar') };
+    const p = e.touches[0], caught = !!frame && Math.abs(h - H[snap]) > 12, side = p.clientX < 28 && canGoBack() && !e.target.closest('.chart') /* the start of a route is right at the edge */; if (caught) stop(); // nearly at rest: a quick tap still counts cancelAnimationFrame(glide);
+    t = { x: p.clientX, y: p.clientY, h, caught, mode: side ? 'edge' : null, last: side ? p.clientX : p.clientY, time: e.timeStamp, v: 0, bar: !!e.target.closest('.grab, #bar') };
   };
   const move = e => {
     if (!t) return; const p = e.touches[0], dx = p.clientX - t.x, dy = p.clientY - t.y;
