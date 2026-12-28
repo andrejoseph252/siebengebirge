@@ -3,6 +3,7 @@ import { buildNetwork, coverage, snap, routeThrough, legsToLine, suggestLoop } f
 import { data, load, save, backup, restore } from './store.js';
 import { HILLS, SPOTS, STARTS, ROCKS, THEMES, RULES } from './content.js';
 import { sunset } from './sun.js';
+import { ASK, WET, KIND as SAY, readSky, hourOf, isWet, kindOf, light, dayHours, dayTemps, outlook, nextDay, glance, days, at, onTheWay, clockAt } from './sky.js';
 import { germanDay, germanTime, moment, toMin, toTime, weekday, plusDays, startAt, fromStop, minutesTo, toIcs } from './plan.js';
 import { makeTimes } from './times.js';
 import { watch as stayCurrent, bring, reload } from './update.js';
@@ -335,6 +336,77 @@ function spotAt(p) {
   step();
 }
 
+// ---------- weather and sun
+/* A forecast for the hills as a whole. It is fetched for two fixed spots, never for where the phone is, and the last one stays on the phone. */
+let SKY = null; try { SKY = JSON.parse(localStorage.sky || 'null'); } catch { /* none yet */ }
+const WX = (() => {
+  const cloud = (y = 0, c = '#8E9C94') => `<path d="M7.200 ${17.6 + y}a4.100 4.100 0 0 1-.5-8.150 5.500 5.500 0 0 1 10.500-1A4.600 4.600 0 0 1 16.900 ${17.6 + y}Z" fill="${c}"/>`, drops = `<path d="M8.600 17.300l-1.200 3.200M12.600 17.300l-1.200 3.200M16.600 17.300l-1.200 3.200" stroke="#2178A8" stroke-width="2" stroke-linecap="round"/>`, rays = [0, 45, 90, 135, 180, 225, 270, 315].map(a => `<path d="M12 2.300v2.300" transform="rotate(${a} 12 12)"/>`).join('');
+  return { sun: `<circle cx="12" cy="12" r="4.700" fill="#E9A400"/><g stroke="#E9A400" stroke-width="2" stroke-linecap="round">${rays}</g>`, part: `<circle cx="15.800" cy="8.200" r="4.500" fill="#E9A400"/><path d="M6.600 19.200a3.800 3.800 0 0 1-.4-7.550 5.100 5.100 0 0 1 9.700-.9 4.250 4.250 0 0 1-.3 8.450Z" fill="#8E9C94" stroke="#FCFDFA" stroke-width="1.600"/>`, cloud: cloud(1), drizzle: cloud(-2.6) + '<path d="M9.900 17.300l-1.200 3.200M14.900 17.300l-1.200 3.200" stroke="#2178A8" stroke-width="2" stroke-linecap="round"/>', rain: cloud(-2.6, '#74827B') + drops, snow: cloud(-2.6) + '<g fill="#5FA3C4"><circle cx="8" cy="18" r="1.400"/><circle cx="12" cy="20.500" r="1.400"/><circle cx="16" cy="18" r="1.400"/></g>', fog: '<g stroke="#8E9C94" stroke-width="2.200" stroke-linecap="round"><path d="M6 8h12M4 12.500h13M7 17h12"/></g>', storm: cloud(-2.6, '#74827B') + '<path d="M12.800 14l-3.300 4.500h3l-1.300 4 4.300-5.500h-3l1.300-3Z" fill="#E9A400"/>' };
+})();
+const wx = (k, s = 24) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" aria-hidden="true">${WX[k]}</svg>`;
+const SKY_COLOR = { sun: '#F0B429', part: '#F6DC9A', cloud: '#C6CEC8', fog: '#DADFD9', drizzle: '#7FB3D0', rain: '#2178A8', snow: '#9CCBE0', storm: '#4A5296' };
+let asking = 0;
+async function fetchSky() {
+  if (asking > Date.now() - 2e4 || SKY && Date.now() - SKY.at < 27e5 || document.hidden) return drawSky(); asking = Date.now();
+  try { const r = await fetch(ASK, { signal: AbortSignal.timeout?.(15000), referrerPolicy: 'no-referrer', credentials: 'omit' }); if (!r.ok) throw 0; SKY = readSky(await r.json()); try { localStorage.sky = JSON.stringify(SKY); } catch { /* no room: it is asked again next time */ } } catch { /* the last one stays */ }
+  drawSky(); if (stack.length && !stack.at(-1).menu && ['sky', 'route', 'plan'].includes(ui.view)) render();
+}
+/** The glance at the weather on the opening screen. */
+function drawSky() {
+  const el = $('#sky'), g = SKY && glance(SKY), on = !!g && ui.view === 'map' && !stack.at(-1)?.menu && !ui.walk; el.classList.toggle('away', !on); el.inert = !on; if (!g) return;
+  const t = `${wx(g.kind, 30)}<span><b>${g.t}</b>${g.said}</span>`; if (el.was !== t) { el.innerHTML = el.was = t; el.setAttribute('aria-label', `Weather. ${g.t} ${g.said}`); }
+}
+const skyDay = () => ui.arg || nextDay().day, sayDay = d => d === germanDay() ? 'Today' : d === plusDays(germanDay(), 1) ? 'Tomorrow' : longDay(d);
+const longF = format({ weekday: 'long', day: 'numeric', month: 'long' }), longDay = d => longF(new Date(d + 'T12:00:00Z'));
+/** The minute the finger is at. A day opens at the present, or at noon. */
+function skyMin(day) { if (ui.sky?.day !== day) { const m = nowMin(), { rise, set } = light(day); ui.sky = { day, min: ui.sky && !(day === germanDay() && ui.sky.day !== day) ? Math.max(rise, Math.min(set, ui.sky.min)) : day === germanDay() && m > rise && m < set ? Math.round(m / 5) * 5 : 720 }; } return ui.sky.min; }
+const span24 = day => { const { rise, set } = light(day); return { rise, set, a: Math.floor(rise / 60), b: Math.ceil(set / 60) }; };
+/** The hours of a day: the sky, the temperature by the Rhine, the rain, and the daylight that a finger moves through. */
+function ribbon(day, min) {
+  const { rise, set, a, b } = span24(day), w = 353, n = b - a, cw = w / n, X = m => (m / 60 - a) * cw, k = Math.ceil(n / 11), hs = Array.from({ length: n }, (_, i) => hourOf(SKY, day, a + i)), any = hs.some(Boolean), top = any ? 34 : 34, base = any ? 117 : 40; let s = '';
+  for (let i = 0; i < n; i += k) { const g = hs.slice(i, i + k).filter(Boolean); if (!g.length) continue; const c = (i + Math.min(k, n - i) / 2) * cw, worst = g.reduce((m, h) => h.rain > m.rain ? h : m); s += `<g transform="translate(${(c - 12).toFixed(1)},${top})">${WX[kindOf(worst)]}</g><text x="${c.toFixed(1)}" y="77" text-anchor="middle" class="tp">${Math.round(g[0].lo)}°</text>`; }
+  hs.forEach((h, i) => { if (h && isWet(h)) { const H = Math.max(2.5, Math.min(30, h.rain * 10)), W = Math.min(18, cw - 2); s += `<rect x="${((i + .5) * cw - W / 2).toFixed(1)}" y="${(base - 1 - H).toFixed(1)}" width="${W.toFixed(1)}" height="${H.toFixed(1)}" rx="${Math.min(4, H / 2)}" fill="#2178A8"/>`; } });
+  if (any) s += `<path d="M0,${base}H${w}" stroke="#DCE3DA"/>${hs.some(h => h && isWet(h)) ? hs[0] && isWet(hs[0]) ? '' : `<text x="0" y="${base - 7}">Rain</text>` : `<text x="0" y="${base - 7}">No rain</text>`}`;
+  const y = base + 9; s += `<rect y="${y}" width="${w}" height="14" rx="7" fill="#5A6196"/><rect x="${X(rise).toFixed(1)}" y="${y}" width="${(X(set) - X(rise)).toFixed(1)}" height="14" fill="url(#daylight)"/>`;
+  const lab = n > 11 ? 3 : 2; for (let h = a; h <= b; h++) if (h % lab === 0) { const x = X(h * 60); s += `<text x="${x.toFixed(1)}" y="${y + 31}" text-anchor="${x < 8 ? 'start' : x > w - 8 ? 'end' : 'middle'}">${h}</text>`; }
+  const x = X(min), t = clockAt(min), tw = t.length * 7 + 22, l = Math.max(0, Math.min(w - tw, x - tw / 2));
+  return `<svg viewBox="0 0 ${w} ${y + 35}" width="100%" style="overflow:visible" aria-hidden="true"><defs><linearGradient id="daylight"><stop offset="0" stop-color="#F0A35A"/><stop offset=".2" stop-color="#F8D98A"/><stop offset=".8" stop-color="#F8D98A"/><stop offset="1" stop-color="#F0A35A"/></linearGradient></defs><path id="hand" d="M${x.toFixed(1)},${any ? 84 : 26}V${y}" stroke="${C.ink}" opacity=".3"/>${s}<g id="knob"><circle cx="${x.toFixed(1)}" cy="${y + 7}" r="9" fill="${C.ink}" stroke="#fff" stroke-width="3"/><rect x="${l.toFixed(1)}" width="${tw}" height="27" rx="13.500" fill="${C.ink}"/><text x="${(l + tw / 2).toFixed(1)}" y="18" text-anchor="middle" class="on">${t}</text></g></svg>`;
+}
+/** The weather at the minute under the finger. */
+function reading(day, min) {
+  const q = SKY && at(SKY, day, min); if (!q) return ''; const mm = q.rain >= WET ? `, ${q.rain < 1 ? q.rain.toFixed(1) : Math.round(q.rain)} mm` : '';
+  return `${metrics([[`${Math.round(q.lo)}°`, 'By the Rhine'], [`${Math.round(q.hi)}°`, 'Großer Ölberg'], [q.gust, 'Gusts, km/h']])}<p class="sub said">${wx(kindOf(q), 20)}${SAY[kindOf(q)]}${mm}</p>`;
+}
+/** The hours of daylight of a day as a strip of colors. All days of the list share one scale. */
+const strip24 = (d, a, b) => `<svg class="hrs" width="92" height="12" viewBox="0 0 ${b - a} 12" preserveAspectRatio="none" aria-hidden="true">${dayHours(SKY, d).map(h => `<rect x="${h.h - a + .04}" width=".92" height="12" fill="${SKY_COLOR[kindOf(h)]}"/>`).join('')}</svg>`;
+const beam = { busy: false, want: null, shown: '', rest: 0 };
+/** Light the map as the sun does at a minute of a day. A quick, coarser picture follows the finger, and the full one comes when it rests. */
+function shine(day, min) {
+  const t = +moment(day, toTime(min)); clearTimeout(beam.rest); if (beam.shown === t + '/1') return; const send = q => { if (beam.busy) { beam.want = q; return; } beam.busy = true; beam.w.postMessage(q); };
+  if (!beam.w) { beam.w = new Worker(new URL('./light.js', import.meta.url), { type: 'module' }); beam.w.onmessage = ({ data: f }) => { beam.busy = false; if (f.px && ui.view === 'sky') { M.sun({ ...f, box: AREA }); beam.shown = f.t + '/' + f.k; } if (beam.want) { const q = beam.want; beam.want = null; send(q); } }; beam.w.onerror = () => { beam.busy = false; }; }
+  send({ t, k: 2 }); beam.rest = setTimeout(() => { if (ui.view === 'sky') send({ t, k: 1 }); }, 180);
+}
+function skyBind() {
+  const el = drawer.body.querySelector('#daybar'); if (!el) return; const day = skyDay(), { rise, set, a, b } = span24(day); shine(day, skyMin(day));
+  slide(el, { start: uncover, move: x => {
+    const q = el.getBoundingClientRect(), m = Math.max(rise, Math.min(set, Math.round((a * 60 + (x - q.left) / q.width * (b - a) * 60) / 5) * 5)); if (m === ui.sky.min) return; ui.sky.min = m;
+    const d = document.createElement('div'); d.innerHTML = ribbon(day, m); for (const id of ['#hand', '#knob']) el.querySelector(id).replaceWith(d.querySelector(id)); el.setAttribute('aria-valuetext', clockAt(m)); const r = drawer.body.querySelector('#read'), h = reading(day, m); if (r && r.was !== h) r.innerHTML = r.was = h; shine(day, m);
+  } });
+  el.onkeydown = e => { const s = { ArrowRight: 15, ArrowLeft: -15 }[e.key]; if (s) { e.preventDefault(); ui.sky.min = Math.max(rise, Math.min(set, ui.sky.min + s)); render(); } };
+}
+/** When a route would be walked: as planned, right now if the light lasts, or on the next morning. */
+function setOff(id, f) {
+  const p = plans().find(p => p.route === id); if (p) return { day: p.date, t0: toMin(p.time), how: 'as planned' }; const day = germanDay(), m = Math.ceil(nowMin() / 5) * 5, { rise, set } = light(day);
+  return m >= rise && m + f.min <= set ? { day, t0: m, how: 'if you start now' } : m < 600 ? { day, t0: 600, how: 'if you start today at 10:00' } : { day: plusDays(day, 1), t0: 600, how: 'if you start tomorrow at 10:00' };
+}
+/** The weather along a route, under its height profile: the sky at each full hour where one would be then, and the stretches with rain. */
+function wayWeather(f, day, t0) {
+  if (!SKY) return null; const where = m => { let lo = 0, hi = f.len; if (m >= f.min) return f.len; for (let i = 0; i < 24; i++) { const c = (lo + hi) / 2; if (minutesTo(f, c) < m) lo = c; else hi = c; } return (lo + hi) / 2; }, o = onTheWay(SKY, day, t0, f.min, where, f.len); if (!o) return null;
+  const w = 362, X = d => d / f.len * w; let last = -99, s = `<rect width="${w}" height="4" rx="2" fill="#E3E8E0"/>`; for (const q of o.wet) s += `<rect x="${X(q.a).toFixed(1)}" width="${Math.max(4, X(q.b) - X(q.a)).toFixed(1)}" height="4" rx="2" fill="${q.snow ? '#7DB6D2' : '#2178A8'}"/>`;
+  for (const q of o.marks.length ? o.marks : [{ h: t0 / 60, at: 0 }]) { const x = Math.max(28, Math.min(w - 28, X(q.at))); if (x - last < 62) continue; last = x; const h = at(SKY, day, q.h * 60, heightAt(f, q.at)); if (h) s += `<path d="M${X(q.at).toFixed(1)},0v8" stroke="#7F8B83"/><g transform="translate(${(x - 12).toFixed(1)},9)">${WX[kindOf(h)]}</g><text x="${x.toFixed(1)}" y="47" text-anchor="middle">${clockAt(q.h * 60)}, ${Math.round(h.t)}°</text>`; }
+  return { ...o, svg: `<svg viewBox="0 0 ${w} 50" width="100%" style="overflow:visible" aria-hidden="true">${s}</svg>` };
+}
+
 // ---------- screens
 const ring = (p, s = 64) => { const r = 27, c = 2 * Math.PI * r; return `<svg role="img" aria-label="${pct(p)} walked" width="${s}" height="${s}" viewBox="0 0 64 64"><circle cx="32" cy="32" r="${r}" fill="none" stroke="#DDE4DB" stroke-width="7"/>${p > 0 ? `<circle cx="32" cy="32" r="${r}" fill="none" stroke="${C.walked}" stroke-width="7" stroke-linecap="round" stroke-dasharray="${Math.max(1, c * p / 100)} ${c}" transform="rotate(-90 32 32)"/>` : ''}<text x="32" y="37" text-anchor="middle" font-size="15" font-weight="700" fill="${C.ink}" letter-spacing="-.3">${pct(p)}</text></svg>`; };
 const row = (act, arg, a, title, sub, end = chev, more = '') => `<button class="row" data-act="${act}" data-arg="${esc(arg)}">${a}<span class="grow"><strong>${esc(title)}</strong><span class="s">${esc(sub)}${more}</span></span>${end}</button>`;
@@ -472,7 +544,7 @@ const views = {
     <h2>Backup</h2><p class="sub">${items ? `Your walks, routes, notes${shots ? ` and ${shots} photo${shots > 1 ? 's' : ''}` : ''} exist only on this device, and the phone can clear them when space runs low. ${st.saved ? `Last saved on ${day(st.saved)}.` : 'You have not saved a backup yet.'}` : 'Your walks, routes, notes and photos will exist only on this device. Once there are some, save a copy now and then.'}</p>
     <div class="btns"><button class="btn${items ? ' main' : ''}" data-act="backup" ${ui.busy ? 'disabled' : ''}>${ui.busy === 'Getting ready' ? ui.busy : 'Save backup'}</button><button class="btn" data-act="import">Restore</button></div>
     <h2>On the map</h2><div class="group">${row('layers', '', dot('layers'), 'Map layers', 'Forest, rock, bare ground and more')}</div>
-    <h2>Sources</h2><p class="fine first">Permitted paths: ${link('https://naturpark-rheinland.de/wp-content/uploads/Faltblatt_Wanderwege.pdf', 'official reserve trail map')}, © mr-kartographie, drawn along the same paths in OpenStreetMap. Where OpenStreetMap has none, lines can be 20 m off. The signs on the ground always win.<br><br>Base map and places © ${link('https://www.openstreetmap.org/copyright', 'OpenStreetMap contributors')} and ${link('https://docs.overturemaps.org/attribution/', 'Overture Maps')}.<br><br>Terrain: ${link('https://github.com/tilezen/joerd/blob/master/docs/attribution.md', 'Mapzen terrain tiles')}, heights within about 20 m. The forest, rock and bare ground maps are shaded from a finer survey: 1 m terrain models of ${link('https://www.opengeodata.nrw.de/produkte/geobasis/hm/dgm1_tiff/dgm1_tiff/', 'Geobasis NRW')} and © GeoBasis-DE / LVermGeoRP 2025 (dl-de/by-2-0), by way of ${link('https://mapterhorn.com/attribution', 'Mapterhorn')}.<br><br>Forest, rock and bare ground: tap the i beside the name of the layer on the map.<br><br>Rock of the hills: ${link('https://www.wald-und-holz.nrw.de/fileadmin/Naturschutz/Dokumente/Naturwaldzellen/Exkursionsfuehrer_Siebengebirge_50_Jahre_NWZ_in_NRW_red.pdf', 'Wald und Holz NRW')} and the ${link('https://www.gd.nrw.de/wms_html/geotope/GK-5209-005.pdf', 'Geological Survey of NRW')}.<br><br>Route descriptions: written for this app from the facts on the official pages, which each route links to.${PICS.length ? '<br><br>Photos: Wikimedia Commons. Tap a photo for its photographer and licence.' : ''}<br><br>Timetable: ${link('https://www.vrs.de/fahren/fahrplanauskunft/opendata-/-openservice', 'Verkehrsverbund Rhein-Sieg')}${T ? `, as of ${day(T.made)}` : ''}.</p>` };
+    <h2>Sources</h2><p class="fine first">Permitted paths: ${link('https://naturpark-rheinland.de/wp-content/uploads/Faltblatt_Wanderwege.pdf', 'official reserve trail map')}, © mr-kartographie, drawn along the same paths in OpenStreetMap. Where OpenStreetMap has none, lines can be 20 m off. The signs on the ground always win.<br><br>Base map and places © ${link('https://www.openstreetmap.org/copyright', 'OpenStreetMap contributors')} and ${link('https://docs.overturemaps.org/attribution/', 'Overture Maps')}.<br><br>Terrain: ${link('https://github.com/tilezen/joerd/blob/master/docs/attribution.md', 'Mapzen terrain tiles')}, heights within about 20 m. The forest, rock and bare ground maps are shaded from a finer survey: 1 m terrain models of ${link('https://www.opengeodata.nrw.de/produkte/geobasis/hm/dgm1_tiff/dgm1_tiff/', 'Geobasis NRW')} and © GeoBasis-DE / LVermGeoRP 2025 (dl-de/by-2-0), by way of ${link('https://mapterhorn.com/attribution', 'Mapterhorn')}.<br><br>Forest, rock and bare ground: tap the i beside the name of the layer on the map.<br><br>Rock of the hills: ${link('https://www.wald-und-holz.nrw.de/fileadmin/Naturschutz/Dokumente/Naturwaldzellen/Exkursionsfuehrer_Siebengebirge_50_Jahre_NWZ_in_NRW_red.pdf', 'Wald und Holz NRW')} and the ${link('https://www.gd.nrw.de/wms_html/geotope/GK-5209-005.pdf', 'Geological Survey of NRW')}.<br><br>Route descriptions: written for this app from the facts on the official pages, which each route links to.${PICS.length ? '<br><br>Photos: Wikimedia Commons. Tap a photo for its photographer and licence.' : ''}<br><br>Timetable: ${link('https://www.vrs.de/fahren/fahrplanauskunft/opendata-/-openservice', 'Verkehrsverbund Rhein-Sieg')}${T ? `, as of ${day(T.made)}` : ''}.<br><br>Weather: German Weather Service (DWD), by way of ${link('https://open-meteo.com/', 'Open-Meteo')}, CC BY 4.0. The app asks for two fixed spots, by the Rhine and on the Großer Ölberg, never for where you are.</p>` };
   },
   /** Where rides begin and end. */
   home() {
@@ -503,9 +575,9 @@ const views = {
   },
   route(id) {
     const r = findRoute(id); if (!r) return views.routes(); const f = facts(r), saved = data.routes.includes(r), D = door(r), g = facts(D), { a, b } = picked(r), P = plans().find(p => p.route === id), kind = f.loop ? 'loop' : 'one way', on = P?.date || germanDay(), ss = sunset(on), latest = ss && new Date(Math.floor((ss - g.min * 6e4) / 3e5) * 3e5);
-    const about = ABOUT[r.info?.id || r.official]; const said = r.info && [r.info.lenText, r.info.climbText && `${r.info.climbText} of climb`, r.info.time].filter(Boolean).join(', ');
-    return { see: '#chart', tint: colorOf(r), head: `${title(`${r.info?.no ? `<i class="sign" aria-hidden="true">${r.info.no}</i>` : ''}${esc(r.name)}`, r.info ? /loop/i.test(r.info.g) ? esc(groupName(r.info)) : `${esc(groupName(r.info))}, ${kind}` : kind[0].toUpperCase() + kind.slice(1))}${routeMetrics(f)}`,
-      body: `${chart(begun(r))}<div class="key">${newOld(f, colorOf(r))}${f.off > 150 ? `<span style="--c:#A9B2AB">${km(f.off)} off the reserve paths</span>` : ''}</div>
+    const set = setOff(id, f), way = wayWeather(facts(begun(r)), set.day, set.t0), about = ABOUT[r.info?.id || r.official]; const said = r.info && [r.info.lenText, r.info.climbText && `${r.info.climbText} of climb`, r.info.time].filter(Boolean).join(', ');
+    return { see: way ? '#wx' : '#chart', tint: colorOf(r), head: `${title(`${r.info?.no ? `<i class="sign" aria-hidden="true">${r.info.no}</i>` : ''}${esc(r.name)}`, r.info ? /loop/i.test(r.info.g) ? esc(groupName(r.info)) : `${esc(groupName(r.info))}, ${kind}` : kind[0].toUpperCase() + kind.slice(1))}${routeMetrics(f)}`,
+      body: `${chart(begun(r))}${way ? `<button class="way" id="wx" data-act="go" data-arg="plan/${esc(r.id)}">${way.svg}<span class="between"><span><b>${way.said}</b> ${set.how}</span>${chev}</span></button>` : ''}<div class="key">${newOld(f, colorOf(r))}${f.off > 150 ? `<span style="--c:#A9B2AB">${km(f.off)} off the reserve paths</span>` : ''}</div>
     ${f.shut ? '<p class="note alert">This route uses a path you marked as closed.</p>' : ''}
     ${strip(picsOn(D))}${about ? `<p class="about">${esc(about.t)}</p>` : r.info?.note ? `<p class="about">${esc(r.info.note)}</p>` : ''}${about?.u || about?.s ? `<p class="note">${esc([about.u, about.s].filter(Boolean).join(' '))}</p>` : ''}
     <div class="btns small"><button class="btn" data-act="cutOpen" data-arg="${esc(r.id)}">${ico('hill', 19)}Rock and trees along it</button></div>
@@ -544,14 +616,23 @@ const views = {
     const list = [{ at: 0, stop: stopA, i: 'route', t: stopA?.n || 'Start', s: stopA ? a.d > 25 ? `${km(a.d)} to the route` : 'The route passes the stop' : '' }, ...[...f.hills.map(h => ({ at: h.at, i: 'hill', t: h.name, s: `${h.h} m` })), ...inns].sort((m, n) => m.at - n.at), { at: f.len, stop: stopB, i: 'stop', t: stopB?.n || 'Finish', s: stopB ? facts(r).loop ? 'Back at the stop' : 'The stop at the end' : '' }];
     const left = dark - end, home = data.settings.home, known = T?.covers(p.date), to = known && stopA && T.ride(home, stopA.id, p.date, { by: t0 }), back = known && stopB && T.ride(stopB.id, home, p.date, { after: end + 5 }), next = back && T.ride(stopB.id, home, p.date, { after: back.at + 1 }), last = back && T.ride(stopB.id, home, p.date, { by: 1680 });
     const none = (t, way) => !t || home === t.id ? '' : `<p class="note${known && T.has(t.id) ? ' alert' : ''}">${known ? T.has(t.id) ? `No ride ${way} on ${dayName(p.date)}. Another stop may be better served.` : 'The timetable in the app does not cover this stop.' : `The timetable in the app ends on ${T ? day(T.to) : 'this day'}. Check the live times nearer the day.`}</p>`;
-    const days = plusDays(germanDay(), 0) > p.date;
+    const days = plusDays(germanDay(), 0) > p.date, way = days ? null : wayWeather(f, p.date, t0);
     return { tint: colorOf(r), head: `${title('Plan this walk', esc(r.name))}<div class="pick"><label><span>Day</span><input type="date" id="planDate" value="${p.date}" min="${germanDay()}"></label><label><span>Start walking at</span><input type="time" id="planTime" value="${p.time}"></label></div>`,
       body: `<p class="note ${left < 0 ? 'alert' : 'good'}">${days ? 'This day has passed.' : left < 0 ? `You would finish about ${hm(-left)} after sunset. Leave by ${toTime(Math.floor((dark - f.min) / 5) * 5)} to finish in daylight.` : `${hm(f.min)} of walking. Without breaks you finish about ${hm(left)} before sunset at ${clock(ss)}.`}</p>
     ${to ? `<h2>Getting there</h2><div class="group">${steps(to)}${when(toTime(to.end), sign(stopA, 32), stopA.n, `Arrival, ${t0 - to.end > 2 ? `${span(t0 - to.end)} before you set off` : 'then set off'}`)}</div><div class="btns small"><button class="btn" data-act="shift" data-arg="-1">Earlier</button><button class="btn" data-act="shift" data-arg="1">Later</button></div>` : stopA && home !== stopA.id ? `<h2>Getting there</h2>${none(stopA, 'there in time')}` : ''}
-    <h2>The walk</h2><div class="group line">${list.map(x => when(toTime(r5(t0 + minutesTo(f, x.at))), x.stop ? sign(x.stop, 32) : dot(x.i), x.t, x.s, x.off)).join('')}</div>
+    <h2>The walk</h2>${way ? `<div class="way">${way.svg}<p><b>${way.said}</b>, gusts up to ${way.gust} km/h</p></div>` : ''}<div class="group line">${list.map(x => when(toTime(r5(t0 + minutesTo(f, x.at))), x.stop ? sign(x.stop, 32) : dot(x.i), x.t, x.s, x.off)).join('')}</div>
     ${back ? `<h2>Getting back</h2><div class="group">${steps(back)}${when(toTime(back.end), sign(spot(home), 32), stopName(home), `Arrival, ${span(back.end - back.at)}, ${changes(back.changes)}`)}</div><p class="note">${next && next.at > back.at ? `The one after leaves at ${toTime(next.at)}. ` : ''}${last ? `The last way back leaves at ${toTime(last.at)}.` : ''}</p>` : stopB && home !== stopB.id ? `<h2>Getting back</h2>${none(stopB, 'back after the walk')}` : ''}
     ${stopA ? stopLinks(stopA) : ''}<div class="btns small"><button class="btn" data-act="go" data-arg="stops/${r.id}">Change stop</button><button class="btn" data-act="ics">${ico('cal', 18)}Calendar</button></div><p class="fine">You come from ${esc(stopName(home))}. <button class="inline" data-act="go" data-arg="home">Change</button><br>All times are German time and without breaks. Inns show their usual days, which can change on holidays.</p>`,
       bar: `${old ? `<button class="btn warn" data-act="unplan">${ico('trash', 20)}Remove</button>` : ''}<button class="btn main" data-act="savePlan">Save plan</button>` };
+  },
+  /** The weather of a day, and the hills in the light of its sun. */
+  sky() {
+    const day = skyDay(), min = skyMin(day), { rise, set } = light(day), all = SKY ? days(SKY) : [], ls = all.map(span24), a = Math.min(...ls.map(l => l.a)), b = Math.max(...ls.map(l => l.b)), old = SKY && Date.now() - SKY.at > 108e5, name = sayDay(day);
+    return { bar: 'tabs', see: '#read', head: title(name, `${name === longDay(day) ? '' : `${dayName(day)}, `}${name === longDay(day) ? 'Sun' : 'sun'} from ${clockAt(rise)} to ${clockAt(set)}`), body: `<div class="daybar" id="daybar" role="slider" tabindex="0" aria-label="Time of day" aria-valuemin="${rise}" aria-valuemax="${set}" aria-valuenow="${min}" aria-valuetext="${clockAt(min)}">${ribbon(day, min)}</div><div id="read">${reading(day, min)}</div>
+    ${all.length ? '' : '<p class="note">There is no forecast on this phone yet. It comes in once you have a signal. The sun and the shadows work without one.</p>'}
+    ${all.length > 1 ? `<h2>The next days</h2><div class="group week">${all.map(d => { const t = dayTemps(SKY, d); return `<button class="row" data-act="skyDay" data-arg="${d}" aria-pressed="${d === day}"><span class="grow"><strong>${d === germanDay() ? 'Today' : dayName(d)}</strong><span class="s">${outlook(SKY, d)}</span></span>${strip24(d, a, b)}<span class="tt">${t.min}–${t.max}°</span></button>`; }).join('')}</div><div class="key2">${[['sun', 'Sun'], ['part', 'Some sun'], ['cloud', 'Cloud'], ['drizzle', 'Light rain'], ['rain', 'Rain'], ['snow', 'Snow'], ['storm', 'Storm'], ['fog', 'Fog']].filter(([k]) => all.some(d => dayHours(SKY, d).some(h => kindOf(h) === k))).map(([k, n]) => `<span><i class="sw" style="background:${SKY_COLOR[k]}"></i>${n}</span>`).join('')}</div>` : ''}
+    <h2>How to read it</h2><p class="about">Pull through the day and the map shows where the sun gets past the hills under a clear sky. Trees are not in it, so the woods are darker than they look here. ${SKY ? 'Temperatures run from the top of the Großer Ölberg to the Rhine, and rain counts when it falls at either. The first two days are the surest.' : ''}</p>
+    ${SKY ? `<p class="fine">${old ? 'This is an older forecast, from' : 'Fetched'} ${dayName(germanDay(new Date(SKY.at)))} at ${clock(new Date(SKY.at))}, German time. German Weather Service (DWD), by way of ${link('https://open-meteo.com/', 'Open-Meteo')}, ${link('https://creativecommons.org/licenses/by/4.0/', 'CC BY 4.0')}.</p>` : ''}` };
   },
   suggest() {
     const s = data.settings; if (!ui.loop?.id.startsWith(`loop-${startOf(s.start)}-${s.km}-${ui.seed}-${version}`)) ui.loop = makeLoop(s.start, s.km, ui.seed); const l = ui.loop, f = l && facts(l);
@@ -661,7 +742,7 @@ const TAB = { map: 'map', routes: 'routes', explore: 'explore', notebook: 'noteb
 const drawer = createSheet(sheet, $('#bar'), {
   canGoBack: () => stack.length > 1, onBack: () => back(), onDrop: () => back(), onSnap: () => { settled(); if (!ui.free) frame(); },
   /** The buttons over the map fade out as the drawer covers it. */
-  onMove: (h, cover = 0) => { const t = $('#tools'); t.style.opacity = 1 - cover; t.style.visibility = cover > .97 ? 'hidden' : ''; const l = $('#legend'); l.style.opacity = cover ? 1 - cover : ''; l.style.pointerEvents = cover > .5 ? 'none' : ''; },
+  onMove: (h, cover = 0) => { const t = $('#tools'); t.style.opacity = 1 - cover; t.style.visibility = cover > .97 ? 'hidden' : ''; for (const l of [$('#legend'), $('#sky')]) { l.style.opacity = cover ? 1 - cover : ''; l.style.pointerEvents = cover > .5 ? 'none' : ''; } },
 });
 
 sheet.insertAdjacentHTML('afterbegin', '<a class="credit" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a><i class="scale" aria-hidden="true"><span></span></i>');
@@ -726,6 +807,7 @@ function overlay() {
   }
   if (ui.view === 'route' && r) scrub(begun(r)); if (ui.view === 'track' && r) scrub(r); M.focus(ui.view === 'begin' ? 'stops' : topic(), TOPIC_SPOTS[topic()]); if (!!TOPIC_SPOTS[topic()] !== overlay.spots) { overlay.spots = !overlay.spots; applyLayers(); }
   if (all) fillFresh(); drawPins(); nb.bind(drawer.body);
+  drawSky(); if (ui.view === 'sky') skyBind(); else if (beam.shown) { beam.shown = ''; clearTimeout(beam.rest); M.sun(null); }
   wholeBtn();
 }
 /** The tabs are there from the first moment, before anything has loaded. */
@@ -750,6 +832,7 @@ function reach(pts) {
   const q = room(), w = innerWidth, h = innerHeight, xy = pts.map(p => M.map.project(p)); if (!xy.some(({ x, y }) => x < q.left - 10 || x > w - q.right + 10 || y < q.top - 20 || y > h - q.bottom)) return;
   const [[a, b], [c, d]] = bounds(pts); look([(a + c) / 2, (b + d) / 2], M.map.getZoom(), 450);
 }
+const HEART = [[7.183, 50.652], [7.272, 50.699]]; // the seven hills, where the shadows are
 /** Show what the current screen is about: a route, a place, or the whole reserve. */
 function frame() {
   const r = routeOf(), e = stack.at(-1); if (ui.view === 'step') { const x = stepAt(ui.arg); return x && look(x.p, x.go ? 16.6 : 15.4); }
@@ -765,6 +848,7 @@ function frame() {
   else if (ui.view === 'topic' && ui.arg === 'photos' && PICS.length) M.fit(bounds(PICS.map(p => p.p)), pinRoom(), { duration: 650 });
   else if (ui.view === 'topic' && ui.arg === 'traces' && TRACES.length) M.fit(bounds(TRACES.map(t => t.p)), room(), { duration: 650 });
   else if (ui.view === 'topic' && TOPIC_SPOTS[ui.arg]) M.fit(bounds(spotsOf(...TOPIC_SPOTS[ui.arg]).map(s => s.p)), room(), { maxZoom: 13.4, duration: 650 });
+  else if (ui.view === 'sky') M.fit(HEART, room(), { duration: 650 });
   else if (listing(ui.view) || ui.view === 'begin') home(650);
 }
 const stepAt = arg => { const r = findRoute(arg.slice(0, arg.lastIndexOf('/'))); return r && tour(door(r))[+arg.split('/').pop()]; };
@@ -883,7 +967,7 @@ function banner() {
 /** iPhones close apps in the background, so a walk in progress is kept until it is finished. */
 function keepWalk() { try { const w = ui.walk; if (w) localStorage.walk = JSON.stringify({ r: { id: w.r.id, name: w.r.name, tint: w.r.tint, pts: w.r.pts }, to: w.to, told: w.told, at: w.at, off: 0, t: Date.now() }); else localStorage.removeItem('walk'); } catch { /* private mode */ } }
 const awake = async () => { try { if (ui.walk && !document.hidden) lock = await navigator.wakeLock?.request('screen'); } catch { /* the phone may refuse in low power mode */ } };
-document.addEventListener('visibilitychange', awake);
+document.addEventListener('visibilitychange', awake); document.addEventListener('visibilitychange', () => { if (!document.hidden && stack.length) fetchSky(); }); addEventListener('online', () => fetchSky()); setInterval(() => { if (!document.hidden && stack.length) fetchSky(); }, 3e5);
 
 function redraw() { const d = ui.draw; d.r = null; if (d.stops.length > 1) { const l = routeThrough(net, d.stops, { blocked }); if (l?.length) { const pts = legsToLine(net, l); d.r = { id: 'draw-' + uid(), pts, name: nameFor(pts) }; } else { d.stops.pop(); toast('No permitted path leads there.'); return redraw(); } } render(); }
 // Key, name, icon, map layers, and the zoom from which they show. First places, then lines.
@@ -942,6 +1026,7 @@ const act = {
     ui.busy = 'Looking'; render(); const said = await bring(x => { ui.busy = `Downloading ${Math.round(x * 100)}%`; if (ui.view === 'settings') render(); });
     if (said === 'reload') return; ui.busy = null; render(); toast(said === 'same' ? 'You already have the newest version.' : said === 'soon' ? 'A new version is being published. Try again in a few minutes.' : 'The new version could not be reached. Check your connection and try again.');
   },
+  skyDay: d => { go('sky/' + d, true); },
   layers: () => stack.at(-1).menu ? back() : openMenu(),
   /** Choose what the map shows. The ring moves at once, the map follows when the data is there. */
   look: async k => { if (tracing()) return k === 'bare' || toast('The bare ground stays on while its places are open.'); data.settings.paint = k; const done = applyGround(); render(); await done; await save('settings'); render(); },
@@ -1074,7 +1159,7 @@ async function start() {
   M.map.once('idle', () => heights.then(settled)); setTimeout(() => heights.then(settled), 2500);
   // Everything below is not needed for the first view, so on a slow connection that goes first.
   await M.first;
-  const again = () => { if (stack.length) render(); };
+  fetchSky(); const again = () => { if (stack.length) render(); };
   getJson('times').then(j => { T = makeTimes(j, new Map([...STOPS.stops, ...j.hubs].map(s => [s.id, s.p]))); if (!T.has(data.settings.home)) data.settings.home = '61101'; again(); }).catch(() => {}); // the app works without it
   Promise.all(['junctions', 'about', 'pics'].map(getJson)).then(([j, a, p]) => { J = readJunctions(j); ABOUT = a; PICS = p; again(); }).catch(() => {}); // routes can be walked without them
   getJson('traces').then(j => { TRACES = j; M.traces(j, null); again(); }).catch(() => {});

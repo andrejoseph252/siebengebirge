@@ -55,11 +55,15 @@ export function bounds(pts) {
   return [[b[0], b[1]], [b[2], b[3]]];
 }
 
+/** The heights as they are stored: the difference to what the neighbors to the west and north suggest, low bytes first, which makes the download a third of the size. */
+export function readDem({ cols, rows }, buffer) {
+  const n = cols * rows, b = new Uint8Array(buffer), g = new Int16Array(n);
+  for (let j = 0, k = 0; j < rows; j++) for (let i = 0, row = 0; i < cols; i++, k++) { const z = b[k] | b[n + k] << 8; row += z & 1 ? -(z + 1) / 2 : z / 2; g[k] = row + (j ? g[k - cols] : 0); }
+  return g;
+}
 /** Elevation lookup from the grid made by tools/build_basemap.py. */
 export function makeDem(meta, buffer) {
-  const { west, north, step, cols, rows, scale } = meta, n = cols * rows, b = new Uint8Array(buffer), g = new Int16Array(n);
-  // Stored as the difference to what the neighbors to the west and north suggest, low bytes first, which makes the download a third of the size.
-  for (let j = 0, k = 0; j < rows; j++) for (let i = 0, row = 0; i < cols; i++, k++) { const z = b[k] | b[n + k] << 8; row += z & 1 ? -(z + 1) / 2 : z / 2; g[k] = row + (j ? g[k - cols] : 0); }
+  const { west, north, step, cols, rows, scale } = meta, g = readDem(meta, buffer);
   return ([lon, lat]) => {
     const x = (lon - west) / step, y = (north - lat) / step;
     if (!(x >= 0 && y >= 0 && x < cols - 1 && y < rows - 1)) return null;

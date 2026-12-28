@@ -193,6 +193,13 @@ export async function createMap(el, pad) {
   const set = (id, f) => { const now = JSON.stringify(f); if (last[id] === now || !f.length && last[id] === undefined) return; last[id] = now; map.getSource(id).setData(fc(f)); };
   return {
     map, set, first: pack('far').catch(() => {}),
+    /** Sun and shade over the whole map (js/light.js), or nothing. */
+    sun(f) {
+      if (!f) { if (map.getLayer('sun')) map.setLayoutProperty('sun', 'visibility', 'none'); return; }
+      const c = this.sunny ||= document.createElement('canvas'); if (c.width !== f.w || c.height !== f.h) { c.width = f.w; c.height = f.h; } c.getContext('2d').putImageData(new ImageData(f.px, f.w, f.h), 0, 0);
+      if (!map.getSource('sun')) { const [w, s, e, n] = f.box; map.addSource('sun', { type: 'canvas', canvas: c, animate: false, coordinates: [[w, n], [e, n], [e, s], [w, s]] }); map.addLayer({ id: 'sun', type: 'raster', source: 'sun', paint: { 'raster-fade-duration': 0 } }, 'contour-10'); }
+      else { map.setLayoutProperty('sun', 'visibility', 'visible'); const q = map.getSource('sun'); q.play(); q.pause(); map.triggerRepaint(); }
+    },
     spot(p) { at = p; dot.hidden = !p; place(); },
     fit(b, pad, opt = {}) { map.fitBounds(b, { padding: pad, maxZoom: 15, duration: 700, ...opt }); },
     hills(done, sel, rocks) { set('hills', HILLS.map((h, i) => point(h.p, { id: h.id, name: h.name, h: String(h.h), minor: !h.seven, icon: rocks ? (h.rock ? 'hill-' + h.rock : 'hill') : done.has(h.id) ? 'hill-done' : 'hill', sel: h.id === sel || !!sel?.includes?.(h.id) && Array.isArray(sel), rank: i }))); },

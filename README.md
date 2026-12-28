@@ -6,7 +6,7 @@ It is a plain website with no build step, no accounts and no server. After the f
 
 ## Your data
 
-Walks, saved routes, notes and photos stay in your browser and are never sent anywhere. `.gitignore` and a test keep GPX files, photos and backups out of this repository. A backup with photos is a ZIP file with `data.json` and the pictures.
+Walks, saved routes, notes and photos stay in your browser and are never sent anywhere. The weather is asked for at two fixed spots, never for where the phone is. `.gitignore` and a test keep GPX files, photos and backups out of this repository. A backup with photos is a ZIP file with `data.json` and the pictures.
 
 ## Work on it
 
@@ -39,6 +39,8 @@ Walks, saved routes, notes and photos stay in your browser and are never sent an
 | `data/pics.json`, `pics/` | Photos of places, all from Wikimedia Commons under free licences: `at` the place, `f` the file, `t` caption, `by` photographer, `ln` and `lic` licence, `src` the original's page, `p` its pin on the map, `x` set when that is the recorded spot of the camera, `o` what is known about the spot. Only photos that may be reused belong here |
 | `js/content.js` | Hills, places, rock, forest and rules |
 | `js/notebook.js` | The notebook: numbered records, cross-sections, the field guide, open questions and sources |
+| `js/sky.js` | The weather: reads the forecast of [Open-Meteo](https://open-meteo.com/en/docs/dwd-api) for a spot by the Rhine and one on the Großer Ölberg, and says in a few words how long it stays dry. The last forecast is kept in `localStorage.sky` |
+| `js/light.js`, `js/sun.js` | Where the sun stands, and where it gets past the hills. `light.js` runs as a worker: a coarse picture while the finger moves, the full one when it rests |
 | `js/scrub.js` | A finger along a height profile or cross-section, shown on the map at the same time. The profile comes first on a page so that both fit at half height; from full height the drawer comes down |
 | `js/section.js`, `js/site.js` | A walk measured every 25 m for height, rock and trees, and the readings of one spot |
 | `js/problems.js`, `js/refs.js` | The published questions, and the numbered list of sources behind every statement |
@@ -77,4 +79,5 @@ A path segment counts as walked when a track stays within 40 m of it for at leas
 - Rock (`data/rock.webp`, `data/rock.geojson`): GÜK200, © BGR, Hannover, 2015. Units were grouped and borders blended.
 - Places in the bare ground (`data/traces.json`): facts from [KuLaDig](https://www.kuladig.de), Landschaftsverband Rheinland, and the Heisterbach report of 2002 by its archaeologists, in our own words. Each entry names its record.
 - Hill shading and bare ground (`data/shade.webp`, `bare/`): 1 m terrain models of Geobasis NRW (Datenlizenz Deutschland Zero 2.0) and © GeoBasis-DE / LVermGeoRP 2025 (dl-de/by-2-0), by way of [Mapterhorn](https://mapterhorn.com/attribution).
+- Weather: German Weather Service (DWD), by way of [Open-Meteo](https://open-meteo.com/en/terms), CC BY 4.0, free for non-commercial use.
 - Map display: [MapLibre GL JS](https://github.com/maplibre/maplibre-gl-js), BSD 3-Clause.
