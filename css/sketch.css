@@ -44,7 +44,7 @@
 .look-e .words.more { margin: -4px 0 6px; }
 .look-d .sky { margin-top: -10px; -webkit-mask: linear-gradient(#000 82%, transparent); } .look-d .words.more { margin-top: 0; }
 /* below the skyline */
-.sky2 { display: block; width: calc(100% + 40px); margin: -20px -20px 0; -webkit-mask: linear-gradient(#000 70%, transparent); } .sky2 text { font-size: 12px; font-weight: 600; letter-spacing: -.1px; fill: currentColor; }
+.sky2 { display: block; width: calc(100% + 40px); margin: -4px -20px 0; -webkit-mask: linear-gradient(#000 70%, transparent); } .sky2 text { font-size: 12px; font-weight: 600; letter-spacing: -.1px; fill: currentColor; }
 .look-x .hd { margin: 22px 0 10px; } .look-x .sky2 + .hd { margin-top: 6px; } .look-x .hd.first, .look-y .hd.first, .look-z .hd.first { margin: 0; }
 .all { font-size: 15px; color: var(--green); font-weight: 600; }
 .pcard.view { width: 210px; height: 136px; } .pcard.view i { font-size: 13.5px; }
