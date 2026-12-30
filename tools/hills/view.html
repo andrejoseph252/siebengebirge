@@ -1,0 +1,6 @@
+<!DOCTYPE html><meta charset="utf-8"><base href="/"><body style="margin:0"><canvas id="c"></canvas><script type="module">
+import { createFlight, still, spot, ENDS } from '/js/flight.js'; import { HILLS } from '/js/content.js';
+let G; const c = document.querySelector('#c'); window.go = async o => { G ||= await createFlight(c); window.G = G; const h = HILLS.find(h => h.id === o.id), P = G.pivot(h.p), w = o.w, H = o.h; G.size(w, H, o.r || 1); let q;
+ if (o.still) q = still(P, 0, 0, w); else { const e = { ...ENDS[o.id], ...o.e }, az = e.az + (o.turn || 0), free = H; q = { az, tilt: Math.max(e.tilt, G.least(P, az, e.d)), D: e.d, f: 777 * w / 402, cx: w / 2, cy: free * .5, sx: w * (e.sx ?? .5), sy: free * (e.sy ?? .34), up: .7163, h0: e.d - .2, hs: 1, glow: .62, soon: 1 }; }
+ Object.assign(q, o.q); G.draw(P, q); return { tilt: q.tilt, P }; };
+</script>
