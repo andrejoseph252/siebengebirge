@@ -533,3 +533,7 @@ div.way { margin: 2px 0 14px; }
 .strip.shelf .spotcard i { font-size: 14px; line-height: 1.28; opacity: 1; color: var(--soft); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .learn button { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; width: 100%; min-height: 50px; padding: 14px 0 13px; border-top: 1px solid var(--line); } .learn button:first-child { border: 0; padding-top: 4px; min-height: 40px; }
 .learn b { font-size: 17px; font-weight: 600; letter-spacing: -.35px; white-space: nowrap; } .learn span { font-size: 15px; color: var(--soft); text-align: right; } .learn button:active b { color: var(--green); }
+
+.range { margin: -10px -20px 0; } .m1, .m2 { position: relative; } .m1 img { display: block; width: 100%; aspect-ratio: 402/190; } .range .m1 svg, .range .m2 svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.m1 svg path { stroke: #14201A; stroke-width: .8; opacity: .5; } .m1 svg circle { fill: #14201A; stroke: #FCFDFA; stroke-width: 1; r: 2.6px; } .range .m1 text { font-size: 12px; font-weight: 600; letter-spacing: -.1px; fill: #14201A; stroke: #FCFDFA; stroke-width: 3px; paint-order: stroke; stroke-linejoin: round; }
+.m2 { margin: 12px 20px 8px; border-radius: 22px; overflow: hidden; } .m2 img { display: block; width: 100%; aspect-ratio: 402/190; } .range .m2 text { font-size: 12.5px; font-weight: 650; letter-spacing: -.1px; fill: #14201A; stroke: rgba(246,250,236,.92); stroke-width: 3px; paint-order: stroke; stroke-linejoin: round; }

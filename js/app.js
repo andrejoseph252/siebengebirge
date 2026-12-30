@@ -2,6 +2,7 @@ import { cumulative, pointAt, nearestOnLine, slice, resample, bounds, makeDem, p
 import { buildNetwork, coverage, snap, routeThrough, legsToLine, suggestLoop } from './net.js';
 import { data, load, save, backup, restore } from './store.js';
 import { HILLS, SPOTS, STARTS, ROCKS, THEMES, RULES } from './content.js';
+import { mountains } from '../sketch/mountains.js';
 import { sunset } from './sun.js';
 import { ASK, WET, KIND as SAY, readSky, hourOf, isWet, kindOf, light, dayHours, dayTemps, outlook, nextDay, glance, days, at, onTheWay, clockAt } from './sky.js';
 import { germanDay, germanTime, moment, toMin, toTime, weekday, plusDays, startAt, fromStop, minutesTo, toIcs } from './plan.js';
@@ -745,8 +746,8 @@ const views = {
     const spot = s => small('place/' + s.id, face(s), s.name, s.kind === 'Bar' ? `${s.what}, ${s.town}` : s.shut ? s.text.split('. ')[0] : s.text, restDays(s));
     const cards = !k ? big.map(v => shot(v.p, v.name, v.what, 'place/' + v.p.at)) : k === 'photos' ? PICS.map(p => shot(p, p.t, '', 'pic/' + p.id)) : k === 'stops' ? goodStarts().map(t => small('stop/' + t.id, sign(t), t.n, serves(t))) : [...spotsOf(...TOPIC_SPOTS[k])].sort((a, b) => !!picOf(b.id) - !!picOf(a.id)).map(spot);
     const learn = [['hills', 'All hills', `${st.hills} of ${st.of} climbed`], ['rock', 'Rock and forest', 'How one shapes the other'], TRACES.length && ['traces', 'Traces in the ground', `${TRACES.length} places`], ['life', 'Wildlife', 'Woodpeckers, bats'], ['rules', 'Rules and signs', 'Where you may walk']].filter(Boolean);
-    return { bar: 'tabs', whole: !!k, see: '.shelf', head: title('Explore', '', k ? `<button class="shut" data-act="pick" data-arg="${k}" aria-label="Back to the hills"><i>${ico('x', 17, 2.6)}</i></button>` : '<p class="sub aim">From the northwest, stretched</p>'),
-      body: `<div class="range" ${k ? 'hidden' : ''}>${skyline()}</div><div class="seek${k ? ' on' : ''}" role="group" aria-label="Show on the map">${words.map(([id, t, n]) => `<button data-act="pick" data-arg="${id}" aria-pressed="${id === k}"><b>${t}</b><span>${n}</span></button>`).join('')}</div>
+    return { bar: 'tabs', whole: !!k, see: '.shelf', head: title('Explore', '', k ? `<button class="shut" data-act="pick" data-arg="${k}" aria-label="Back to the hills"><i>${ico('x', 17, 2.6)}</i></button>` : ''),
+      body: `<div class="range" ${k ? 'hidden' : ''}>${mountains(HILLS)}</div><div class="seek${k ? ' on' : ''}" role="group" aria-label="Show on the map">${words.map(([id, t, n]) => `<button data-act="pick" data-arg="${id}" aria-pressed="${id === k}"><b>${t}</b><span>${n}</span></button>`).join('')}</div>
       <div class="say" ${k ? '' : 'hidden'}><span>${k ? PICKED[k] : ''}</span><button data-act="go" data-arg="topic/${k}">List</button></div><div class="strip shelf">${cards.join('')}</div>${k ? '' : `<h2>Understand the area</h2><div class="learn">${learn.map(([id, t, s]) => `<button data-act="go" data-arg="topic/${id}"><b>${t}</b><span>${s}</span></button>`).join('')}</div>`}` };
   },
   /** One topic of Explore. The map brings out the same things as the list. */
