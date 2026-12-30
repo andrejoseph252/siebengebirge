@@ -845,7 +845,7 @@ sheet.insertAdjacentHTML('afterbegin', '<a class="credit" href="https://www.open
 function scaleBar() { const m = 78271 * Math.cos(50.67 * Math.PI / 180) / 2 ** M.map.getZoom(), d = [50, 100, 200, 500, 1000, 2000, 5000].findLast(d => d / m <= 96) || 50, el = $('.scale'), t = d < 1000 ? d + ' m' : d / 1000 + ' km'; el.style.width = d / m + 'px'; if (el.firstChild.textContent !== t) el.firstChild.textContent = t; }
 
 /** The flight from the range on Explore to a hill. The map under it follows once the flight is over, or at once where it is about to show. */
-fly = createFly({ sheet, drawer, map: () => M.map, hills: HILLS, icon: k => ico(k, 22), landed: () => { if (ui.view === 'place' && !ui.free) jump(); } });
+fly = createFly({ sheet, drawer, map: () => M.map, hills: HILLS, icon: k => ico(k, 22), landed: () => { if (ui.view === 'place' && !ui.free) jump(); }, sorry: why => toast(navigator.onLine ? `The 3D hills did not load (${why}).` : 'The 3D hills are not on this phone yet. They load once you are online.') });
 // ---------- navigation
 /* The app keeps its own way back: every step remembers its height, scroll position and map view. As in OnTrack, browser
    history is only used with a mouse. On a phone the left edge swipe moves the drawer's content instead of a whole page. */
@@ -1120,7 +1120,7 @@ function keepPart() {
 }
 
 const act = {
-  go: a => fly?.hold(a, () => go(a)) || go(a), back: () => back(),
+  go: a => go(a), back: () => back(),
   tab: a => ui.view === 'explore' && a === 'explore' && ui.pick ? act.pick(ui.pick) : a === stack[0].path && stack.length === 1 ? again(a) : go(a),
   /** A word on Explore. The words glide to their new place while the drawer finds its new height, and the range fades. */
   pick: k => {
@@ -1276,7 +1276,7 @@ async function start() {
   open('map', 'root'); home(0); if (ui.walk) go('walk'); document.body.classList.add('ready'); begin();
   scaleBar(); M.map.on('zoom', scaleBar); M.map.on('click', tap); M.map.on('movestart', e => { if (e.originalEvent) { ui.free = stack.at(-1).moved = true; wholeBtn(); } }); M.map.on('dragstart', () => { ui.follow = false; $('#locateBtn').setAttribute('aria-pressed', 'false'); });
   openingPicture(M.map);
-  M.map.once('idle', () => heights.then(settled)); setTimeout(() => heights.then(settled), 2500);
+  M.map.once('idle', () => { heights.then(settled); setTimeout(() => { if (!ui.walk) fly.want(); }, 700); }); setTimeout(() => heights.then(settled), 2500);
   // Everything below is not needed for the first view, so on a slow connection that goes first.
   await M.first;
   fetchSky(); const again = () => { if (stack.length) render(); };
