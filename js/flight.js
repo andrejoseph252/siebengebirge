@@ -78,7 +78,7 @@ function pixels(b) { const c = new OffscreenCanvas(b.width, b.height), g = c.get
 const random = s => () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 
 /** Lets the page breathe between two pieces of work. */
-const pause = () => new Promise(r => { const c = new MessageChannel(); c.port1.onmessage = () => { c.port1.close(); r(); }; c.port2.postMessage(0); });
+const gate = new MessageChannel(), queue = [], pause = () => new Promise(r => { queue.push(r); gate.port1.onmessage ||= () => queue.shift()?.(); gate.port2.postMessage(0); });
 export async function createFlight(canvas, base = 'data/gold-', skyc = '1.28,1.08,1.0') {
   const gl = canvas.getContext('webgl2', { antialias: true, alpha: true, powerPreference: 'high-performance' }); if (!gl) return null;
   const names = ['tex-p', 'tex-n', 'tex-m', 'h-p', 'h-n', 'h-m', 'h-f', 'maps', 'crowns', 'mist', 'kinds', 'sky', 'trees'];

@@ -13,7 +13,7 @@ export function createFly({ sheet, drawer, map, icon, hills, landed }) {
   const box = document.createElement('div'); box.id = 'fly'; box.hidden = true; box.innerHTML = `<i class="sky"></i><canvas aria-hidden="true"></canvas><button class="glass round" aria-label="Show on the map">${icon('map')}</button>`;
   const again = document.createElement('button'); again.id = 'flyAgain'; again.className = 'glass round'; again.hidden = true; again.ariaLabel = 'Show the hill'; again.innerHTML = icon('hill'); const tools = document.querySelector('#tools'); tools.after(box, again);
   const [sky, canvas, toMap] = box.children, tag = document.createElement('b'); tag.id = 'flyName'; tag.hidden = true; tag.ariaHidden = true; document.body.append(tag);
-  let F = null, now = null, frame = 0, last = 0, asked = 0, sharp = Math.min(devicePixelRatio, 2), dots = 0, slow = 0, drawn = 0; const best = Math.min(devicePixelRatio, 2.5);
+  let F = null, now = null, frame = 0, last = 0, asked = 0, coming = null, held = null, sharp = Math.min(devicePixelRatio, 2), dots = 0, slow = 0, drawn = 0; const best = Math.min(devicePixelRatio, 2.5);
   const p = spring(4.6), q = spring(13), m = spring(5.5), top = () => sheet.getBoundingClientRect().top;
   /** Where part of the drawer will be once the drawer has come to rest. */
   const rest = el => { let x = 0, y = 0; for (let e = el; e && e !== sheet; e = e.offsetParent) { x += e.offsetLeft; y += e.offsetTop; } return { x, y: innerHeight - drawer.target + y - (drawer.body.contains(el) ? drawer.body.scrollTop : 0) }; };
@@ -62,7 +62,12 @@ export function createFly({ sheet, drawer, map, icon, hills, landed }) {
   return {
     get busy() { return !!now; }, get state() { return now && { ...now, p: p.x, q: q.x, m: m.x, sharp }; }, get ready() { return !!F; }, /** The map is out of sight. */ get covers() { return !!now && q.x > .9 && !m.x; },
     /** Fetch the land soon after Explore opens, so that a tap finds it ready. Without it, or with reduced motion, a tap simply opens the page. */
-    want() { if (F || asked || drawer.wide || calm.matches) return; asked = setTimeout(() => createFlight(canvas).then(f => { F = f; if (f && !now) { f.size(8, 8, 1); f.draw([0, 0, 50], still([0, 0, 50], 0, 0, 8)); f.size(1, 1, 1); } }).catch(() => { asked = 0; }), 500); },
+    want() { if (F || asked || drawer.wide || calm.matches) return; asked = 1; coming = new Promise(r => setTimeout(r, 300)).then(() => createFlight(canvas)).then(f => { F = f; if (f && !now) { f.size(8, 8, 1); f.draw([0, 0, 50], still([0, 0, 50], 0, 0, 8)); f.size(1, 1, 1); } }).catch(() => { asked = 0; }).then(() => { coming = null; }); },
+    /** A tap on a hill before the land is there: its name breathes until the flight can start, for five seconds at most. Any other tap calls it off. */
+    hold(path, go) {
+      held?.(); const label = coming && !drawer.wide && !calm.matches && drawer.page?.querySelector(`.range:not([hidden]) g[data-arg="${path}"]`); if (!label) return false; const page = drawer.page;
+      label.classList.add('soon'); const off = held = () => { held = null; label.classList.remove('soon'); }; Promise.race([coming, new Promise(r => setTimeout(r, 5000))]).then(() => { if (held !== off) return; off(); if (drawer.page === page) go(); }); return true;
+    },
     /** The drawer moved. */
     moved() { if (now && !frame) wake(); },
     /** Before the drawer changes to `path`. Returns what to do once the new page is in place, if there is a flight. */

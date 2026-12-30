@@ -1120,7 +1120,7 @@ function keepPart() {
 }
 
 const act = {
-  go: a => go(a), back: () => back(),
+  go: a => fly?.hold(a, () => go(a)) || go(a), back: () => back(),
   tab: a => ui.view === 'explore' && a === 'explore' && ui.pick ? act.pick(ui.pick) : a === stack[0].path && stack.length === 1 ? again(a) : go(a),
   /** A word on Explore. The words glide to their new place while the drawer finds its new height, and the range fades. */
   pick: k => {
