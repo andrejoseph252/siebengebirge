@@ -2,9 +2,9 @@
 import sys,math,json,time,numpy as np
 from scipy.ndimage import gaussian_filter as G,map_coordinates,zoom,maximum_filter
 from PIL import Image
-what=sys.argv[1:] or ['n','p','m','h','marks'];OUT='/home/user/siebengebirge/data/hills-'
+what=sys.argv[1:] or ['n','p','m','h','marks'];OUT='../../data/hills-'
 src=open('prep.py').read();exec(src[:src.index('out={}')].replace("G.setdefault","G_.setdefault").replace("G={}","G_={}"))
-rows=np.load('rows.npy');bld=np.load('scene.npz')['bld'];ss=lambda a,b,x:(lambda t:t*t*(3-2*t))(np.clip((x-a)/(b-a),0,1));C=lambda *t:np.array(t,'f4')
+rows=np.load('rows.npy');bld=np.load('bld.npy');ss=lambda a,b,x:(lambda t:t*t*(3-2*t))(np.clip((x-a)/(b-a),0,1));C=lambda *t:np.array(t,'f4')
 V=1.75;SUN=np.array([math.sin(math.radians(248))*math.cos(math.radians(30)),math.cos(math.radians(248))*math.cos(math.radians(30)),math.sin(math.radians(30))])
 def wide(a,s):
     k=max(1,int(s/3))

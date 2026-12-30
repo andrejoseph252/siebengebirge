@@ -9,7 +9,7 @@ for i,v in enumerate(V):
     e=dict(az=float(v[1]),d=float(v[2]),tilt=float(v[3]))
     if len(v)>4: e.update(sx=float(v[4]),sy=float(v[5]))
     J.append(dict(n=f'v_{i}',id=v[0],w=402,h=470,r=r,e=e))
-P=[subprocess.Popen(['node','../h.cjs',json.dumps(J[i::3])],stdout=subprocess.PIPE,text=True) for i in range(3)]
+P=[subprocess.Popen(['node','h.cjs',json.dumps(J[i::3])],stdout=subprocess.PIPE,text=True) for i in range(3)]
 for p in P: print('\n'.join(l[:90] for l in p.communicate()[0].splitlines() if 'ReadPix' not in l))
 for k in range(0,len(V),4):
     c=Image.new('RGB',(3216,940))

@@ -5,3 +5,4 @@ node_modules/
 *.hgt
 *.parquet
 __pycache__/
+*.npz
