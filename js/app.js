@@ -20,6 +20,8 @@ import { about as bareInfo, kept as keptBare, keepAll } from './bare.js';
 import { readJunctions, directions, sayTurn, towards, stages } from './ways.js';
 import { createSheet, morph } from './sheet.js';
 import { LOOK, LEAD, sketches } from './sketch.js';
+import { more, barPins } from './sketch2.js';
+import { SKY as RANGE, shade } from './sketch.js';
 import { createNotebook } from './notebook.js';
 import { createPins } from './pins.js';
 import { loadSmall, dropPhotos, photoIds, getBoth, putPhoto } from './photos.js';
@@ -807,7 +809,8 @@ const views = {
       bar: `<button class="btn" data-act="close">${c ? 'Open again' : 'Path is closed'}</button><button class="btn ${w ? '' : 'main'}" data-act="mark">${w ? 'Not walked' : 'I walked this'}</button>` };
   },
 };
-if (LOOK) { views.explore = sketches({ HILLS, SPOTS, ROCKS, ico, esc, title, spotsOf, TOPIC_SPOTS, stops: () => goodStarts().length + moreStarts().length, traces: () => TRACES.length, pics: () => PICS, ui })[LOOK]; document.documentElement.classList.add('look-' + LOOK); document.head.insertAdjacentHTML('beforeend', '<link rel="stylesheet" href="css/sketch.css">'); }
+if ('xyz'.includes(LOOK || '-')) { views.explore = () => more({ SKY: RANGE, shade, HILLS, SPOTS, ico, esc, spotsOf, pics: () => PICS, traces: () => TRACES.length, stops: () => goodStarts().length + moreStarts().length, dem, ui })[LOOK](); document.documentElement.classList.add('look-' + LOOK); document.head.insertAdjacentHTML('beforeend', '<link rel="stylesheet" href="css/sketch.css">'); }
+else if (LOOK) { views.explore = sketches({ HILLS, SPOTS, ROCKS, ico, esc, title, spotsOf, TOPIC_SPOTS, stops: () => goodStarts().length + moreStarts().length, traces: () => TRACES.length, pics: () => PICS, ui })[LOOK]; document.documentElement.classList.add('look-' + LOOK); document.head.insertAdjacentHTML('beforeend', '<link rel="stylesheet" href="css/sketch.css">'); }
 const nb = createNotebook({
   data, save, ui, esc, ico, row, title, km, day, clock, uid, ask, toast, show, hide, facts, walkLine, pinIcon, go: (...a) => go(...a), back: () => back(), render: f => render(f), climbed: () => climbed, map: () => M.map, spot: p => M.spot(p), spotAt: p => spotAt(p), uncover: () => uncover(), inWalk: () => !!ui.walk && ui.view === 'walk',
   /** Any walk or route by its id; without one, the next idea. */ routeAt: id => id ? walkLine(id) || (id === ui.home?.id ? ui.home : findRoute(id)) : ui.home ||= makeLoop(data.settings.start, data.settings.km, 1 + plans().length), routeGroups: () => [...(data.routes.length ? [['Your routes', data.routes]] : []), ...[...new Set(official.map(o => o.g))].map(g => [g, official.filter(o => o.g === g && lines[o.id])]).filter(g => g[1].length)], shape: (...a) => shape(...a), share: (...a) => share(...a), dem: () => dem, grounds, zoomTo: pts => { ui.free = true; M.fit(bounds(pts), room(), { maxZoom: 17 }); wholeBtn(); },
@@ -1096,7 +1099,7 @@ function keepPart() {
 }
 
 const act = {
-  pick: k => { ui.pick = k; render(); M.focus(k, TOPIC_SPOTS[k]); drawPins(); },
+  pick: k => { ui.pick = k; render(); M.focus(k, TOPIC_SPOTS[k] || (k === 'bars' ? ['none'] : null)); drawPins(); },
   go: a => go(a), back: () => back(),
   tab: a => a === stack[0].path && stack.length === 1 ? again(a) : go(a),
   import: a => { const f = $('#file'); f.value = ''; f.onchange = () => importFiles([...f.files], a); f.click(); },
@@ -1179,7 +1182,7 @@ const act = {
 };
 async function keep(r, after) { const { v, text } = await ask({ title: 'Name this route', input: 'text', value: r.name, buttons: [{ t: 'Save', v: 1 }, { t: 'Cancel', v: 0 }] }); if (!v) return; const s = { ...r, c: leastUsed(), id: uid(), name: text || r.name, pts: round(r.pts) }; data.routes.unshift(s); await save('routes'); after?.(); go('route/' + s.id, true); toast('Route saved'); }
 Object.assign(act, nb.act);
-let pinned = null, pictured = null; const drawPins = () => { if (!pinned) return; pictured.set(picPins(ui.view === 'pic' ? [...picsNow()].sort((a, b) => (b.id === ui.arg) - (a.id === ui.arg)) : picsNow()), ui.view === 'pic' ? ui.arg : null); pinned.quiet(ui.view === 'put'); pinned.set(nb.pins(nb.onMap(stack[0]?.path, ui.view, ui.arg)), ['find', 'put', 'what', 'evidence'].includes(ui.view) ? ui.arg : null); };
+let pinned = null, pictured = null; const drawPins = () => { if (!pinned) return; pictured.set(ui.pick === 'bars' ? barPins(ui) : picPins(ui.view === 'pic' ? [...picsNow()].sort((a, b) => (b.id === ui.arg) - (a.id === ui.arg)) : picsNow()), ui.view === 'pic' ? ui.arg : null); pinned.quiet(ui.view === 'put'); pinned.set(nb.pins(nb.onMap(stack[0]?.path, ui.view, ui.arg)), ['find', 'put', 'what', 'evidence'].includes(ui.view) ? ui.arg : null); };
 
 // On a slow first visit the heights may still be on their way. A tap then waits for them, so that no screen shows wrong figures.
 document.addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (!b) return; const f = () => act[b.dataset.act]?.(b.dataset.arg, b); dem && stack.length ? f() : Promise.all([heights, started]).then(f); });

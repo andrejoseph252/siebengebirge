@@ -1,8 +1,10 @@
 // Sketches of the Explore screen. Only on this branch, opened with ?look=a, b or c.
 export const LOOK = new URLSearchParams(location.search).get('look');
 export const LEAD = { oelberg: 'oelberg-1', loewenburg: 'loewenburg-1', petersberg: 'petersberg-1', nonnenstromberg: 'nonnenstromberg-1', wolkenburg: 'wolkenburg-1', drachenfels: 'drachenfels-3', lohrberg: 'map' };
-const SKY = LOOK === 'd' ? await fetch('sketch/skyline.json').then(r => r.json()) : null;
-const mix = (a, b, t) => a.map((v, i) => Math.round(v + (b[i] - v) * t)), shade = t => `rgb(${t < .5 ? mix([31, 92, 62], [104, 151, 118], t * 2) : mix([104, 151, 118], [196, 214, 208], t * 2 - 1)})`;
+const SKY = 'dxyz'.includes(LOOK || '-') ? await fetch('sketch/skyline.json').then(r => r.json()) : null;
+export { SKY };
+const mix = (a, b, t) => a.map((v, i) => Math.round(v + (b[i] - v) * t));
+export const shade = t => `rgb(${t < .5 ? mix([31, 92, 62], [104, 151, 118], t * 2) : mix([104, 151, 118], [196, 214, 208], t * 2 - 1)})`;
 export function sketches({ HILLS, SPOTS, ROCKS, ico, esc, title, spotsOf, TOPIC_SPOTS, stops, traces, pics, ui }) {
   const seven = HILLS.filter(h => h.seven), src = id => LEAD[id] === 'map' ? 'sketch/lohrberg.jpg' : `pics/${LEAD[id]}.webp`;
   const n = k => spotsOf(...TOPIC_SPOTS[k]).length;
