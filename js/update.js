@@ -8,7 +8,7 @@ export const reload = () => { if (!reloading) { reloading = true; location.reloa
     A new one starts by itself when busy() is false and nothing has been touched yet; otherwise found() is called.
     On the very first visit the copy waits for drawn, so that it does not slow down the map. */
 export function watch({ busy, found, first: drawn }) {
-  if (!on) return; let first = !sw.controller, touched = false; // the very first copy is no news
+  if (!on) return; if (window.swapped) return reload(); let first = !sw.controller, touched = false; // the very first copy is no news
   addEventListener('pointerdown', () => { touched = true; }, { once: true });
   const look = () => reg?.update().catch(() => {}), swap = () => { if (ready && !busy()) reload(); };
   sw.addEventListener('controllerchange', () => { if (first) { first = false; return; } ready = true; if (!asked) touched || busy() ? found() : reload(); });
