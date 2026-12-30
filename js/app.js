@@ -19,6 +19,7 @@ import { readRock } from './near.js';
 import { about as bareInfo, kept as keptBare, keepAll } from './bare.js';
 import { readJunctions, directions, sayTurn, towards, stages } from './ways.js';
 import { createSheet, morph } from './sheet.js';
+import { LOOK, LEAD, sketches } from './sketch.js';
 import { createNotebook } from './notebook.js';
 import { createPins } from './pins.js';
 import { loadSmall, dropPhotos, photoIds, getBoth, putPhoto } from './photos.js';
@@ -236,6 +237,8 @@ const PICS_FROM = 13; // on the plain map they wait until someone looks closer, 
 function picsNow() {
   const v = ui.view, root = stack[0]?.path;
   if (v === 'map') return data.settings.layers.pics !== false && ground !== 'bare' && M.map.getZoom() >= PICS_FROM ? PICS : [];
+  if (v === 'explore' && LOOK === 'e') return PICS.filter((p, i) => spotsOf(...TOPIC_SPOTS.sights).some(s => s.id === p.at) && PICS.findIndex(q => q.at === p.at) === i);
+  if (v === 'explore' && LOOK === 'b') return ui.pick ? PICS.filter((p, i) => spotsOf(...TOPIC_SPOTS[ui.pick]).some(s => s.id === p.at) && PICS.findIndex(q => q.at === p.at) === i) : Object.values(LEAD).map(f => PICS.find(p => p.f === f)).filter(Boolean);
   if (v === 'topic') return topic() === 'photos' ? PICS : [];
   if (v === 'route') return picsOn(door(findRoute(ui.arg)));
   if (v === 'place') return PICS.filter(p => p.at === ui.arg);
@@ -804,6 +807,7 @@ const views = {
       bar: `<button class="btn" data-act="close">${c ? 'Open again' : 'Path is closed'}</button><button class="btn ${w ? '' : 'main'}" data-act="mark">${w ? 'Not walked' : 'I walked this'}</button>` };
   },
 };
+if (LOOK) { views.explore = sketches({ HILLS, SPOTS, ROCKS, ico, esc, title, spotsOf, TOPIC_SPOTS, stops: () => goodStarts().length + moreStarts().length, traces: () => TRACES.length, pics: () => PICS, ui })[LOOK]; document.documentElement.classList.add('look-' + LOOK); document.head.insertAdjacentHTML('beforeend', '<link rel="stylesheet" href="css/sketch.css">'); }
 const nb = createNotebook({
   data, save, ui, esc, ico, row, title, km, day, clock, uid, ask, toast, show, hide, facts, walkLine, pinIcon, go: (...a) => go(...a), back: () => back(), render: f => render(f), climbed: () => climbed, map: () => M.map, spot: p => M.spot(p), spotAt: p => spotAt(p), uncover: () => uncover(), inWalk: () => !!ui.walk && ui.view === 'walk',
   /** Any walk or route by its id; without one, the next idea. */ routeAt: id => id ? walkLine(id) || (id === ui.home?.id ? ui.home : findRoute(id)) : ui.home ||= makeLoop(data.settings.start, data.settings.km, 1 + plans().length), routeGroups: () => [...(data.routes.length ? [['Your routes', data.routes]] : []), ...[...new Set(official.map(o => o.g))].map(g => [g, official.filter(o => o.g === g && lines[o.id])]).filter(g => g[1].length)], shape: (...a) => shape(...a), share: (...a) => share(...a), dem: () => dem, grounds, zoomTo: pts => { ui.free = true; M.fit(bounds(pts), room(), { maxZoom: 17 }); wholeBtn(); },
@@ -1092,6 +1096,7 @@ function keepPart() {
 }
 
 const act = {
+  pick: k => { ui.pick = k; render(); M.focus(k, TOPIC_SPOTS[k]); drawPins(); },
   go: a => go(a), back: () => back(),
   tab: a => a === stack[0].path && stack.length === 1 ? again(a) : go(a),
   import: a => { const f = $('#file'); f.value = ''; f.onchange = () => importFiles([...f.files], a); f.click(); },
