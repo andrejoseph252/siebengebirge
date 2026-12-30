@@ -108,7 +108,7 @@ export const RULES = [
   ['Dusk and night', 'The park asks people to stay out, when animals need quiet.'],
   ['Also not allowed', 'Climbing, entering tunnels, camping, fires and drones.'],
 ];
-/** Where the summits are in the picture of the range on Explore, 402 wide (printed by tools/build_range.py), and where each name stands: its row above the hills and its middle. No pin runs through a name. */
+/** Where the summits are in the picture of the range on Explore, 402 wide, and where each name stands: its row above the hills and its middle. No pin runs through a name. */
 export const RANGE = [
   { id: 'oelberg', x: 30.5, y: 66.8, row: 0, mid: 62 },
   { id: 'lohrberg', x: 84.1, y: 60.8, row: 1, mid: 83 },

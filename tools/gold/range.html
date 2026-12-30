@@ -1,0 +1,6 @@
+<!DOCTYPE html><meta charset="utf-8"><base href="../../"><canvas></canvas><script type="module">
+// The picture at the top of Explore is one view of the model itself. tools/gold/range.cjs opens this page and saves it.
+import { createFlight, still } from '../../js/flight.js';
+const c = document.querySelector('canvas'), P = [0, 0, 300]; const F = await createFlight(c); F.size(402, 188, 6); F.draw(P, still(P, 0, 0, 402)); F.draw(P, still(P, 0, 0, 402));
+const o = Object.assign(document.createElement('canvas'), { width: 1206, height: 564 }), g = o.getContext('2d'); g.fillStyle = '#FCFDFA'; g.fillRect(0, 0, 1206, 564); g.imageSmoothingQuality = 'high'; g.drawImage(c, 0, 0, 1206, 564); window.picture = o.toDataURL('image/webp', .88);
+</script>
