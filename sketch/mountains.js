@@ -2,7 +2,7 @@
 const LOOK = new URLSearchParams(location.search).get('look') || '1', P = await fetch(`sketch/m${LOOK}.json`).then(r => r.json());
 const STEP = { oelberg: 20, lohrberg: 33, loewenburg: 46, nonnenstromberg: 59, petersberg: 72, wolkenburg: 85, drachenfels: 98 };
 const SIDE = { oelberg: [0, 21, 'middle'], lohrberg: [-10, 4, 'end'], loewenburg: [13, 3, 'start'], nonnenstromberg: [-13, 5, 'end'], petersberg: [16, 6, 'start'], wolkenburg: [-14, 4, 'end'], drachenfels: [2, -9, 'middle'] };
-const PLACE = { oelberg: [-28, -9, 'start'], lohrberg: [-15, -13, 'start'], loewenburg: [8, 1, 'start'], nonnenstromberg: [21, -8, 'end', 1], petersberg: [6, -8, 'middle', 1], wolkenburg: [-4, -9, 'middle'], drachenfels: [9, 0, 'start'] };
+const PLACE = { oelberg: [-28, -9, 'start'], lohrberg: [-14, -20, 'start'], loewenburg: [8, 1, 'start'], nonnenstromberg: [21, -8, 'end', 1], petersberg: [6, -8, 'middle', 1], wolkenburg: [-4, -9, 'middle'], drachenfels: [9, 0, 'start'] };
 export function mountains(HILLS) {
   const name = id => HILLS.find(h => h.id === id).name;
   if (LOOK === '4') return `<div class="m4"><img src="sketch/m4.webp" alt=""><svg viewBox="0 0 402 156">${Object.entries(P).map(([id, [x, y]]) => { const [dx, dy, a, w] = PLACE[id]; return `<circle cx="${x}" cy="${y}" r="2"/><text x="${x + dx}" y="${y + dy}" text-anchor="${a}" class="${w ? 'w' : ''}">${name(id)}</text>`; }).join('')}</svg></div>`;
