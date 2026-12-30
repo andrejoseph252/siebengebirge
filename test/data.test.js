@@ -16,6 +16,7 @@ test('the permitted path network is one connected whole', () => {
   const net = buildNetwork(JSON.parse(read('paths.json')).lines, JSON.parse(read('paths.json')).ids), main = net.edges.filter(e => net.part[e.a] === net.main).reduce((s, e) => s + e.len, 0);
   assert.ok(net.total > 195000 && main / net.total > .99); assert.equal(new Set(net.edges.map(e => e.id)).size, net.edges.length);
 });
+test('the skyline shows the seven hills', () => assert.deepEqual(JSON.parse(read('skyline.json')).hills.map(h => h.id).sort(), HILLS.filter(h => h.seven).map(h => h.id).sort()));
 test('sunset on 26 December is about 16:30 in Bonn', () => assert.ok(Math.abs(sunset('2026-12-26') - Date.UTC(2026, 11, 26, 15, 30)) < 4 * 6e4));
 test('no GPX or personal data is tracked in the repository', () => {
   const files = execSync('git ls-files', { cwd: new URL('..', import.meta.url), encoding: 'utf8' }).split('\n');

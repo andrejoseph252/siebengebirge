@@ -31,6 +31,10 @@ test('lists use the same figures as the route pages', () => { for (const r of ro
 test('times along a walk rise and end at its full time', () => {
   const p = profile(Object.values(lines)[0], dem), t = [0, .25, .5, .75, 1].map(k => minutesTo(p, p.len * k)); assert.ok(t.every((v, i) => !i || v > t[i - 1])); assert.ok(Math.abs(t[4] - walkingMinutes(p.len, p.up, p.down)) < 1);
 });
+test('bars say when they are open and where that is written', () => {
+  const D = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'], bars = SPOTS.filter(s => s.kind === 'Bar'); assert.ok(bars.length);
+  for (const s of bars) { assert.ok(s.what && s.town && /^https?:/.test(s.url), s.name); if (s.shut) assert.ok(s.text.endsWith(`Closed ${s.shut.map(d => D[d]).join(' and ')}.`), s.name); else assert.match(s.text, /April to September/); }
+});
 test('inns say which days they are closed', () => { for (const s of SPOTS) if (s.kind === 'Inn') assert.ok(s.shut?.length && /Closed/.test(s.text), s.name); });
 test('a plan becomes a calendar entry in world time', () => {
   const t = toIcs({ id: 'x', title: 'Up, down', where: 'Linde', text: 'a', from: moment('2026-12-28', '10:00'), to: moment('2026-12-28', '12:30') }); assert.match(t, /DTSTART:20261228T090000Z\r\nDTEND:20261228T113000Z/); assert.match(t, /SUMMARY:Up\\, down/);

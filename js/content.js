@@ -36,6 +36,9 @@ export const HILLS = [
 ];
 // shut: the weekdays an inn is normally closed, Sunday is 0
 const S = (id, name, kind, lat, lon, text, shut) => ({ id, name, kind, p: [lon, lat], text, shut });
+// Bars: names, kinds and rest days from the list of Tourismus Siebengebirge, each compared with a second source on 30 December 2026. Where
+// that was not possible (Domstein, Lichtenberg, Bungertshof), the place is left out. Positions: Overture Maps. No shut: open in summer only.
+const Bar = (id, name, what, town, lat, lon, text, shut, url) => ({ ...S(id, name, 'Bar', lat, lon, text, shut || undefined), what, town, url }), BOARD = 'https://www.siebengebirge.com/index.php/gastronomie';
 export const SPOTS = [
   S('milch', 'Milchhäuschen', 'Inn', 50.67221, 7.22299, 'Between Drachenfels and Margarethenhöhe. Closed Monday to Wednesday.', [1, 2, 3]),
   S('lhof', 'Löwenburger Hof', 'Inn', 50.66571, 7.252, 'On the saddle below the Löwenburg. Closed Monday and Tuesday.', [1, 2]),
@@ -68,7 +71,6 @@ export const SPOTS = [
   S('jungfern', 'Jungfernhardt', 'Viewpoint', 50.67218, 7.23822, 'A wooded top beside the main path from the Margarethenhöhe to the Milchhäuschen.'),
   S('wasserfall', 'Wasserfall', 'Viewpoint', 50.67865, 7.23692, 'A hilltop, despite the name. It looks over to the Großer Ölberg.'),
   S('huelle', 'Hülle', 'Viewpoint', 50.70221, 7.18999, 'Above the vineyards of Oberdollendorf.'),
-  S('suelz', 'Gut Sülz', 'Building', 50.69988, 7.19185, 'A wine estate that once belonged to Heisterbach abbey.'),
   S('adenauer', 'Adenauerhaus', 'Building', 50.65836, 7.21639, 'The home of Konrad Adenauer, the first chancellor of West Germany. Now a museum.'),
   S('waldfriedhof', 'Waldfriedhof', 'Landmark', 50.66404, 7.21923, 'The woodland cemetery of Rhöndorf, where Konrad Adenauer is buried.'),
   S('ulanen', 'Ulanendenkmal', 'Landmark', 50.66109, 7.21242, 'A war memorial between the Drachenfels and its vineyards.'),
@@ -81,6 +83,14 @@ export const SPOTS = [
   S('kaskade', 'Kaskade von Unkel', 'Water', 50.59953, 7.22675, 'An artificial waterfall where the path up the Hähnerbach begins.'),
   S('brauerei', 'Alte Brauerei', 'Landmark', 50.59242, 7.25833, 'An old brewery with an inn in the Kasbach valley. Check its opening times before you count on it.'),
   S('ley', 'Erpeler Ley', 'Viewpoint', 50.58233, 7.24575, 'A flat-topped volcanic plug high above the Rhine, opposite the bridge towers of Remagen.'),
+  Bar('tubak', 'Im Tubak', 'Pub', 'Königswinter', 50.67475, 7.19347, 'On the Hauptstraße. Closed Sunday.', [0], 'https://www.tubak.de/Kontakt.htm'),
+  Bar('kabinett', 'Kabinett 1695', 'Wine bar', 'Königswinter', 50.67192, 7.19491, 'Closed Wednesday and Thursday.', [3, 4], 'https://www.kabinett1695.de'),
+  Bar('faehr', 'Altes Fährhaus', 'Wine bar', 'Königswinter', 50.67174, 7.19372, 'By the Rhine. Closed Tuesday and Wednesday.', [2, 3], 'http://www.altes-faehrhaus.net/'),
+  Bar('boellchen', 'Zum Böllchen', 'Wine tavern', 'Rhöndorf', 50.6583, 7.21242, 'Closed Sunday and Monday.', [0, 1], 'http://www.weinwirtschaftzumboellchen.de/'),
+  Bar('suelz', 'Gut Sülz', 'Wine garden', 'Oberdollendorf', 50.6998, 7.19172, 'A wine estate that once belonged to Heisterbach abbey. Closed Monday and Tuesday.', [1, 2], 'https://www.gut-suelz.de/kontakt'),
+  Bar('muehle', 'Weinmühle', 'Wine tavern', 'Oberdollendorf', 50.69841, 7.18799, 'Serves food in an old half-timbered house. Closed Monday and Tuesday.', [1, 2], 'https://www.weinmühle.net'),
+  Bar('jupp', 'Zum Küfer Jupp', 'Corner pub', 'Bad Honnef', 50.64732, 7.22747, 'Opens in the evening. Closed Sunday and Tuesday.', [0, 2], BOARD),
+  Bar('petersb', 'Biergarten Petersberg', 'Beer garden', 'on the Petersberg', 50.68678, 7.20642, 'On the summit, beside the hotel. Open from April to September when the weather is good.', null, BOARD),
 ];
 /** Stops offered first when the app suggests a loop. Any other stop near the paths can be chosen from its own page. */
 export const STARTS = ['56401', '56851', '56201', '56536', '56535', '56841', '56341', '56162', '56511', '68811'];
