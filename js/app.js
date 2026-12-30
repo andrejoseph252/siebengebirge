@@ -19,6 +19,7 @@ import { readRock } from './near.js';
 import { about as bareInfo, kept as keptBare, keepAll } from './bare.js';
 import { readJunctions, directions, sayTurn, towards, stages } from './ways.js';
 import { createSheet, morph } from './sheet.js';
+import { createFly } from './fly.js';
 import { createNotebook } from './notebook.js';
 import { createPins } from './pins.js';
 import { loadSmall, dropPhotos, photoIds, getBoth, putPhoto } from './photos.js';
@@ -842,6 +843,7 @@ sheet.insertAdjacentHTML('afterbegin', '<a class="credit" href="https://www.open
 /** A bar of a round length, next to the credit. */
 function scaleBar() { const m = 78271 * Math.cos(50.67 * Math.PI / 180) / 2 ** M.map.getZoom(), d = [50, 100, 200, 500, 1000, 2000, 5000].findLast(d => d / m <= 96) || 50, el = $('.scale'), t = d < 1000 ? d + ' m' : d / 1000 + ' km'; el.style.width = d / m + 'px'; if (el.firstChild.textContent !== t) el.firstChild.textContent = t; }
 
+const fly = createFly({ sheet, drawer, map: () => M.map, hills: HILLS, icon: k => ico(k === 'map' ? 'map' : 'rock', 22) }); fly.want = () => { fly.want = () => {}; fly.ready(); };
 // ---------- navigation
 /* The app keeps its own way back: every step remembers its height, scroll position and map view. As in OnTrack, browser
    history is only used with a mouse. On a phone the left edge swipe moves the drawer's content instead of a whole page. */
@@ -881,7 +883,7 @@ function again(a) { if (drawer.body.scrollTop > 0 && !drawer.wide) return drawer
 const now = () => { const e = stack.at(-1); if (e?.menu) return menu(); const v = views[ui.view](ui.arg); v.drop = !!e?.tapped; return v; };
 function enter(e, dir) {
   const v = now(); e.r = WITH_ROUTE.has(ui.view) ? findRoute(ui.arg) : null; if (ui.view !== 'plan' && ui.view !== 'stops') ui.plan = null; ui.free = !!e.free; if (ui.view === 'walk' && ui.follow) ui.free = true;
-  bars(v, true); drawer.show(v, { dir, to: e.snap, scroll: e.scroll }); if (e.rail) drawer.page.querySelector('.shelf')?.scrollTo(e.rail, 0); overlay();
+  const flown = fly.turn(e.path); bars(v, true); drawer.show(v, { dir: flown ? 0 : dir, to: e.snap, scroll: e.scroll }); flown?.(drawer.page); if (e.path === 'explore') fly.want(); if (e.rail) drawer.page.querySelector('.shelf')?.scrollTo(e.rail, 0); overlay();
   const chip = document.querySelector('.page:last-child .chip[aria-pressed=true]'); if (chip) chip.parentElement.scrollLeft = chip.offsetLeft - chip.parentElement.offsetLeft - 60; // the chosen chip is never out of sight
   if (e.stay) delete e.stay; else if (e.free && e.cam) M.map.easeTo({ ...e.cam, duration: 600 }); else if (!ui.free) frame();
 }
@@ -1280,7 +1282,7 @@ async function start() {
   getJson('traces').then(j => { TRACES = j; M.traces(j, null); again(); }).catch(() => {});
   tidy().catch(() => {});
 }
-if (new URLSearchParams(location.search).has('test')) window.app = { get M() { return M; }, ui, data, nb, pack, bringBack, go: (...a) => go(...a), drawer, stack, importFiles, get net() { return net; }, get T() { return T; } };
+if (new URLSearchParams(location.search).has('test')) window.app = { fly, get M() { return M; }, ui, data, nb, pack, bringBack, go: (...a) => go(...a), drawer, stack, importFiles, get net() { return net; }, get T() { return T; } };
 function failed(e) { console.error(e); $('#map').classList.remove('early'); drawer.show({ head: title('The map could not start', 'Check your connection and reload the page.', ''), body: '', bar: '' }, { to: 'peek' }); }
 start().catch(failed);
 stayCurrent({ first: started.then(() => Promise.race([new Promise(ok => M.map.once('idle', ok)), new Promise(ok => setTimeout(ok, 8000))])), busy: () => !!(ui.draw?.stops.length || ui.plan || ui.adding || !$('#dialog').hidden || photoOpen()), found: () => { ui.newer = true; toast('A new version is ready.', reload, 'Update', 12000); if (ui.view === 'settings') render(); } });

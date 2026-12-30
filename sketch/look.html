@@ -1,0 +1,10 @@
+<!doctype html><body style="margin:0;background:#FCFDFA"><div id=r style="display:flex;flex-wrap:wrap;gap:10px"></div><script type=module>
+import { createFlight, ENDS } from '../js/flight.js'; import { HILLS } from '../js/content.js';
+const b=document.createElement('base');b.href='/';document.head.append(b);
+const c=document.createElement('canvas');const f=await createFlight(c);window.f=f;const R=document.querySelector('#r');
+const snap=(w,h,P,q)=>{f.size(w,h,2);f.draw(P,q);const i=document.createElement('canvas');i.width=w*2;i.height=h*2;i.style.cssText=`width:${w}px;height:${h}px;background:linear-gradient(#DCE8EC,#FCFDFA 45%)`;i.getContext('2d').drawImage(c,0,0);R.append(i)};
+const arg=new URLSearchParams(location.search);
+if(arg.has('still')){const P=f.pivot(HILLS.find(h=>h.id=='drachenfels').p);snap(402,188,P,f.still(P,0,0,402));const i=new Image();i.src='icons/range.webp';i.style.cssText='width:402px;height:188px';R.append(i);await i.decode()}
+else if(arg.has('id')){const id=arg.get('id'),P=f.pivot(HILLS.find(h=>h.id==id).p);for(let a=0;a<360;a+=30){const D=+arg.get('d')||3.3;snap(200,235,P,{az:a,tilt:+arg.get('t')||13,D,f:378,cx:100,cy:100,sx:100,sy:88,up:1,h0:D+.3,hs:2})}}
+else for(const id of Object.keys(ENDS)){const e=ENDS[id],P=f.pivot(HILLS.find(h=>h.id==id).p);snap(402,473,P,{az:e.az,tilt:e.tilt,D:e.d,f:760,cx:201,cy:192,sx:201,sy:188,up:1,deep:e.deep??1,h0:e.d+.3,hs:2})}
+document.title='ok'</script>

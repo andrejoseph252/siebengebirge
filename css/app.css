@@ -532,3 +532,10 @@ div.way { margin: 2px 0 14px; }
 .strip.shelf .spotcard i { font-size: 14px; line-height: 1.28; opacity: 1; color: var(--soft); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .learn button { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; width: 100%; min-height: 50px; padding: 14px 0 13px; border-top: 1px solid var(--line); } .learn button:first-child { border: 0; padding-top: 4px; min-height: 40px; }
 .learn b { font-size: 17px; font-weight: 600; letter-spacing: -.35px; white-space: nowrap; } .learn span { font-size: 15px; color: var(--soft); text-align: right; } .learn button:active b { color: var(--green); }
+
+/* The flight to a hill */
+#fly { position: fixed; inset: 0; overflow: hidden; touch-action: none; } #fly[hidden], #flyAgain[hidden], #flyName[hidden] { display: none; }
+#fly .sky { position: absolute; inset: 0; background: linear-gradient(#D3E3EA, #EEF4F3 24%, #FCFDFA 42%); opacity: 0; } #fly canvas { position: absolute; left: 0; top: 0; }
+#fly .round, #flyAgain .round { position: absolute; right: 16px; top: calc(var(--st) + 14px); } #flyAgain { position: fixed; right: 0; top: 0; z-index: 1; } #flyAgain .round { top: calc(var(--st) + 122px); }
+#flyName { position: fixed; left: 0; top: 0; z-index: 4; font-size: 25px; font-weight: 700; line-height: 1.15; letter-spacing: -.75px; color: var(--ink); transform-origin: 0 0; white-space: nowrap; pointer-events: none; text-shadow: 0 0 5px #FCFDFA, 0 0 10px #FCFDFA, 0 0 14px #FCFDFA; }
+.flown .scale { opacity: 0; }
