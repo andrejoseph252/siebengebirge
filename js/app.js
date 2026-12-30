@@ -19,6 +19,7 @@ import { readRock } from './near.js';
 import { about as bareInfo, kept as keptBare, keepAll } from './bare.js';
 import { readJunctions, directions, sayTurn, towards, stages } from './ways.js';
 import { createSheet, morph } from './sheet.js';
+import { createFly } from './fly.js';
 import { createNotebook } from './notebook.js';
 import { createPins } from './pins.js';
 import { loadSmall, dropPhotos, photoIds, getBoth, putPhoto } from './photos.js';
@@ -832,16 +833,19 @@ const nb = createNotebook({
 });
 Object.assign(views, nb.views);
 const TAB = { map: 'map', routes: 'routes', explore: 'explore', notebook: 'notebook' }, TABS = Object.keys(TAB);
+let fly;
 const drawer = createSheet(sheet, $('#bar'), {
   canGoBack: () => stack.length > 1, onBack: () => back(), onDrop: () => back(), onSnap: () => { settled(); if (!ui.free) frame(); },
   /** The buttons over the map fade out as the drawer covers it. */
-  onMove: (h, cover = 0) => { const t = $('#tools'); t.style.opacity = 1 - cover; t.style.visibility = cover > .97 ? 'hidden' : ''; for (const l of [$('#legend'), $('#sky')]) { l.style.opacity = cover ? 1 - cover : ''; l.style.pointerEvents = cover > .5 ? 'none' : ''; } },
+  onMove: (h, cover = 0) => { fly?.moved(); const t = $('#tools'); t.style.opacity = 1 - cover; t.style.visibility = cover > .97 ? 'hidden' : ''; for (const l of [$('#legend'), $('#sky')]) { l.style.opacity = cover ? 1 - cover : ''; l.style.pointerEvents = cover > .5 ? 'none' : ''; } },
 });
 
 sheet.insertAdjacentHTML('afterbegin', '<a class="credit" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a><i class="scale" aria-hidden="true"><span></span></i>');
 /** A bar of a round length, next to the credit. */
 function scaleBar() { const m = 78271 * Math.cos(50.67 * Math.PI / 180) / 2 ** M.map.getZoom(), d = [50, 100, 200, 500, 1000, 2000, 5000].findLast(d => d / m <= 96) || 50, el = $('.scale'), t = d < 1000 ? d + ' m' : d / 1000 + ' km'; el.style.width = d / m + 'px'; if (el.firstChild.textContent !== t) el.firstChild.textContent = t; }
 
+/** The flight from the range on Explore to a hill. The map under it follows once the flight is over, or at once where it is about to show. */
+fly = createFly({ sheet, drawer, map: () => M.map, hills: HILLS, icon: k => ico(k, 22), landed: () => { if (ui.view === 'place' && !ui.free) jump(); } });
 // ---------- navigation
 /* The app keeps its own way back: every step remembers its height, scroll position and map view. As in OnTrack, browser
    history is only used with a mouse. On a phone the left edge swipe moves the drawer's content instead of a whole page. */
@@ -881,9 +885,9 @@ function again(a) { if (drawer.body.scrollTop > 0 && !drawer.wide) return drawer
 const now = () => { const e = stack.at(-1); if (e?.menu) return menu(); const v = views[ui.view](ui.arg); v.drop = !!e?.tapped; return v; };
 function enter(e, dir) {
   const v = now(); e.r = WITH_ROUTE.has(ui.view) ? findRoute(ui.arg) : null; if (ui.view !== 'plan' && ui.view !== 'stops') ui.plan = null; ui.free = !!e.free; if (ui.view === 'walk' && ui.follow) ui.free = true;
-  bars(v, true); drawer.show(v, { dir, to: e.snap, scroll: e.scroll }); if (e.rail) drawer.page.querySelector('.shelf')?.scrollTo(e.rail, 0); overlay();
+  const flown = fly.turn(e.menu ? '' : e.path); bars(v, true); drawer.show(v, { dir: flown ? 0 : dir, to: e.snap, scroll: e.scroll }); flown?.(drawer.page); if (e.path === 'explore') fly.want(); if (e.rail) drawer.page.querySelector('.shelf')?.scrollTo(e.rail, 0); overlay();
   const chip = document.querySelector('.page:last-child .chip[aria-pressed=true]'); if (chip) chip.parentElement.scrollLeft = chip.offsetLeft - chip.parentElement.offsetLeft - 60; // the chosen chip is never out of sight
-  if (e.stay) delete e.stay; else if (e.free && e.cam) M.map.easeTo({ ...e.cam, duration: 600 }); else if (!ui.free) frame();
+  if (e.stay) delete e.stay; else if (e.free && e.cam) M.map.easeTo({ ...e.cam, duration: 600 }); else if (!ui.free) { if (!flown) frame(); else if (e.path === 'explore') fly.covers ? jump() : frame(); }
 }
 /** Refresh in place. Only what changed is touched, so nothing jumps. */
 function render(reframe) { const v = now(); bars(v); drawer.update(v); overlay(); if (reframe) { ui.free = false; frame(); } }
@@ -923,6 +927,8 @@ function room() {
   const st = parseFloat(getComputedStyle($('#tools')).top) - 14; if (drawer.wide) return { left: 450, right: 80, top: 40, bottom: 40 };
   return { left: 40, right: 62, top: st + (ui.walk ? 110 : 40), bottom: (drawer.snap === 'full' ? drawer.half : drawer.target) + 30 };
 }
+/** Frame without moving there, while the hills cover the map. */
+function jump() { const { map } = M, ease = map.easeTo; map.easeTo = o => ease.call(map, { ...o, duration: 0 }); try { frame(); } finally { delete map.easeTo; } }
 function look(p, zoom, duration = 700) { const q = room(); M.map.easeTo({ center: p, zoom, offset: [(q.left - q.right) / 2, (q.top - q.bottom) / 2], duration }); }
 /** Move only as far as needed to see a place that was tapped on the map. */
 function reach(pts) {
@@ -1280,7 +1286,7 @@ async function start() {
   getJson('traces').then(j => { TRACES = j; M.traces(j, null); again(); }).catch(() => {});
   tidy().catch(() => {});
 }
-if (new URLSearchParams(location.search).has('test')) window.app = { get M() { return M; }, ui, data, nb, pack, bringBack, go: (...a) => go(...a), drawer, stack, importFiles, get net() { return net; }, get T() { return T; } };
+if (new URLSearchParams(location.search).has('test')) window.app = { fly, get M() { return M; }, ui, data, nb, pack, bringBack, go: (...a) => go(...a), drawer, stack, importFiles, get net() { return net; }, get T() { return T; } };
 function failed(e) { console.error(e); $('#map').classList.remove('early'); drawer.show({ head: title('The map could not start', 'Check your connection and reload the page.', ''), body: '', bar: '' }, { to: 'peek' }); }
 start().catch(failed);
 stayCurrent({ first: started.then(() => Promise.race([new Promise(ok => M.map.once('idle', ok)), new Promise(ok => setTimeout(ok, 8000))])), busy: () => !!(ui.draw?.stops.length || ui.plan || ui.adding || !$('#dialog').hidden || photoOpen()), found: () => { ui.newer = true; toast('A new version is ready.', reload, 'Update', 12000); if (ui.view === 'settings') render(); } });

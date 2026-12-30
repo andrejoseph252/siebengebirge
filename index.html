@@ -23,7 +23,7 @@ try { const p = JSON.parse(localStorage.opening), m = document.getElementById('m
 // A new version can take over while this page is still loading. js/update.js then starts it again, so that it is never half old and half new.
 if (navigator.serviceWorker?.controller) navigator.serviceWorker.addEventListener('controllerchange', () => { window.swapped = true; }, { once: true });
 // Ask for all of the code at once. Otherwise each file is only found when the one before it has arrived.
-for (const f of ['vendor/maplibre-gl.mjs', ...'bare camera colors content finds geo glow ground guide light map near net notebook photos pins plan problems reach refs scrub section sheet site sky store sun tiles times update version ways zip'.split(' ').map(f => `js/${f}.js`)]) document.head.append(Object.assign(document.createElement('link'), { rel: 'modulepreload', href: f }));
+for (const f of ['vendor/maplibre-gl.mjs', ...'bare camera colors content finds flight fly geo glow ground guide light map near net notebook photos pins plan problems reach refs scrub section sheet site sky store sun tiles times update version ways zip'.split(' ').map(f => `js/${f}.js`)]) document.head.append(Object.assign(document.createElement('link'), { rel: 'modulepreload', href: f }));
 // On the first visit, before there is an offline copy: the data of the first view too.
 window.early = {}; if (!navigator.serviceWorker?.controller) for (const f of ['vendor/maplibre-gl-worker.mjs', 'data/paths.json', 'data/routes.json', 'data/route-lines.json', 'data/stops.json', 'data/far.tiles', 'data/relief.webp', 'data/relief-wide.webp']) (early[f] = fetch(f, { priority: 'low' })).catch(() => {});
 </script>
