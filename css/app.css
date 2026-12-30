@@ -540,3 +540,4 @@ div.way { margin: 2px 0 14px; }
 
 .m4 { position: relative; margin: -12px 0 -4px; } .m4 img { display: block; width: 100%; aspect-ratio: 402/156; } .range .m4 svg { position: absolute; inset: 0; width: 100%; height: 100%; }
 .range .m4 circle { fill: #fff; stroke: #2B3A31; stroke-width: 1; r: 2px; } .range .m4 text { font-size: 11.5px; font-weight: 550; letter-spacing: -.1px; fill: #2F3D34; } .range .m4 .w { fill: #fff; filter: drop-shadow(0 0 2px rgba(18,38,26,.75)) drop-shadow(0 1px 1px rgba(18,38,26,.5)); }
+.range .m5 text { font-size: 12.5px; font-weight: 600; stroke-width: 3.5px; } .m5 svg path { stroke-width: .9; opacity: .7; } .m5 svg .u { stroke: #FCFDFA; stroke-width: 2.6; opacity: .55; }

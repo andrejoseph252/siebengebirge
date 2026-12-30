@@ -6,6 +6,7 @@ const PLACE = { oelberg: [-28, -9, 'start'], lohrberg: [-14, -20, 'start'], loew
 export function mountains(HILLS) {
   const name = id => HILLS.find(h => h.id === id).name;
   if (LOOK === '4') return `<div class="m4"><img src="sketch/m4.webp" alt=""><svg viewBox="0 0 402 156">${Object.entries(P).map(([id, [x, y]]) => { const [dx, dy, a, w] = PLACE[id]; return `<circle cx="${x}" cy="${y}" r="2"/><text x="${x + dx}" y="${y + dy}" text-anchor="${a}" class="${w ? 'w' : ''}">${name(id)}</text>`; }).join('')}</svg></div>`;
+  if (LOOK === '5') return `<div class="m1 m5"><img src="sketch/m5.webp" alt=""><svg viewBox="0 0 402 190">${Object.entries(P).map(([id, [x, y]], i) => `<path class="u" d="M${x},${y - 3}V${10 + i * 14}"/><path d="M${x},${y - 3}V${10 + i * 14}"/><circle cx="${x}" cy="${y - 1}"/><text x="${x + 6}" y="${20 + i * 14}">${name(id)}</text>`).join('')}</svg></div>`;
   if (LOOK === '2') return `<div class="m2"><img src="sketch/m2.svg" alt=""><svg viewBox="0 0 402 190">${Object.entries(P).map(([id, [x, y]]) => { const [dx, dy, a] = SIDE[id]; return `<text x="${x + dx}" y="${y + dy}" text-anchor="${a}">${name(id)}</text>`; }).join('')}</svg></div>`;
   return `<div class="m1"><img src="sketch/m${LOOK}.${LOOK === '1' ? 'webp' : 'svg'}" alt=""><svg viewBox="0 0 402 190">${Object.entries(P).map(([id, [x, y]]) => `<path d="M${x},${y - 3}V${STEP[id] - 9}"/><circle cx="${x}" cy="${y - 1}" r="2.200"/><text x="${x + 5}" y="${STEP[id]}">${name(id)}</text>`).join('')}</svg></div>`;
 }
