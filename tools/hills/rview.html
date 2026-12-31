@@ -1,0 +1,8 @@
+<!DOCTYPE html><meta charset="utf-8"><base href="/"><body style="margin:0"><canvas id="c"></canvas><script type="module">
+import { createFlight } from '/js/flight.js';
+const c = document.querySelector('#c'), G = {};
+window.go = async o => { window.R = o.id; const g = window.g ||= await createFlight(c); const P = g.pivot(o.p), w = o.w, H = o.h; g.size(w, H, o.r);
+  const q = { az: o.az, tilt: Math.max(o.tilt, 0), D: o.d, f: o.f || 777, cx: w / 2, cy: H / 2, sx: w * (o.sx ?? .5), sy: H * (o.sy ?? .45), up: 1, h0: o.d - .2, hs: 1, glow: .75, soon: 1 };
+  for (let i = 0; i < 12; i++) g.draw(P, q); window.u = c.toDataURL('image/png'); return P; };
+window.ok = 1;
+</script>
