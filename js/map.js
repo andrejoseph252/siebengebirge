@@ -242,9 +242,10 @@ export async function createMap(el, pad) {
       return true;
     },
     /** Show or hide the routes of the Routes tab. They fade, and stay ready while hidden. A few on their own are drawn a little wider. */
-    routes(on, few) {
+    routes(on, few, pick) {
+      if (on) { map.setPaintProperty('all-thin', 'line-width', pick ? W(2, 2.8, 4.6) : W(1, 2, 4)); map.setPaintProperty('all-case-thin', 'line-width', pick ? W(3.6, 5, 8) : W(1.8, 3.4, 7)); }
       if (on) { map.setPaintProperty('all', 'line-width', few ? W(2.6, 3.8, 6) : W(2.4, 3.6, 6)); map.setPaintProperty('all-case', 'line-width', few ? W(4.6, 6.6, 10) : W(4.2, 6.2, 10)); }
-      for (const [l, o] of [['all', 1], ['all-case', .95], ['all-thin', .5], ['all-case-thin', .5]]) map.setPaintProperty(l, 'line-opacity', on ? o : 0);
+      for (const [l, o] of [['all', 1], ['all-case', .95], ['all-thin', pick ? .6 : .5], ['all-case-thin', pick ? .8 : .5]]) map.setPaintProperty(l, 'line-opacity', on ? o : 0);
     },
     /** A route appears and disappears softly. Its line is only removed once it has faded. */
     fade(on) {

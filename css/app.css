@@ -539,3 +539,17 @@ div.way { margin: 2px 0 14px; }
 #fly .round, #flyAgain { position: absolute; right: 16px; top: calc(var(--st) + 14px); } #flyAgain { position: fixed; z-index: 1; }
 #flyName { position: fixed; left: 0; top: 0; z-index: 4; font-size: 25px; font-weight: 700; line-height: 1.15; letter-spacing: -.75px; color: var(--ink); transform-origin: 0 0; white-space: nowrap; pointer-events: none; text-shadow: 0 0 5px #FCFDFA, 0 0 10px #FCFDFA, 0 0 14px #FCFDFA; }
 .flown .scale { opacity: 0; }
+
+/* Routes: a time and a wish on top, three walks to swipe, and the page to choose on */
+.ask { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 44px; text-align: left; font-size: 24px; line-height: 1.22; letter-spacing: -.75px; font-weight: 500; color: var(--soft); } .ask b { color: var(--ink); font-weight: 700; } .ask span { flex: 1; }
+.ask i { flex: none; width: 34px; height: 34px; border-radius: 17px; display: grid; place-items: center; background: var(--tint); color: var(--green); transform: rotate(90deg); } .ask:active { opacity: .6; }
+.near { font-size: 15px; color: var(--soft); margin: -4px 0 12px; }
+.walks { display: flex; gap: 12px; overflow: auto hidden; margin: 0 -20px; padding: 0 20px; scroll-snap-type: x mandatory; scroll-padding: 0 20px; scrollbar-width: none; } .walks::-webkit-scrollbar { display: none; }
+.walk { flex: none; width: min(304px, calc(100vw - 72px)); border-radius: 26px; overflow: hidden; background: #F0F3EC; text-align: left; scroll-snap-align: start; display: flex; flex-direction: column; transition: background .2s; } .walk:active { background: #E6EBE1; }
+.walk .pic { position: relative; display: block; flex: none; background: #7E9C78; } .walk img { display: block; width: 100%; height: 122px; object-fit: cover; object-position: 50% 62%; }
+.walk em { position: absolute; left: 10px; top: 10px; max-width: calc(100% - 20px); padding: 5px 11px; border-radius: 14px; background: rgba(253,254,252,.94); color: var(--ink); font-style: normal; font-size: 14px; line-height: 1.25; font-weight: 600; letter-spacing: -.25px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.walk .in { flex: 1; display: flex; flex-direction: column; padding: 11px 16px 13px; } .walk strong { font-size: 19px; line-height: 1.22; font-weight: 700; letter-spacing: -.5px; text-wrap: balance; } .walk .sign { min-width: 25px; height: 23px; padding: 0 6px; margin-right: 7px; font-size: 14px; vertical-align: 1px; }
+.walk .nums { margin-top: 3px; font-size: 15.5px; color: var(--soft); font-variant-numeric: tabular-nums; } .walk .nums b { color: var(--ink); font-weight: 650; margin-right: 10px; } .walk .why { font-size: 15.5px; line-height: 1.32; margin: 5px 0 8px; } .walk .from { margin-top: auto; }
+.more { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 48px; margin-top: 8px; color: var(--green); } .more b { font-size: 17px; font-weight: 600; letter-spacing: -.35px; }
+.far.time { margin: 0 0 6px; } .seek .nil { opacity: .5; } .seek.wishes b { font-size: 20px; letter-spacing: -.6px; white-space: nowrap; } .seek.wishes button:not([aria-pressed=true]) { color: var(--ink); }
+@media (max-width: 390px) { .ask { font-size: 23px; } .seek.wishes { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 18px; } .seek.wishes b { font-size: 17.5px; letter-spacing: -.5px; } }

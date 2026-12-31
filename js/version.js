@@ -1,2 +1,2 @@
 // Written by npm run stamp.
-export const VERSION = 'fcc7da6ecf', BUILT = '2026-12-30T20:36:04.748Z';
+export const VERSION = 'fc0130fe0d', BUILT = '2026-12-31T03:07:56.266Z';

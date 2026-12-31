@@ -1,0 +1,18 @@
+<!DOCTYPE html><meta charset="utf-8"><base href="/"><body style="margin:0"><canvas id="c"></canvas><script type="module">
+import { createFlight } from '/js/flight.js';
+// One route on the hills. find() looks for the side from which most of it can be seen, shot() draws it.
+const c = document.querySelector('#c'), W = 320, H = 158, F = 777, UP = 215 / 88 / 1000, KX = 70.55, KY = 111.23, C = [7.2297, 50.6738]; let g, P, pts;
+const pose = q => ({ f: F, cx: W / 2, cy: H / 2, up: 1, h0: q.D - .2, hs: .9, glow: .75, soon: 1, ...q });
+const xy = (q, p) => { const a = q.az * Math.PI / 180, t = q.tilt * Math.PI / 180, e = p[0] - P[0], n = p[1] - P[1], u = (p[2] - P[2]) * UP, r = e * Math.cos(a) - n * Math.sin(a), h = e * Math.sin(a) + n * Math.cos(a), D = h * Math.cos(t) - u * Math.sin(t) + q.D; return [q.cx + (q.f * r + (q.sx - q.cx) * q.D) / D, q.cy + ((q.sy - q.cy) * q.D - q.f * (h * Math.sin(t) + u * Math.cos(t))) / D]; };
+const BOX = [26, 40, W - 26, H - 22];
+function fit(az, tilt) {
+  let lo = 1.6, hi = 40, q; for (let i = 0; i < 18; i++) { const D = Math.sqrt(lo * hi); q = pose({ az, tilt, D, sx: W / 2, sy: H / 2 });
+    for (let k = 0; k < 3; k++) { const b = pts.map(p => xy(q, p)), x = b.map(v => v[0]), y = b.map(v => v[1]); q.sx += (BOX[0] + BOX[2]) / 2 - (Math.min(...x) + Math.max(...x)) / 2; q.sy += (BOX[1] + BOX[3]) / 2 - (Math.min(...y) + Math.max(...y)) / 2; q.w = Math.max(...x) - Math.min(...x); q.h = Math.max(...y) - Math.min(...y); }
+    if (q.w > BOX[2] - BOX[0] || q.h > BOX[3] - BOX[1]) lo = D; else hi = D; }
+  return q;
+}
+window.set = async (line, id) => { window.R = id; g ||= await createFlight(c); const e = line.map(p => p[0]), n = line.map(p => p[1]), mid = [(Math.min(...e) + Math.max(...e)) / 2, (Math.min(...n) + Math.max(...n)) / 2]; P = g.pivot(mid); pts = line.filter((_, i) => i % 3 === 0).map(p => { const x = (p[0] - C[0]) * KX, y = (p[1] - C[1]) * KY; return [x, y, g.land(x, y)]; }); };
+window.find = (azs, tilts) => { g.size(W, H, 1); const all = []; for (const az of azs) for (const tilt of tilts) { const q = fit(az, tilt); g.draw(P, q); g.draw(P, q); all.push({ az, tilt, D: q.D, see: g.sees(), w: q.w / W, h: q.h / H }); } return all; };
+window.shot = (az, tilt, o = {}) => { const q = { ...fit(az, tilt) }; if (o.d) { q.D *= o.d; q.h0 = q.D - .2; } q.sy += (o.y || 0) * H; g.size(W, H, 2.4); for (let i = 0; i < 6; i++) g.draw(P, q); return c.toDataURL('image/png'); };
+window.ok = 1;
+</script>
